@@ -91,7 +91,7 @@
         "footprint_filters_mismatch": "ignore",
         "footprint_symbol_field_mismatch": "warning",
         "footprint_symbol_mismatch": "warning",
-        "footprint_type_mismatch": "ignore",
+        "footprint_type_mismatch": "warning",
         "hole_clearance": "error",
         "hole_near_hole": "error",
         "hole_to_hole": "error",
@@ -106,14 +106,14 @@
         "malformed_courtyard": "error",
         "microvia_drill_out_of_range": "error",
         "mirrored_text_on_front_layer": "warning",
-        "missing_courtyard": "ignore",
+        "missing_courtyard": "warning",
         "missing_footprint": "warning",
         "missing_tuning_profile": "warning",
         "net_conflict": "warning",
         "nonmirrored_text_on_back_layer": "warning",
-        "npth_inside_courtyard": "ignore",
+        "npth_inside_courtyard": "warning",
         "padstack": "warning",
-        "pth_inside_courtyard": "ignore",
+        "pth_inside_courtyard": "warning",
         "shorting_items": "error",
         "silk_edge_clearance": "warning",
         "silk_over_copper": "warning",
@@ -496,7 +496,7 @@
       "similar_label_and_power": "warning",
       "similar_labels": "warning",
       "similar_power": "warning",
-      "simulation_model_issue": "ignore",
+      "simulation_model_issue": "warning",
       "single_global_label": "ignore",
       "stacked_pin_name": "warning",
       "unannotated": "error",
@@ -626,6 +626,34 @@
         "pattern": "PA_OUT"
       },
       {
+        "netclass": "HighCurrent",
+        "pattern": "VRAW"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "AC1"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "AC2"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "ZOB"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "BR_NEG"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "PGND"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "PGND_CT"
+      },
+      {
         "netclass": "Power",
         "pattern": "VREG_IN"
       },
@@ -638,16 +666,12 @@
         "pattern": "GND"
       },
       {
-        "netclass": "HighCurrent",
-        "pattern": "VRAW"
+        "netclass": "Power",
+        "pattern": "+17V_PRE"
       },
       {
-        "netclass": "HighCurrent",
-        "pattern": "AC1"
-      },
-      {
-        "netclass": "HighCurrent",
-        "pattern": "AC2"
+        "netclass": "Power",
+        "pattern": "+33V5_F"
       },
       {
         "netclass": "TankDrive",
@@ -754,24 +778,16 @@
         "pattern": "WET"
       },
       {
-        "netclass": "Power",
-        "pattern": "+17V_PRE"
+        "netclass": "HiZ",
+        "pattern": "BUFIN"
       },
       {
-        "netclass": "HighCurrent",
-        "pattern": "ZOB"
+        "netclass": "HiZ",
+        "pattern": "OBUF_P"
       },
       {
-        "netclass": "HighCurrent",
-        "pattern": "BR_NEG"
-      },
-      {
-        "netclass": "HighCurrent",
-        "pattern": "PGND"
-      },
-      {
-        "netclass": "HighCurrent",
-        "pattern": "PGND_CT"
+        "netclass": "HiZ",
+        "pattern": "PA_INV"
       }
     ]
   },
@@ -878,7 +894,7 @@
       "intersheets_ref_own_page": false,
       "intersheets_ref_prefix": "",
       "intersheets_ref_short": false,
-      "intersheets_ref_show": false,
+      "intersheets_ref_show": true,
       "intersheets_ref_suffix": "",
       "junction_size_choice": 3,
       "label_size_ratio": 0.375,
@@ -907,9 +923,9 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "cambridge_reverb.kicad_sch",
-        "name": "cambridge_reverb",
-        "uuid": "d3516e47-2fb3-48ff-90cc-77528bd2645a"
+        "filename": "cambridge_reverb_smd.kicad_sch",
+        "name": "cambridge_reverb_smd",
+        "uuid": "3cfc35da-0228-56be-9e51-4c62fed5213c"
       }
     ],
     "used_designators": "",
@@ -917,39 +933,39 @@
   },
   "sheets": [
     [
-      "d3516e47-2fb3-48ff-90cc-77528bd2645a",
-      "cambridge_reverb"
+      "3cfc35da-0228-56be-9e51-4c62fed5213c",
+      "cambridge_reverb_smd"
     ],
     [
-      "6a9b1ca9-934d-4e1c-814c-e252f41698ac",
+      "40b5a146-3977-56b9-94f8-284838495b7e",
       "Power Supply"
     ],
     [
-      "edf8b494-acc8-4bfa-bc3f-1bea0c889dcd",
+      "64f857c2-e191-5093-94d5-8e45986d1e93",
       "Preamp"
     ],
     [
-      "c23a8123-8954-4ef1-92ba-73910d27c26b",
+      "5daadcb1-8caa-5d81-8d36-b7f495b4bca5",
       "Tone Stack"
     ],
     [
-      "863e1583-8d60-4001-a2df-2bf301897584",
+      "1166de3e-9f75-5497-9904-d69757d346b5",
       "Reverb"
     ],
     [
-      "0955cca0-21cc-4df0-8f1f-390067c9ac53",
+      "b9969c63-0fe8-522c-bca4-53f2b01abe40",
       "Tremolo"
     ],
     [
-      "0478b308-222e-4d48-944d-6f8f802c7acc",
+      "8265f473-6947-56b1-8422-7cefac707a86",
       "MRB"
     ],
     [
-      "196b7099-4876-408f-b0e5-a4e0cdd63801",
+      "52eb6023-421c-56ce-a36c-42b24edda1d4",
       "Power Amp"
     ],
     [
-      "c561e223-4ada-4c7e-b5d8-ef7bae3a41b8",
+      "6383a217-4956-5ff4-89c7-b26bf64af05a",
       "Switching / I-O"
     ]
   ],

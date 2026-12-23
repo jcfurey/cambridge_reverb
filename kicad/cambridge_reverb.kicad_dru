@@ -1,11 +1,12 @@
 (version 1)
-# Custom DRC rules (2026-09-08): routing hygiene by IMPEDANCE, on top of the net classes
+# Custom DRC rules: routing hygiene by IMPEDANCE and by CURRENT, on top of the net classes
 # (Default = low-Z signal 0.5 mm, HiZ = high-impedance nodes 0.3 mm / 0.3 mm clearance,
-# Power 1.0 mm, HighCurrent 1.5 mm, TankDrive). All rules apply to TRACKS and VIAS only,
-# so fixed pad geometry (the LM1875's 1.7 mm pin row, 0805 feedback parts, snubber caps)
-# is not flagged; route_board.py hands the router the same numbers as per-class
-# clearances. The per-footprint "kp_*" rule areas (no tracks / vias between a part's
-# pins or under its body) and the edge / hole keepouts use KiCad's own keepout test.
+# Power 1.0 mm, HighCurrent 1.5 mm, TankDrive; the SMD board's classes are smaller). The
+# distances and widths apply to TRACKS and VIAS only, so that the pads of one part (0805
+# resistors, IC pins, the LM1875's two rows of leads) are not flagged; route_board.py hands
+# the router the same numbers as per-class clearances. The per-footprint "kp_*" rule areas
+# (no tracks / vias between a part's pins or under its body) and the edge / hole keepouts
+# use KiCad's own keepout test.
 # On this 4-layer stack every outer trace sits 0.21 mm over a plane, so 0.6 mm of spacing
 # couples like ~2 mm did on the two-layer boards; Power<->HiZ separation comes from that
 # geometry plus the 0.3 mm class clearance (a wider rule blocked DIP pin access).
@@ -15,7 +16,8 @@
   (condition "(A.Type == 'Track' || A.Type == 'Via') && A.NetClass == 'HighCurrent' && (B.NetClass == 'Default' || B.NetClass == 'HiZ')")
   (constraint clearance (min 0.6mm)))
 # 2. Reverb tank DRIVE (3 Vrms; class TankDrive = R_DRVO / TKDRV / TANK_IN) keeps 0.8 mm from
-#    the tank RETURN path (20 mV): 11 mm parallel runs at -37 dB on the first 2-layer routing.
+#    the tank RETURN path (millivolts): 11 mm parallel runs at -37 dB on the first 2-layer
+#    routing. What is left on the finished board: kicad/gen/crosstalk_audit.py.
 (rule tank_drive_to_return
   (condition "(A.Type == 'Track' || A.Type == 'Via') && A.NetClass == 'TankDrive' && (B.NetName == 'TANK_OUT' || B.NetName == 'RF2' || B.NetName == 'QRG' || B.NetName == 'WET' || B.NetName == 'DRVP')")
   (constraint clearance (min 0.8mm)))
@@ -37,3 +39,15 @@
 (rule silk_to_pad
   (condition "A.Type == '*Text' && B.Type == 'Pad'")
   (constraint silk_clearance (min 0.15mm)))
+# 5. (errata #30) Power copper is never thinner than 0.5 mm. The width of a net class is only
+#    what the router starts with: a piece laid thinner is no error without this rule. 0.5 mm
+#    is what the branches to resistors and test points have; it makes 1 mohm per mm on F.Cu
+#    and 2.3 mohm on In2 (15 um). Whether the paths of the charging pulses and of the
+#    loudspeaker are wide enough is measured path by path in kicad/gen/loop_audit.py.
+(rule high_current_width
+  (condition "A.Type == 'Track' && A.NetClass == 'HighCurrent'")
+  (constraint track_width (min 0.5mm)))
+# 6. The same for the supplies of some 30 mA (class Power).
+(rule power_width
+  (condition "A.Type == 'Track' && A.NetClass == 'Power'")
+  (constraint track_width (min 0.5mm)))

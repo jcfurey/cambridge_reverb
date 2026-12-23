@@ -18,9 +18,12 @@ fp-info-cache
 *.dcm-bak
 sym-lib-table-bak
 
-# --- Gerber / fab outputs (regenerated; uncomment to track) ---
-# kicad/gerbers/
-# production/
+# --- Gerber / fab outputs ---
+# production/ is tracked on purpose: what was ordered can be traced to the board it was made from.
+# kicad/gerbers/ is for exports by hand; a package that has not passed the gate is not for keeping either.
+kicad/gerbers/*
+!kicad/gerbers/.gitkeep
+production/*/*-NOT-VERIFIED.zip
 
 # --- LTspice ---
 *.raw
@@ -45,13 +48,9 @@ __pycache__/
 # DRC/ERC reports
 *.rpt
 
-# --- Autorouting (kicad/gen/route_board.py) ---
-kicad/gen/freerouting.jar
+# --- Autorouting (kicad/gen/build.sh, route_board.py): the program itself, and what a run leaves behind ---
+kicad/gen/freerouting*.jar
 kicad/routing/
-kicad/smd/routing/
-kicad/smd/*.kicad_prl
-kicad/*.kicad_prl
-freerouting.json
 
 # committed verification evidence (kicad/gen/check.sh)
 !kicad/reports/*.rpt

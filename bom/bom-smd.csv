@@ -1,204 +1,226 @@
 # GENERATED from the schematic by kicad/gen/gen_bom.py -- do not hand-edit.
-# Electrical rows are 1:1 with the KiCad netlist; mechanical/off-board items follow.
-ref,description,value,footprint,digikey_pn,mouser_pn,qty,notes
-C_mrb_450,Capacitor (film/ceramic),120nF (opt),C_1206_3216Metric,,,1,
-C_mrb_600,"MRB tank capacitor, 600 Hz position (3 x 22 nF in parallel)",22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_mrb_600b,"MRB tank capacitor, 600 Hz position (3 x 22 nF in parallel)",22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_mrb_600c,"MRB tank capacitor, 600 Hz position (3 x 22 nF in parallel)",22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_mrb_750,Capacitor (film/ceramic),47nF (opt),C_1206_3216Metric,,,1,
-C_mrb_in,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-C_mrb_out,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-L1,MRB tank inductor (reused/off-board),1H toroid,Inductor_MRB_1H_Toroid,,,1,"reuse original ~1H, or 2x 0.5H Fasel"
-R_fs_mrb,DC return for the footswitched MRB tank,1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805; was: 1M: keeps the MRB tank at 0 V DC while the footswitch is open (no pop); the tank's ground return is the footswitch (errata #27)
-R_mrb_ser,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-TP_MRB_OUT,Test point (header pin or wire loop),MRB,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-C_bref,LM1875 bias-divider bypass (kills the rail-ripple path into the + input),100uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,100 uF/25 V bypass on the LM1875 bias divider; without it the divider injected rail ripple x23 into the speaker (spice/ac_hum_psrr.cir)
-C_byp1,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805
-C_byp2,Capacitor (electrolytic),10uF/50V,CP_Radial_D5.0mm_P2.00mm,,,1,
-C_gain,Capacitor (electrolytic),22uF/25V,CP_Radial_D5.0mm_P2.00mm,,,1,
-C_in_pa,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_lp,Power-amp input low-pass (C0G),22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206; was: 22 nF C0G/film at the LM1875 + input (also the input capacitor the data sheet asks for against RF pickup)
-C_out,Capacitor (electrolytic),2200uF/35V,CP_Radial_D16.0mm_P7.50mm,,,1,REQUIRED for single-supply (errata #7)
-C_zobel,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805
-D1,Diode,1N4007,D_SMA,,,1,"JLCPCB C95872 (basic): MDD M7 -- M7 (1N4007, 1 kV 1 A, SMA); was: output clamp to V+; cathode (pad 1, the banded end) on +33V5"
-D2,Diode,1N4007,D_SMA,,,1,"JLCPCB C95872 (basic): MDD M7 -- M7 (1N4007, 1 kV 1 A, SMA); was: output clamp to GND; cathode (pad 1, the banded end) on PA_OUT"
-IC_PA,Power amplifier,LM1875T,TO-220-5_Vertical_P1.70mm_LM1875,LM1875T/NOPB-ND,926-LM1875T/NOPB,1,Single-source (TI) - buy a spare. Heatsink <=2.5 C/W + mica; NOT socketed
-R_bias1,Resistor,22k,R_0805_2012Metric,,,1,JLCPCB C17560 (basic): UNI-ROYAL 0805W8F2202T5E -- 22k 1% 0805
-R_bias2,Resistor,22k,R_0805_2012Metric,,,1,JLCPCB C17560 (basic): UNI-ROYAL 0805W8F2202T5E -- 22k 1% 0805
-R_bias3,LM1875 + input bias feed (from the bypassed divider),22k,R_0805_2012Metric,,,1,JLCPCB C17560 (basic): UNI-ROYAL 0805W8F2202T5E -- 22k 1% 0805
-R_fb,Resistor,22k,R_0805_2012Metric,,,1,JLCPCB C17560 (basic): UNI-ROYAL 0805W8F2202T5E -- 22k 1% 0805
-R_gain,Resistor,1k,R_0805_2012Metric,,,1,JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805
-R_lp,Power-amp input low-pass / RF stopper (with C_lp: 7.5 kHz),1k,R_0805_2012Metric,,,1,"JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805; was: 1k; with C_lp and R_bias3 the 7.5 kHz guitar roll-off, in FRONT of the LM1875 -- the feedback network must stay resistive (errata #35)"
-R_zobel,Resistor,10R,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,,,1,
-TP_GND_PA,Test point (header pin or wire loop),GND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_PA_BIAS,Test point (header pin or wire loop),PA_B,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_PA_OUT,Test point (header pin or wire loop),PA_OUT,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_PGND,Test point (header pin or wire loop),PGND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_SPK,Test point (header pin or wire loop),SPK,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-BR1,Bridge rectifier,KBP410G,Bridge_KBP_P3.81mm,KBP410G-ND,821-KBP410G,1,Or 4x 1N4007
-C101,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,"JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805; was: bridge snubber: 100 nF, 100 V minimum (the diode it bridges sees twice the secondary peak), X7R or film"
-C102,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,"JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805; was: bridge snubber, see C101"
-C103,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,"JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805; was: bridge snubber, see C101"
-C104,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,"JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805; was: bridge snubber, see C101"
-C_adj,"LM317 ADJ bypass: +15 dB ripple rejection, ~10x less rail noise",10uF/25V,CP_Radial_D5.0mm_P2.00mm,,,1,10 uF/25 V on the LM317 ADJ pin (TI: 65 -> 80 dB ripple rejection; output noise falls ~10x) -- spice/noise_frontend.cir
-C_filt1,Capacitor (electrolytic),1000uF/50V,CP_Radial_D12.5mm_P5.00mm,,667-EEU-FC1H102,1,low-ESR pre-filter bulk
-C_filt2,Capacitor (electrolytic),1000uF/50V,CP_Radial_D12.5mm_P5.00mm,,667-EEU-FC1H102,1,low-ESR pre-filter bulk
-C_main,Capacitor (electrolytic),4700uF/50V,CP_Radial_D18.0mm_P7.50mm,,667-EEU-FC1H472,1,low-ESR; or 2x2200uF if PCB-mounted (errata #16)
-C_pre,Preamp rail decoupling (with R_pre),220uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,220 uF/25 V; with R_pre 100R a 7 Hz corner on the preamp/recovery JFET rail -- the resistor-loaded JFET stages have ~0 dB PSRR
-C_reg_in,Capacitor (electrolytic),10uF/50V,CP_Radial_D5.0mm_P2.50mm,,581-TAP106K050SCS,1,tantalum
-C_reg_out1,Capacitor (electrolytic),10uF/25V,CP_Radial_D5.0mm_P2.50mm,,581-TAP106K025SCS,1,tantalum
-C_reg_out2,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805
-C_vbr,Capacitor (electrolytic),47uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,
-C_vbt,Capacitor (electrolytic),47uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,
-F1,Fuse,T1.6A,Fuseholder_Clip-5x20mm_Eaton_1A5601-01_Inline_P20.80x6.76mm_D1.70mm_Horizontal,,576-021801.6MXP,1,"5x20 mm TIME-LAG 1.6 A 250 V (Littelfuse 0218 01.6). Carries the reservoir's charging pulses: 1.1 A rms at full sine power, 1.5 A rms clipped -- a T1A sat above its rating (errata #33)"
-JP_BR,Bridge '-' pin to GND link: ONLY for a transformer WITHOUT centre tap,no-CT link (opt),WirePad_1x02_P5.08mm_D1.5mm,,,1,"DO NOT FIT with a centre-tapped transformer (the original, or 2x24 V in series): CT goes to the T1 'CT' pad and the bridge works as a two-diode full wave. Fit a wire link ONLY for a single 24 V winding with no tap, and then leave the CT pad empty. Both together short the transformer (errata #26)"
-J_CHS,Chassis bond pads (signal ground): ONE wire to the chassis,chassis bond,WirePad_1x02_P5.08mm_D1.5mm,,,1,"no part. Bond the chassis to circuit ground in ONE place: either through the (non-insulated) input jacks -- then leave these pads empty -- or, with insulated jacks, by one wire from here to the chassis lug. The second pad takes a scope ground clip"
-R_27V,Resistor,100R/1W,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,,,1,"LM317-input RC pre-filter w/ C_filt1 (VREG_IN ~32V, roast R2)"
-R_bleed,Resistor,10k/5W,R_Axial_Power_L20.0mm_W6.4mm_P25.40mm,,,1,
-R_pre,Preamp rail decoupling (with C_pre),100R,R_0805_2012Metric,,,1,JLCPCB C17408 (basic): UNI-ROYAL 0805W8F1000T5E -- 100R 1% 0805
-R_reg1,Resistor,240R,R_0805_2012Metric,,,1,JLCPCB C17572 (preferred): UNI-ROYAL 0805W8F2400T5E -- 240R 1% 0805
-R_reg2,Resistor,1.5k,R_0805_2012Metric,,,1,JLCPCB C4310 (basic): UNI-ROYAL 0805W8F1501T5E -- 1.5k 1% 0805; was: 1.5k; R_reg2 + R_reg2b = 3.0k -> 17.0 V typical incl. the adjust-pin current (16.4-17.7 V over the LM317's reference tolerance; errata #34)
-R_reg2b,"LM317 set resistor, lower half (R_reg2 + R_reg2b = 3.0k)",1.5k,R_0805_2012Metric,,,1,"JLCPCB C4310 (basic): UNI-ROYAL 0805W8F1501T5E -- 1.5k 1% 0805; was: 1.5k, see R_reg2"
-R_vbr1,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_vbr2,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_vbt1,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_vbt2,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-T1,Power transformer (reused/off-board),reuse / AnTek AS-0524,WirePad_1x03_P5.08mm_D1.5mm,,,1,reuse original (test ~48VAC) or AnTek AS-0524 50VA
-TP_17V,Test point (header pin or wire loop),+17V,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_33V5,Test point (header pin or wire loop),+33V5,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_GND_PSU,Test point (header pin or wire loop),GND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_VRAW,Test point (header pin or wire loop),VRAW,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_VREG_IN,Test point (header pin or wire loop),VREG,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-U1,+17V rail regulator,LM317T,TO-220-3_Vertical,LM317T/NOPB-ND,926-LM317T/NOPB,1,
-C_cpl12,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-C_cpl_out,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_in_pre,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-C_pres,Capacitor (film/ceramic),100pF,C_0805_2012Metric,,,1,JLCPCB C1790 (basic): Samsung CL21C101JBANNNC -- 100pF 50V C0G 5% 0805
-C_rf1,"RF stopper, guitar input (C0G)",100pF,C_0805_2012Metric,,,1,JLCPCB C1790 (basic): Samsung CL21C101JBANNNC -- 100pF 50V C0G 5% 0805
-C_s1,Q1 source bypass (voicing option),10uF/25V (opt),CP_Radial_D5.0mm_P2.00mm,,,1,"VOICING OPTION, default NOT fitted. Without C_s1/C_s2 the preamp has 21 dB and stays clean to ~0.3 V pk; C_s1 only: 33 dB, breaks up above ~0.1 V pk; both: 45 dB, 8 % THD at 20 mV (spice/tran_preamp_headroom.cir, errata #28)"
-C_s2,Q2 source bypass (voicing option),10uF/25V (opt),CP_Radial_D5.0mm_P2.00mm,,,1,see C_s1 (errata #28)
-Q1,Preamp JFET,MMBF5457,SOT-23,,,1,JLCPCB C2830807 (extended): onsemi MMBF5457 -- MMBF5457 N-JFET SOT-23; was: AVAILABILITY WATCH (JFETs going EOL) - buy spares; alts J113/LSK170. THT board: SOT-23 on a TO-92 adapter or J113 -- pads 1/2/3 = D/S/G (errata #18); SMD variant fits it directly
-Q2,Preamp JFET,MMBF5457,SOT-23,,,1,JLCPCB C2830807 (extended): onsemi MMBF5457 -- MMBF5457 N-JFET SOT-23; was: see Q1
-R_d1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_d2,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_g1,Resistor,1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_g2,Resistor,1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_jb,Input DC return: keeps the jack side of C_in_pre at 0 V with nothing plugged in,10M,R_0805_2012Metric,,,1,"JLCPCB C26108 (preferred): UNI-ROYAL 0805W8F1005T5E -- 10M 1% 0805; was: 10M (4.7M-22M is fine): a DC return, not a load"
-R_rf1,"RF stopper, guitar input (with C_rf1: 1.6 MHz)",1k,R_0805_2012Metric,,,1,JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805
-R_s1,Resistor,2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,,,1,"2K2 biases Vd~12V; ~1-1.2k -> 8-9V target (errata #15), trim per device"
-R_s2,Resistor,2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,,,1,see R_s1 (errata #15)
-TP_GND_PRE,Test point (header pin or wire loop),GND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_PRE_OUT,Test point (header pin or wire loop),PRE,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_Q1D,Test point (header pin or wire loop),Q1D,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_Q2D,Test point (header pin or wire loop),Q2D,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-C_drvin,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-C_drymix,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_mixfb,Reverb summer feedback capacitor: cancels the summing node's stray capacitance (errata #31),33pF,C_0805_2012Metric,,,1,JLCPCB C107115 (preferred): YAGEO CC0805JRNPO9BN330 -- 33pF 50V C0G 5% 0805
-C_rec_byp,Capacitor (electrolytic),10uF,CP_Radial_D5.0mm_P2.00mm,,,1,
-C_rev1,Capacitor (electrolytic),1uF,CP_Radial_D5.0mm_P2.00mm,,,1,
-C_rev2,Capacitor (film/ceramic),22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_rev4,Capacitor (film/ceramic),100nF,C_1206_3216Metric,,,1,JLCPCB C170182 (extended): Walsin 1206N104J500CT -- 100nF 50V C0G 5% 1206
-C_rf2,"RF stopper, tank return (C0G)",100pF,C_0805_2012Metric,,,1,JLCPCB C1790 (basic): Samsung CL21C101JBANNNC -- 100pF 50V C0G 5% 0805
-C_wetmix,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-IC1,Dual op-amp: reverb tank driver + wet/dry summer,TL072CP,DIP-8_W7.62mm,296-1775-5-ND,595-TL072CP,1,DIP-8; use a machined-pin SOCKET_IC
-POT_REV,Reverb level (reused/off-board),reuse,WirePad_1x03_P2.54mm_D1.2mm,,,1,
-Q_rec,Reverb-recovery JFET,MMBF5457,SOT-23,,,1,JLCPCB C2830807 (extended): onsemi MMBF5457 -- MMBF5457 N-JFET SOT-23; was: see Q1
-REV1,Reverb pan (high-Z input) (reused/off-board),4FB2A1C,WirePad_1x04_P2.54mm_D1.2mm,,,1,Accutronics/Belton 4FB2A1C ~1475ohm - NOT 4AB3C1B (8ohm)
-R_drv1,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_drv2,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_drv3,Resistor,10R,R_0805_2012Metric,,,1,JLCPCB C17415 (basic): UNI-ROYAL 0805W8F100JT5E -- 10R 1% 0805
-R_drvbias,Resistor,220k,R_0805_2012Metric,,,1,JLCPCB C17556 (basic): UNI-ROYAL 0805W8F2203T5E -- 220k 1% 0805
-R_drymix,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_mixfb,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_rec1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_rec2,Resistor,2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,,,1,
-R_rec_bias,Resistor,1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_rf2,"RF stopper, reverb tank return (with C_rf2)",1k,R_0805_2012Metric,,,1,JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805
-R_tg,Reverb-tank input-shield return (ground-loop breaker: the tank joins both shields),10R,R_0805_2012Metric,,,1,JLCPCB C17415 (basic): UNI-ROYAL 0805W8F100JT5E -- 10R 1% 0805
-R_wetmix,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-TP_BLEND,Test point (header pin or wire loop),BLEND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_GND_REV,Test point (header pin or wire loop),GND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_QRD,Test point (header pin or wire loop),QRD,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_TANK_IN,Test point (header pin or wire loop),TK_IN,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_TANK_OUT,Test point (header pin or wire loop),TK_OUT,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_VBIAS_R,Test point (header pin or wire loop),VB_R,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-FS1,Footswitch DIN connector (reused/off-board),DIN-6,WirePad_1x06_P2.54mm_D1.2mm,,,1,
-J_IN1,"1/4in jack (panel, reused)",Input 1,WirePad_1x02_P2.54mm_D1.2mm,,,1,
-J_IN2,"1/4in jack (panel, reused)",Input 2,WirePad_1x02_P2.54mm_D1.2mm,,,1,
-J_IN3,"1/4in jack (panel, reused)",IN3 / FX return,WirePad_1x02_P2.54mm_D1.2mm,,,1,
-LS1,10in speaker (reused/off-board),10in Bulldog,WirePad_1x02_P5.08mm_D1.5mm,,,1,
-R_gnd,STAR link: the one connection between signal ground (planes) and the speaker return / power ground,0R,R_0805_2012Metric,,,1,JLCPCB C17477 (basic): UNI-ROYAL 0805W8F0000T5E -- 0R 0805 (jumper); was: 0R (THT board: a wire link). Without it the planes float: check 0 ohm between TP GND and TP PGND before first power-up. The ONLY ground link -- do not add others (errata #32)
-R_spk_rtn,Speaker return link to power ground (carries the full speaker current),0R,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,,,1,0R: a bare wire link of 1 mm copper (or a 0R 1 W jumper); carries the speaker current from the LS1 '-' pad to power ground
-C_byp3,Capacitor (film/ceramic),100nF/100V,C_0805_2012Metric,,,1,JLCPCB C28233 (basic): Samsung CL21B104KCFNNNE -- 100nF 100V X7R 10% 0805
-C_gg,Capacitor (film/ceramic),2.2nF,C_0805_2012Metric,,,1,JLCPCB C28260 (basic): Samsung CL21C222JBFNNNE -- 2.2nF 50V C0G 5% 0805
-C_j1,Capacitor (film/ceramic),22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_j2,Capacitor (film/ceramic),22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_j3,Capacitor (film/ceramic),2.2nF,C_0805_2012Metric,,,1,JLCPCB C28260 (basic): Samsung CL21C222JBFNNNE -- 2.2nF 50V C0G 5% 0805
-C_j4,Capacitor (film/ceramic),2.2nF,C_0805_2012Metric,,,1,JLCPCB C28260 (basic): Samsung CL21C222JBFNNNE -- 2.2nF 50V C0G 5% 0805
-C_res,Capacitor (film/ceramic),22nF,C_1206_3216Metric,,,1,JLCPCB C7500389 (extended): YAGEO CC1206JRNPO9BN223 -- 22nF 50V C0G 5% 1206
-C_tout,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_treble,"Bright cap across the volume pot (voicing part, hand-fitted)",470pF,C_Disc_D7.5mm_W2.5mm_P5.00mm,,,1,"470 pF C0G / silver mica, 5 mm pitch. The classic Vox bright cap -- 100 pF to 1 nF to taste, or leave it out. Hand-fitted on both boards (JLCPCB has no basic C0G of this value)"
-C_vb3,Capacitor (electrolytic),47uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,
-IC3,Quad op-amp: tone input buffer + x2 make-up after the passive James bass/treble network + mid-cut gyrator + output buffer,TL074CN,DIP-14_W7.62mm,,595-TL074CN,1,DIP-14; machined-pin SOCKET_IC14. Tone stack (errata #20)
-POT_BASS,Bass (reused/off-board),250k lin,WirePad_1x03_P2.54mm_D1.2mm,,,1,"reused panel pot; James network scaled for 250k lin -- if the original measures differently, scale R_j1/R_j2/R_j3 and C_j1/C_j2 to keep the same corner frequencies"
-POT_TREB,Treble (reused/off-board),250k lin,WirePad_1x03_P2.54mm_D1.2mm,,,1,reused panel pot; James network scaled for 250k lin -- scale C_j3/C_j4 inversely to keep the treble corner
-POT_VOL,Volume (reused/off-board),250k log,WirePad_1x03_P2.54mm_D1.2mm,,,1,
-R_fx_pad,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_gL,Resistor,4.7k,R_0805_2012Metric,,,1,JLCPCB C17673 (basic): UNI-ROYAL 0805W8F4701T5E -- 4.7k 1% 0805
-R_gg,Resistor,180k,R_0805_2012Metric,,,1,JLCPCB C17501 (preferred): UNI-ROYAL 0805W8F1803T5E -- 180k 1% 0805
-R_inb,Resistor,1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_j1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_j2,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_j3,Resistor,68k,R_0805_2012Metric,,,1,JLCPCB C17801 (basic): UNI-ROYAL 0805W8F6802T5E -- 68k 1% 0805
-R_j4,Resistor,1k,R_0805_2012Metric,,,1,JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805
-R_mid,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_midb,Bleeder across the mid-cut switch: keeps C_res charged to mid-rail while the switch is open (no click),1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_mk1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_mk2,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_vb31,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_vb32,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-SW_MID,"Mid-cut toggle (panel, line-reverse switch hole)",MID CUT,WirePad_1x02_P2.54mm_D1.2mm,,,1,"SPST (or SPDT wired as SPST) mini toggle, panel-mount in the ORIGINAL line-reverse switch hole (no new hole); switches an audio shunt sitting at mid-rail DC -> no pop"
-TP_MK_OUT,Test point (header pin or wire loop),TMK,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_TONE_OUT,Test point (header pin or wire loop),TONE,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_VBIAS_3,Test point (header pin or wire loop),VB_3,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-C_dc_blk,"Tremolo shunt DC block -- CERAMIC or film, not an electrolytic (leakage: errata #38)",2.2uF,C_1206_3216Metric,,,1,"JLCPCB C50254 (basic): Samsung CL31B225KBHNNNE -- 2.2uF 50V X7R 10% 1206; was: 2.2 uF 50 V X7R (THT board: radial MLCC or box film, 5 mm pitch). NOT an electrolytic: its leakage charges the vactrol node while the tremolo is off and the next start thumps (errata #38)"
-C_drv,LED-driver coupling (LFO -> base),100uF/25V,CP_Radial_D6.3mm_P2.50mm,,,1,"100 uF/25 V electrolytic, + to the depth-pot wiper (8.5 V) side; with R_b1||R_b2 sets the 0.17 Hz LFO coupling corner"
-C_lfo1,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_lfo2,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-C_obuf_in,Capacitor (film/ceramic),1uF,C_1206_3216Metric,,,1,JLCPCB C1848 (basic): Samsung CL31B105KBHNNNE -- 1uF 50V X7R 10% 1206
-IC2,Dual op-amp: tremolo LFO + output buffer,TL072CP,DIP-8_W7.62mm,296-1775-5-ND,595-TL072CP,1,DIP-8; use a machined-pin SOCKET_IC
-LED_lim,LFO limiter LED (other half-cycle),3mm red,LED_D3.0mm,160-1127-ND,,1,3 mm red; the other half of the limiter (lights on the negative half-cycle)
-LED_rate,LFO limiter LED = rate indicator (on-board),3mm red,LED_D3.0mm,160-1127-ND,,1,"3 mm red; antiparallel with LED_lim across R_lfo_fb1 = the LFO amplitude limiter (~1.6 V knee -> ~2 V LFO swing) AND the rate indicator; on-board, not panel"
-POT_DPT,Tremolo depth (reused/off-board),100k lin,WirePad_1x03_P2.54mm_D1.2mm,,,1,
-POT_SPD_A,"Tremolo speed -- dual-gang pot, gang A (series Wien arm)",250k lin dual,WirePad_1x03_P2.54mm_D1.2mm,,,1,"DUAL-GANG 250k linear, 1 part = gangs A+B (same panel hole as the original speed pot); errata #19"
-POT_SPD_B,"Tremolo speed -- dual-gang pot, gang B (shunt Wien arm); ONE part with POT_SPD_A",250k lin dual,WirePad_1x03_P2.54mm_D1.2mm,,,1,second gang of POT_SPD_A -- do not order twice
-Q_trem,"Tremolo LED driver (emitter follower, AC-coupled from the depth pot)",2N3904,SOT-23_MMBT3904_as_EBC,,,1,JLCPCB C20526 (basic): Jiangsu Changjing (JSCJ) MMBT3904 -- MMBT3904 NPN SOT-23; was: any small NPN; SMD board: MMBT3904 on the EBC-renumbered SOT-23 footprint (1=E 2=B 3=C like the TO-92)
-R_b1,LED-driver base bias,180k,R_0805_2012Metric,,,1,JLCPCB C17501 (preferred): UNI-ROYAL 0805W8F1803T5E -- 180k 1% 0805
-R_b2,LED-driver base bias,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_c,Vactrol LED series resistor,100R,R_0805_2012Metric,,,1,JLCPCB C17408 (basic): UNI-ROYAL 0805W8F1000T5E -- 100R 1% 0805
-R_e,LED-driver emitter resistor (sets peak LED current ~6 mA),470R,R_0805_2012Metric,,,1,JLCPCB C17710 (basic): UNI-ROYAL 0805W8F4700T5E -- 470R 1% 0805
-R_lfo_fb1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-R_lfo_fb2,Resistor,4.7k,R_0805_2012Metric,,,1,JLCPCB C17673 (basic): UNI-ROYAL 0805W8F4701T5E -- 4.7k 1% 0805
-R_lfo_ser,Resistor,15k,R_0805_2012Metric,,,1,JLCPCB C17475 (basic): UNI-ROYAL 0805W8F1502T5E -- 15k 1% 0805
-R_lfo_sh,Resistor,15k,R_0805_2012Metric,,,1,JLCPCB C17475 (basic): UNI-ROYAL 0805W8F1502T5E -- 15k 1% 0805
-R_mrb_b,DC return for MRB_OUT (a node between two capacitors),1M,R_0805_2012Metric,,,1,JLCPCB C17514 (basic): UNI-ROYAL 0805W8F1004T5E -- 1M 1% 0805
-R_obuf_b,Resistor,100k,R_0805_2012Metric,,,1,JLCPCB C149504 (basic): UNI-ROYAL 0805W8F1003T5E -- 100k 1% 0805
-R_qb,Tremolo driver base series resistor (isolates the LFO from the footswitch short),1k,R_0805_2012Metric,,,1,JLCPCB C17513 (basic): UNI-ROYAL 0805W8F1001T5E -- 1k 1% 0805; was: 1k; the footswitch's tremolo switch shorts the driver base (FS_TREM) to GND -- without R_qb that short would load the LFO through C_drv (errata #27)
-R_tb,Bleeder across the vactrol LDR: holds TREM_S at 0 V while the LED is dark (no thump when the tremolo starts),220k,R_0805_2012Metric,,,1,JLCPCB C17556 (basic): UNI-ROYAL 0805W8F2203T5E -- 220k 1% 0805; was: 220k; with C_dc_blk's leakage in nanoamps TREM_S stays within millivolts of ground
-R_trem1,Resistor,10k,R_0805_2012Metric,,,1,JLCPCB C17414 (basic): UNI-ROYAL 0805W8F1002T5E -- 10k 1% 0805
-TP_GND_TREM,Test point (header pin or wire loop),GND,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_LFO,Test point (header pin or wire loop),LFO,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_PA_IN,Test point (header pin or wire loop),PA_IN,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_TREM_OUT,Test point (header pin or wire loop),TREM,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-TP_VBIAS_T,Test point (header pin or wire loop),VB_T,TestPoint_THT_D2.0mm_Label,,,1,bench test point: fit a header pin or a bare 0.6 mm wire loop; silk shows the net
-VTL1,Tremolo optocoupler,VTL5C1,VTL5C1,,,1,"Xvive VTL5C1 (single-source) or DIY LED+LDR. AXIAL part laid flat: LED leads at the K end (pad 1 = LED CATHODE, the marked lead; pad 2 = anode), LDR leads at the other end (errata #25)"
-# --- off-board / mechanical (not in netlist) ---,,,,,,,
-F_MAINS,MAINS PRIMARY fuse (SAFETY),T800mA 250V slow-blow,5x20mm,,,1,"IEC inlet primary fuse (120V; ~T400mA@230V). REQUIRED, was missing (roast R1). Off-board"
-F_MAINS_holder,Fused IEC inlet / panel fuse holder,,panel,,,1,carries the mains fuse
-F1_holder,Secondary fuse holder,5x20mm,PCB/panel,,534-3557,1,
-SOCKET_IC,8-pin DIP machined-pin socket,turned-pin,DIP-8,ED3008-5-ND,575-193308,2,"REQUIRED for IC1/IC2 (machined, not stamped)"
-SOCKET_IC14,14-pin DIP machined-pin socket,turned-pin,DIP-14,,,1,REQUIRED for IC3 (tone stack TL074)
-SOCKET_U1,TO-220 socket (optional),3-pin,TO-220,,,0,optional LM317 field-swap; LM1875 stays soldered
-HS_LM1875,Heatsink for LM1875,<=2.5 C/W,bracket,,,1,reuse original bracket; mica + shoulder washer
-INS_MICA,TO-220 mica insulator + bushing,,,,,1,for LM1875
-STANDOFF,Nylon standoffs + screws,,,,,4,PCB mounting
+# One row per reference of the netlist, then what is not in it. Distributor numbers read on 2026-12-23. To order, use bom-smd-grouped.csv.
+ref,description,value,footprint,source,manufacturer,mpn,digikey_pn,lcsc_pn,qty,notes
+C_mrb_450,"MRB tuning capacitor, 450 Hz (option)",120nF (opt),C_1206_3216Metric,not fitted,,,,,0,NOT FITTED (option)
+C_mrb_600,"MRB tuning capacitor, 600 Hz position",22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,"3 x 22 nF side by side = 66 nF, 620 Hz with 1 H"
+C_mrb_600b,"MRB tuning capacitor, 600 Hz position",22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,see C_mrb_600
+C_mrb_600c,"MRB tuning capacitor, 600 Hz position",22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,see C_mrb_600
+C_mrb_750,"MRB tuning capacitor, 750 Hz (option)",47nF (opt),C_1206_3216Metric,not fitted,,,,,0,NOT FITTED (option)
+C_mrb_in,MRB input coupling,100nF,C_1206_3216Metric,JLCPCB,Walsin,1206N104J500CT,,C170182,1,
+C_mrb_out,MRB output coupling,100nF,C_1206_3216Metric,JLCPCB,Walsin,1206N104J500CT,,C170182,1,
+L1,MRB inductor,1H toroid,Inductor_MRB_1H_Toroid,reuse,,,,,1,"two solder pads for the wires of an inductor mounted beside the board; original part if it passes its test, else see the shopping list"
+R_fs_mrb,DC return of the switched MRB tank,1M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1004T5E,,C17514,1,
+R_mrb_ser,MRB series resistor,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+TP_MRB_OUT,Test point MRB,MRB,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+C_bref,LM1875 bias divider bypass,100uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,1,without it the rail's ripple reaches the loudspeaker (errata #21)
+C_byp1,Supply bypass across the LM1875's pins 5 and 3,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_byp2,Supply bypass near the LM1875,47uF/50V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V
+C_gain,"LM1875 gain, DC block",2.2uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Cornell Dubilier,225CKR050M,225CKR050M-ND,,1,see R_fb
+C_in_pa,Power amplifier input coupling,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_lp,Power amplifier input low-pass,22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,
+C_out,Loudspeaker coupling,2200uF/35V,CP_Radial_D16.0mm_P7.50mm,buy,Rubycon,35YXJ2200M16X25,1189-1296-ND,C95096,1,"needed because the amplifier runs from a single supply (errata #7); carries the loudspeaker current: 1.1 A at full power, 1.5 A overdriven; 2.3 A allowed at 120 Hz"
+C_zobel,Output network that keeps the LM1875 stable,100nF/100V,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,"without it the amplifier may oscillate (errata #51); C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"
+D1,Output clamp to +33V5,1N4007,D_SMA,JLCPCB,MDD,M7,,C95872,1,"band (cathode) at pad 1, on +33V5"
+D2,Output clamp to ground,1N4007,D_SMA,JLCPCB,MDD,M7,,C95872,1,"band (cathode) at pad 1, on the output"
+IC_PA,Power amplifier,LM1875T,TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875,buy,Texas Instruments,LM1875T/NOPB,LM1875T/NOPB-ND,,1,"order exactly this ending: its leads stand in two rows 4.0 mm apart, like the holes (errata #44); /LF02 and /LF05 are formed differently. Buy one spare. Not in a socket. Tab = power ground: insulated from heatsink and chassis"
+R_bias1,"LM1875 bias divider, upper",22k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2202T5E,,C17560,1,
+R_bias2,"LM1875 bias divider, lower",22k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2202T5E,,C17560,1,
+R_bias3,LM1875 bias feed,22k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2202T5E,,C17560,1,
+R_fb,LM1875 feedback (gain 23 with R_gain),220k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2203T5E,,C17556,1,220k / 10k / 2.2 uF is the impedance level of the data sheet's single-supply circuit: smaller switch-on bang than 22k / 1k / 22 uF (errata #50)
+R_gain,LM1875 gain,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,see R_fb
+R_lp,Power amplifier input low-pass and RF stopper (with C_lp: 7.5 kHz),1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,the roll-off sits in FRONT of the LM1875: its feedback must stay resistive (errata #35)
+R_spk_bl,Bleeder across the loudspeaker terminals,1k,R_1206_3216Metric,JLCPCB,UNI-ROYAL,1206W4F1001T5E,,C4410,1,"holds the speaker side of C_out at 0 V when no speaker is connected (errata #50). 0.1 W at full power, 0.2 W clipped"
+R_zobel,Output network that keeps the LM1875 stable,10R/0.5W,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Vishay,NFR25H0001009JA500,BC4675CT-ND,,1,"C_zobel is all that keeps half the supply voltage off it; fusible on purpose: if C_zobel shorts, 13 to 20 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"
+TP_GND_PA,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_PA_BIAS,Test point PA_B,PA_B,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_PA_OUT,Test point PA_OUT,PA_OUT,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_PGND,Test point PGND,PGND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_SPK,Test point SPK,SPK,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+BR1,Bridge rectifier (used as two-diode full wave with the centre tap),KBP410G,Bridge_KBP_P3.81mm,buy,SMC Diode Solutions,KBP410G,1655-KBP410G-ND,,1,lead pitch 3.81 mm. A KBU or KBL bridge does not fit
+C101,Bridge snubber,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,100 V minimum: the diode it bridges sees twice the secondary peak
+C102,Bridge snubber,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C103,Bridge snubber,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C104,Bridge snubber,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_adj,"LM317 adjust-pin bypass: 15 dB more ripple rejection, about a tenth of the noise",10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"aluminium, no tantalum bead (errata #51)"
+C_filt1,Pre-filter in front of the LM317,1000uF/50V,CP_Radial_D12.5mm_P5.00mm,buy,Nichicon,UVY1H102MHD,UVY1H102MHD-ND,C250891,1,"12.5 mm can with 5.0 mm lead pitch. Many 1000 uF / 50 V types are 16 mm with 7.5 mm pitch (EEU-FC1H102, UPS1H102MHD): they do not fit"
+C_filt2,Pre-filter in front of the LM317,1000uF/50V,CP_Radial_D12.5mm_P5.00mm,buy,Nichicon,UVY1H102MHD,UVY1H102MHD-ND,C250891,1,"12.5 mm can with 5.0 mm lead pitch. Many 1000 uF / 50 V types are 16 mm with 7.5 mm pitch (EEU-FC1H102, UPS1H102MHD): they do not fit"
+C_main,"Reservoir, +33V5",4700uF/50V,CP_Radial_D18.0mm_P7.50mm,buy,Rubycon,50PK4700MEFC18X40,1189-1397-ND,C1579369,1,"stays charged after switching off: wait three minutes, then measure below 1 V before you touch the board; the tallest part: 42 mm above the board. Ripple rating 2.8 A at 120 Hz, needed 1.1 A at full power and 1.4 A clipped"
+C_pre,Preamp rail decoupling (with R_pre),220uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Rubycon,25YXJ220M6.3X11,1189-2913-ND,C88729,1,
+C_reg_in,LM317 input capacitor,10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"a bead tantalum in this place is the part most likely to fail short; aluminium, no tantalum bead (errata #51)"
+C_reg_out1,LM317 output capacitor,47uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,see C_reg_in; one type for every 47 uF position; C_byp2 needs the 50 V
+C_reg_out2,+17 V bypass,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_vbr,"Mid-rail bypass, reverb and mixer",47uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V
+C_vbt,"Mid-rail bypass, tremolo",47uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V
+F1,"Secondary fuse, between bridge and reservoir",T1.6A,Fuseholder_Clip-5x20mm_Eaton_1A5601-01_Inline_P20.80x6.76mm_D1.70mm_Horizontal,buy,Littelfuse,021801.6MXP,F1749-ND,,1,"carries the reservoir's charging pulses: 1.1 A rms at full power, 1.4 A overdriven (errata #33); buy a few. Slow (T) is needed for the charging pulses; a 1 A fuse would run above its rating (errata #33)"
+F2,Resettable fuse in front of R_27V,MF-R010,PTC_Radial_Bourns_MF-R010_P5.10mm,buy,Bourns,MF-R010,MF-R010-ND,C89660,1,"holds 0.10 A (0.06 A at 60 C), the rail draws 0.03 A; at 0.3 A it opens in about ten seconds; protects R_27V: a short behind it draws 0.3 A, which F1 never sees (errata #51)"
+JP_BR,Link bridge '-' to ground: ONLY for a transformer WITHOUT centre tap,no-CT link (opt),WirePad_1x02_P5.08mm_D1.5mm,not fitted,,,,,0,"DO NOT FIT with a centre-tapped transformer (the original, or 2 x 24 V in series): link and tap together short it. Only for a single 24 V winding without tap, and then the CT pad stays empty (errata #26)"
+J_CHS,Chassis bond pads (signal ground): ONE wire to the chassis,chassis bond,WirePad_1x02_P5.08mm_D1.5mm,wire,,,,,1,"bond the chassis in ONE place: through input jacks that are not insulated (then leave this empty), or with insulated jacks by one wire from here; two solder pads for one wire to the chassis"
+R_27V,"Pre-filter in front of the LM317 (with C_filt1, C_filt2)",100R/1W,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,buy,Yageo,FKN100JR-73-100R,13-FKN100JR-73-100RCT-ND,,1,"0.1 W in normal use, about 10 W while a short behind it lasts; mount it 5 to 10 mm above the board: with a short behind it, it gets very hot for the seconds F2 needs to open"
+R_bleed,Bleeder across the reservoir,10k/1W,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,buy,Yageo,RSF100JB-73-10K,13-RSF100JB-73-10K-ND,C1365087,1,"0.11 W. Empties the reservoir in about three minutes, also with every other part missing (errata #51)"
+R_pre,Preamp rail decoupling (with C_pre),100R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1000T5E,,C17408,1,
+R_reg1,"LM317 set resistor, upper",240R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2400T5E,,C17572,1,
+R_reg2,"LM317 set resistor, lower",1.5k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1501T5E,,C4310,1,"R_reg2 + R_reg2b = 3.0k: 17.0 V typical, 16.4 to 17.7 V with the LM317's tolerance (errata #34)"
+R_reg2b,"LM317 set resistor, lower half",1.5k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1501T5E,,C4310,1,see R_reg2
+R_vbr1,"Mid-rail reference of reverb and mixer, upper",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,"4.7k + 4.7k across 17 V draw 1.8 mA: with 47 uF the reference follows the rail within half a second, before the LM1875 wakes (errata #50)"
+R_vbr2,"Mid-rail reference of reverb and mixer, lower",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,
+R_vbt1,"Mid-rail reference of the tremolo, upper",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,see R_vbr1
+R_vbt2,"Mid-rail reference of the tremolo, lower",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,
+T1,"Power transformer, centre-tapped",reuse / AnTek AS-0524,WirePad_1x03_P5.08mm_D1.5mm,reuse,,,,,1,"the tap goes to the CT pad. Original: about 24 V AC per half, at most 26 V without load at 120 V mains (above that the 50 V capacitors lose their reserve); original part if it passes its test, else see the shopping list"
+TP_17V,Test point +17V,+17V,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_33V5,Test point +33V5,+33V5,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_GND_PSU,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_VRAW,Test point VRAW,VRAW,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_VREG_IN,Test point VREG,VREG,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+U1,+17 V regulator,LM317T,TO-220-3_Vertical,buy,STMicroelectronics,LM317T,497-1575-5-ND,,1,"stands free on the board, needs no heatsink (0.4 W). Tab = +17 V: it must touch nothing. If a lead binds in its hole (ST allows 0.88 x 0.70 mm), file two of its corners; do not drill, the hole is plated"
+C_cpl12,Coupling Q1 to Q2,100nF,C_1206_3216Metric,JLCPCB,Walsin,1206N104J500CT,,C170182,1,
+C_cpl_out,Preamp output coupling,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_in_pre,Input coupling,100nF,C_1206_3216Metric,JLCPCB,Walsin,1206N104J500CT,,C170182,1,
+C_pres,High-frequency roll-off at Q2's drain,100pF,C_0805_2012Metric,JLCPCB,Samsung,CL21C101JBANNNC,,C1790,1,
+C_rf1,"RF stopper, guitar input",100pF,C_0805_2012Metric,JLCPCB,Samsung,CL21C101JBANNNC,,C1790,1,
+C_s1,Q1 source bypass (voicing option),10uF/25V (opt),CP_Radial_D5.0mm_P2.00mm,not fitted,,,,,0,"NOT FITTED. Without C_s1 and C_s2 the preamp has 21 dB and stays clean to 0.3 V peak; with C_s1 33 dB, breaking up above 0.1 V; with both 45 dB (errata #28). If wanted: the 10 uF type used elsewhere"
+C_s2,Q2 source bypass (voicing option),10uF/25V (opt),CP_Radial_D5.0mm_P2.00mm,not fitted,,,,,0,"NOT FITTED, see C_s1"
+D_in,"ESD diode at the guitar input, both directions",H5VND5B,D_SOD-523,JLCPCB,hongjiacheng,H5VND5B,,C20615818,1,"5 V, 20 pF (errata #55)"
+Q1,"Preamp JFET, first stage",MMBF5457,SOT-23,JLCPCB,onsemi,MMBF5457,,C2830807,1,pads 1-2-3 = drain - source - gate (errata #18)
+Q2,"Preamp JFET, second stage",MMBF5457,SOT-23,JLCPCB,onsemi,MMBF5457,,C2830807,1,see Q1
+R_d1,Q1 drain resistor,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_d2,Q2 drain resistor,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_g1,Q1 gate resistor,2.2M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2204T5E,,C26113,1,
+R_g2,Q2 gate resistor,1M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1004T5E,,C17514,1,
+R_jb,Input DC return: keeps the jack side of C_in_pre at 0 V with nothing plugged in,2.2M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2204T5E,,C26113,1,"with R_g1 1.1M together: a DC return, not a load"
+R_rf1,"RF stopper, guitar input (with C_rf1: 1.6 MHz)",1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,
+R_s1,Q1 source resistor (sets its drain voltage),2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-2K2,MFR-25FBF52-2K2-ND,,1,"2.2k is right for nearly every device: the drain (test point Q1D) reads 8.5 to 14 V. Below 8.5 V fit 3.3k, if that is not enough 4.7k. Above 15 V change the JFET, not the resistor: a smaller one raises gain and distortion (errata #52)"
+R_s2,Q2 source resistor (sets its drain voltage),2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-2K2,MFR-25FBF52-2K2-ND,,1,see R_s1; test point Q2D
+TP_GND_PRE,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_PRE_OUT,Test point PRE,PRE,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_Q1D,Test point Q1D,Q1D,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_Q2D,Test point Q2D,Q2D,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+C_byp4,Supply bypass at IC1,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_drymix,Dry signal into summer and tank driver,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_mixfb,Summer: cancels the stray capacitance of the summing node (errata #31),33pF,C_0805_2012Metric,JLCPCB,YAGEO,CC0805JRNPO9BN330,,C107115,1,
+C_rec_byp,Q_rec source bypass,10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"aluminium, no tantalum bead (errata #51)"
+C_rev1,Tank drive coupling,1uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Cornell Dubilier,105CKR050M,1572-1269-ND,,1,
+C_rev2,Tank return coupling,22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,
+C_rev4,Coupling to the reverb pot,100nF,C_1206_3216Metric,JLCPCB,Walsin,1206N104J500CT,,C170182,1,
+C_rf2,"RF stopper, tank return",100pF,C_0805_2012Metric,JLCPCB,Samsung,CL21C101JBANNNC,,C1790,1,
+C_wetmix,Reverb into the summer,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+IC1,Dual op-amp: reverb tank driver (x22) and wet/dry summer,TL072CP,DIP-8_W7.62mm,buy,Texas Instruments,TL072IP,296-14997-5-ND,,1,"goes into its socket. NOT an NE5532 (its input current, through the 100k to 220k here, shifts the tank driver's output by 0.5 V, 2 V at worst, and adds hiss), NOT a TL082 (phase reversal)"
+POT_REV,Reverb level,reuse,WirePad_1x03_P2.54mm_D1.2mm,reuse,,,,,1,"100k audio; an original of 25k to 250k is fine; original part, wired to the pads"
+Q_rec,Reverb recovery JFET,MMBF5457,SOT-23,JLCPCB,onsemi,MMBF5457,,C2830807,1,see Q1
+REV1,Reverb tank (four wires to the cabinet),4FB2A1C,WirePad_1x04_P2.54mm_D1.2mm,reuse,,,,,1,"measure the input coil: about 200 ohm DC is right; original part if it passes its test, else see the shopping list"
+R_drv1,Tank driver feedback,100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,
+R_drv2,Tank driver gain (x22 with R_drv1),4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,
+R_drv3,Tank drive series resistor,1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,the tank's input is a coil (200 ohm + 0.23 H): 1k makes the drive a current (errata #47)
+R_drvbias,"2:1 divider in front of the tank driver, lower, and its bias",220k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2203T5E,,C17556,1,
+R_drvser,"2:1 divider in front of the tank driver, upper",220k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2203T5E,,C17556,1,see R_ina
+R_drymix,Dry signal into the summer,100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,
+R_mixfb,Summer feedback,180k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1803T5E,,C17501,1,
+R_rec1,Q_rec drain resistor,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_rec2,Q_rec source resistor (sets its drain voltage),2.2k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-2K2,MFR-25FBF52-2K2-ND,,1,see R_s1; test point QRD
+R_rec_bias,Q_rec gate resistor,1M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1004T5E,,C17514,1,
+R_rf2,"RF stopper, tank return (with C_rf2)",1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,
+R_tg,Return of the tank's input shield (ground-loop breaker: the tank joins both shields),10R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F100JT5E,,C17415,1,without it the two cable shields and the board form the largest hum loop of the amplifier
+R_wetmix,Reverb into the summer,30k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F3002T5E,,C17621,1,30k makes up for R_drv3 (errata #47)
+TP_BLEND,Test point BLEND,BLEND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_GND_REV,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_QRD,Test point QRD,QRD,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_TANK_IN,Test point TK_IN,TK_IN,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_TANK_OUT,Test point TK_OUT,TK_OUT,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_VBIAS_R,Test point VB_R,VB_R,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+FS1,Footswitch socket (6-pin DIN),DIN-6,WirePad_1x06_P2.54mm_D1.2mm,reuse,,,,,1,"original part, wired to the pads"
+J_IN1,Input jack 1,Input 1,WirePad_1x02_P2.54mm_D1.2mm,reuse,,,,,1,"original part, wired to the pads"
+J_IN2,Input jack 2,Input 2,WirePad_1x02_P2.54mm_D1.2mm,reuse,,,,,1,"original part, wired to the pads"
+J_IN3,"Input jack 3: a tap behind the volume pot, not an effects return",IN3 / line tap,WirePad_1x02_P2.54mm_D1.2mm,reuse,,,,,1,"behind 10k from the volume pot's wiper: good as a send; what is fed in here is mixed with the dry signal; original part, wired to the pads"
+LS1,Loudspeaker,10in Bulldog,WirePad_1x02_P5.08mm_D1.5mm,reuse,,,,,1,"both wires to the LS1 pads, neither to the chassis; original part, wired to the pads"
+R_gnd,STAR link: the only connection between signal ground and power ground,0R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F0000T5E,,C17477,1,check 0 ohm between a GND test point and the CT pad (PGND) before the first power-up. Do not add a second ground link (errata #32)
+R_spk_rtn,Speaker return link to power ground,0R,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,wire,,,,,1,"without it no rail comes up although the transformer is good; solder a link of bare copper wire, 1 mm thick: it carries the whole loudspeaker current"
+C_byp3,Supply bypass at IC3,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_gg,Mid-cut gyrator,2.2nF,C_0805_2012Metric,JLCPCB,Samsung,CL21C222JBFNNNE,,C28260,1,
+C_j1,"James network, bass",22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,
+C_j2,"James network, bass",22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,
+C_j3,"James network, treble",2.2nF,C_0805_2012Metric,JLCPCB,Samsung,CL21C222JBFNNNE,,C28260,1,
+C_j4,"James network, treble",2.2nF,C_0805_2012Metric,JLCPCB,Samsung,CL21C222JBFNNNE,,C28260,1,
+C_res,Mid-cut gyrator,22nF,C_1206_3216Metric,JLCPCB,Murata,GRM3195C1H223JA01D,,C97929,1,
+C_tout,Coupling to the volume pot,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_treble,Bright cap across the volume pot,470pF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H471JNT06,445-173500-1-ND,,1,"the bright cap, to taste: 100 pF to 1 nF, or leave it out"
+C_vb3,"Mid-rail bypass, tone section",47uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V
+IC3,"Quad op-amp: input buffer, buffer behind the James network, mid-cut gyrator, x4 output stage",TL074CN,DIP-14_W7.62mm,buy,Texas Instruments,TL074ACN,296-12948-5-ND,,1,goes into its socket
+POT_BASS,Bass,250k lin,WirePad_1x03_P2.54mm_D1.2mm,reuse,,,,,1,"the network is made for 250k linear. If the original measures differently, scale R_j1, R_j2, R_j3 with it and C_j1, C_j2 against it; original part, wired to the pads"
+POT_TREB,Treble,250k lin,WirePad_1x03_P2.54mm_D1.2mm,reuse,,,,,1,"250k linear; if it differs scale C_j3, C_j4 against it; original part, wired to the pads"
+POT_VOL,Volume,250k log,WirePad_1x03_P2.54mm_D1.2mm,reuse,,,,,1,"250k audio; 1M works almost only in its last tenth; original part, wired to the pads"
+R_fx_pad,Series resistor of the IN3 tap,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_gL,Mid-cut gyrator,4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,
+R_gg,Mid-cut gyrator,180k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1803T5E,,C17501,1,
+R_ina,"2:1 divider in front of IC3, upper",100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,keeps the signal inside the op-amp's input range; the x4 stage makes up for it (errata #46)
+R_inb,"2:1 divider in front of IC3, lower, and its bias",100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,see R_ina
+R_j1,"James network, bass",10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_j2,"James network, bass",10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_j3,"James network, bass wiper",68k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F6802T5E,,C17801,1,
+R_j4,"James network, treble wiper",1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,
+R_mid,"Mid cut, series resistor",10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_midb,Bleeder across the mid-cut switch: C_res stays charged while it is open (no click),1M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1004T5E,,C17514,1,
+R_mk1,"Make-up gain x4, feedback",30k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F3002T5E,,C17621,1,1 + 30k/10k
+R_mk2,"Make-up gain x4, to mid-rail",10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_vb31,"Mid-rail reference of the tone section, upper",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,see R_vbr1
+R_vb32,"Mid-rail reference of the tone section, lower",4.7k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4701T5E,,C17673,1,
+SW_MID,Mid-cut toggle switch (panel),MID CUT,WirePad_1x02_P2.54mm_D1.2mm,buy,E-Switch,100SP1T1B1M1QEH,EG2350-ND,,1,switches a point that rests at mid-rail: no click; only two of its three lugs are used. Needs a 6.4 mm hole; read docs/03 before the line-reverse switch hole is reused (errata #53)
+TP_MK_OUT,Test point TMK,TMK,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_TONE_OUT,Test point TONE,TONE,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_VBIAS_3,Test point VB_3,VB_3,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+C_byp5,Supply bypass at IC2,100nF/100V,C_0805_2012Metric,JLCPCB,Samsung,CL21B104KCFNNNE,,C28233,1,
+C_dc_blk,DC block of the photocell,2.2uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B225KBHNNNE,,C50254,1,"ceramic, not an electrolytic: leakage would thump at every start (errata #38)"
+C_dpt,Rest for the cold end of the depth pot,100uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,1,keeps the level still with the depth at zero (errata #48)
+C_drv,LED driver coupling,100uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,1,
+C_lfo1,"Oscillator, series arm",1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_lfo2,"Oscillator, shunt arm",1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_obuf_in,Coupling to the output buffer,1uF,C_1206_3216Metric,JLCPCB,Samsung,CL31B105KBHNNNE,,C1848,1,
+C_rf3,"RF stopper, output buffer",100pF,C_0805_2012Metric,JLCPCB,Samsung,CL21C101JBANNNC,,C1790,1,
+D_fst,"ESD diode at the pedal's tremolo line, both directions",H5VND5B,D_SOD-523,JLCPCB,hongjiacheng,H5VND5B,,C20615818,1,the line ends at a transistor's base (errata #55)
+IC2,Dual op-amp: tremolo oscillator and output buffer,TL072CP,DIP-8_W7.62mm,buy,Texas Instruments,TL072IP,296-14997-5-ND,,1,"goes into its socket. NOT an NE5532 (its input current, through the 100k to 220k here, shifts the tank driver's output by 0.5 V, 2 V at worst, and adds hiss), NOT a TL082 (phase reversal)"
+LED_lim,"Oscillator amplitude limiter, other half-wave",3mm red,LED_D3.0mm,buy,Lite-On,LTL-4221N,160-1139-ND,C125081,1,"must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"
+LED_rate,"Oscillator amplitude limiter, one half-wave",3mm red,LED_D3.0mm,buy,Lite-On,LTL-4221N,160-1139-ND,C125081,1,"a part of the oscillator, not an indicator: it gets 0.07 mA at most and hardly lights (errata #48); must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"
+POT_DPT,Tremolo depth,100k lin,WirePad_1x03_P2.54mm_D1.2mm,reuse,,,,,1,"100k linear; original part, wired to the pads"
+POT_SPD_A,"Tremolo speed, first gang (series arm)",250k lin dual,WirePad_1x03_P2.54mm_D1.2mm,buy,Taiwan Alpha,RV16A01F-41-15R-B250K,,,1,"ONE part for both references. taydaelectronics.com A-2362. It has pins for a board: solder the wires to them. 6 mm round shaft, 7 mm hole: compare with the panel and the original knob. NOT a blend or balance pot (Bourns PDB182-GTRB..., called linear by some dealers): its halves move one after the other. A dual 100k reverse log also works, slowest 1.3 Hz instead of 0.6, and is easier to set (Bourns PDB182-K420K-104C, 118-PDB182-K420K-104C-ND, $3.04)"
+POT_SPD_B,"Tremolo speed, second gang (shunt arm)",250k lin dual,WirePad_1x03_P2.54mm_D1.2mm,buy,Taiwan Alpha,RV16A01F-41-15R-B250K,,,0,"ONE part for both references. taydaelectronics.com A-2362. It has pins for a board: solder the wires to them. 6 mm round shaft, 7 mm hole: compare with the panel and the original knob. NOT a blend or balance pot (Bourns PDB182-GTRB..., called linear by some dealers): its halves move one after the other. A dual 100k reverse log also works, slowest 1.3 Hz instead of 0.6, and is easier to set (Bourns PDB182-K420K-104C, 118-PDB182-K420K-104C-ND, $3.04)"
+Q_trem,LED driver (emitter follower),2N3904,SOT-23_MMBT3904_as_EBC,JLCPCB,Jiangsu Changjing (JSCJ),MMBT3904,,C20526,1,"MMBT3904 on pads renumbered to 1 = emitter, 2 = base, 3 = collector"
+R_b1,"LED driver bias, upper",180k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1803T5E,,C17501,1,
+R_b2,"LED driver bias, lower",10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_c,Series resistor of the optocoupler LED,100R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1000T5E,,C17408,1,
+R_e,LED driver emitter resistor: sets the tremolo depth,470R,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F4700T5E,,C17710,1,"the trim for the tremolo depth: about 15 dB with a photocell like the data sheet's, 10 to 20 dB from one to the next, less in a hot chassis (errata #48). Too shallow: 330R or 220R"
+R_lfo_fb1,Oscillator gain (3.6 with R_lfo_fb2),10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+R_lfo_fb2,Oscillator gain (3.6 with R_lfo_fb1),3.9k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F3901T5E,,C17614,1,gain 3.6 where the oscillator needs 3 (errata #48)
+R_lfo_ser,"Oscillator, series arm",15k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1502T5E,,C17475,1,
+R_lfo_sh,"Oscillator, shunt arm",15k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1502T5E,,C17475,1,
+R_mrb_b,DC return of a node between two capacitors,1M,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1004T5E,,C17514,1,
+R_obuf_b,"2:1 divider in front of the output buffer, lower, and its bias",100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,
+R_qb,LED driver base resistor: keeps the pedal's short away from the oscillator,1k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1001T5E,,C17513,1,
+R_rf3,"2:1 divider in front of the output buffer, upper; RF stopper with C_rf3 (32 kHz)",100k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1003T5E,,C149504,1,see R_ina; also the RF stopper for the pedal cable (errata #55)
+R_tb,Bleeder across the photocell: no thump when the tremolo starts,220k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F2203T5E,,C17556,1,holds the node at 0 V while the LED is dark (errata #38)
+R_trem1,Tremolo series resistor,10k,R_0805_2012Metric,JLCPCB,UNI-ROYAL,0805W8F1002T5E,,C17414,1,
+TP_GND_TREM,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_LFO,Test point LFO,LFO,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_PA_IN,Test point PA_IN,PA_IN,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_TREM_OUT,Test point TREM,TREM,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+TP_VBIAS_T,Test point VB_T,VB_T,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
+VTL1,Tremolo optocoupler,VTL5C1,VTL5C1,buy,Xvive,VTL5C1,,,1,"axial part lying flat: LED leads at the K end, photocell leads at the other end; No distributor stock could be confirmed: order it first (dealers for pedal parts), buy two. pad 1 (silk K) = LED cathode, pad 2 = anode. The Xvive part is marked LED+ at the ANODE: that lead goes to pad 2. Check with a diode tester (errata #56). The body may be 15.0 mm long between holes 15.24 mm apart: measure yours before bending the leads. An NSL-32SR3 is no drop-in"
+"# --- not in the netlist: sockets, fuse clips, hardware, mains side, options ---",,,,,,,,,,
+SOCKET_IC,"Socket DIP-8, machined pins",,,board,Mill-Max,110-93-308-41-001000,ED3308-ND,,2,notch towards pin 1
+SOCKET_IC14,"Socket DIP-14, machined pins",,,board,Mill-Max,110-93-314-41-001000,ED3314-ND,,1,notch towards pin 1
+CLIP_F1,"Fuse clip for 5 x 20 mm fuses, solder pins",,,board,Eaton Bussmann,BK/1A5601-01,283-BK/1A5601-01-ND,C3206715,2,"two clips make one holder. Solder them with a fuse inserted, so that they line up"
+HS_LM1875,Heatsink for the LM1875,,,hardware,Boyd,530002B02500G,HS380-ND,,1,"an example: 42 x 25 mm, 64 mm tall, outside the board edge behind the tab. 2.6 K/W at 75 K rise, more at the 9 W of this amplifier. What is needed and what else will do: docs/05. Screw the IC to it first, solder afterwards"
+KIT_LM1875,"Insulating kit TO-220: pad, shoulder washer, screw, nut",,,hardware,Boyd,4880SG,4880SG-ND,,1,"for the LM1875's tab (power ground): a silicone pad in place of the mica that is named on the board, without thermal grease. A second kit only if the LM317 is bolted to metal instead of standing free"
+STANDOFF,"Standoff M3 x 10 mm, nylon, inside thread both ends",,,hardware,Wurth Elektronik,970100365,732-12994-ND,,4,for the four 3.2 mm holes of the board
+SCREW_M3,"Screw M3 x 6 mm, nylon",,,hardware,Wurth Elektronik,97790603211,732-13709-ND,,8,two per standoff
+WIRE,"Wire: 0.25 mm2 (24 AWG) for the controls, 0.75 mm2 (18 AWG) for transformer and loudspeaker, thin shielded cable for the input jacks, 1 mm bare copper for R_spk_rtn",,,hardware,,,,,1,the holes of the wiring pads are 1.2 and 1.5 mm. Where each wire goes: docs/03
+F_MAINS,"A and B: mains fuse 5 x 20 mm, 0.8 A slow, 250 V",,,"mains side: see docs/03, choose variant A or B",Littelfuse,0218.800MXP,F1744-ND,,1,for 120 V mains; 0.4 A slow for 230 V
+MAINS_A,Variant A: appliance inlet with fuse drawer,,,"mains side: see docs/03, choose variant A or B",Schurter,6200.22,486-1086-ND,,1,panel cut-out 27.5 x 31.5 mm; takes a standard cord with protective earth
+MAINS_B,"Variant B: the original cord entry, and this panel fuse holder",,,"mains side: see docs/03, choose variant A or B",Schurter,0031.1706,486-1061-ND,,1,"5 x 20 mm, touch-proof, 12.7 mm thread. Needs a three-core cord with protective earth: an old two-core cord has to go (docs/03)"
+T1_NEW,"Mains transformer 2 x 24 V, 50 VA",,,only if the original part is missing or unfit,AnTek,AS-0524,,,1,"the original may stay if it has a centre tap and gives about 24 V AC per half, not more than 26 V without load at 120 V mains; $20 at antekinc.com"
+REV1_NEW,"Reverb tank, input coil about 200 ohm DC (type F)",,,only if the original part is missing or unfit,Accutronics / Belton,4FB2A1C,,,1,measure the original's input coil: about 200 ohm is right; anything from under 1 ohm to about 60 ohm is another type and gives next to no reverb
+L1_NEW,Inductor 0.5 H (red Fasel),,,only if the original part is missing or unfit,Dunlop,FL-02R,,,2,two in series replace the 1 H of the original (together 1.13 H and 35 ohm: the MRB peak sits 6 % lower). Mount them beside the board and run two wires to L1; the board has no holes for them
+POT_REV_NEW,Potentiometer 100k audio,,,only if the original part is missing or unfit,,,,,1,an original of 25k to 250k is fine. 10k costs 4 dB of reverb and some bass; with 500k or 1M nearly all the reverb sits in the last tenth of the travel
+POT_VOL_NEW,Potentiometer 250k audio,,,only if the original part is missing or unfit,,,,,1,an original of 50k to 250k is fine. 1M works almost only in its last tenth and sounds very bright below that
+R_s_3K3,"Resistor 3.3k, 1/4 W 1 %, metal film",,,optional,Yageo,MFR-25FBF52-3K3,MFR-25FBF52-3K3-ND,,3,"for R_s1, R_s2 or R_rec2 if its drain reads below 8.5 V (test points Q1D, Q2D, QRD): a strong JFET. The first thing to try (errata #52)"
+R_s_4K7,"Resistor 4.7k, 1/4 W 1 %, metal film",,,optional,Yageo,MFR-25FBF52-4K7,MFR-25FBF52-4K7-ND,,3,"the same, if 3.3k is not enough"
+R_e_TRIM,"Resistors 1.1k and 430R, 1/4 W: more tremolo depth",,,optional,Yageo,"MFR-25FBF52-1K1, -430R",,,1,"solder one across the 470R chip R_e (together 330R or 225R) if the tremolo is too shallow: about 15 dB at full depth are normal, 10 to 20 dB from one VTL5C1 to the next"
+LOAD_8R,"Load resistor 8 ohm, 50 W, in place of the loudspeaker for the first power-up",,,optional,Ohmite,HS50 8R F,HS508RF-ND,,1,a fault can put 12 V DC on the output (18 W): better into this than into the old loudspeaker. Screw it to a piece of metal
+IC_PA_SPARE,Spare LM1875,,,optional,Texas Instruments,LM1875T/NOPB,LM1875T/NOPB-ND,,1,one maker; an LM1875T of another make (LCSC C383068) is untried here

@@ -1,3 +1,3 @@
-# Gerber output folder. Generated artifacts are git-ignored by default
-# (see ../../.gitignore). Export here via File > Fabrication Outputs, then zip
-# for JLCPCB per docs/04-jlcpcb-fabrication.md.
+# A folder for Gerber files exported by hand from KiCad (File > Fabrication Outputs). Git ignores what lies here.
+# For an order take the package that kicad/gen/build.sh writes to production/, see docs/04-jlcpcb-fabrication.md:
+# it has been checked against the schematic and the parts lists, a manual export has not.
