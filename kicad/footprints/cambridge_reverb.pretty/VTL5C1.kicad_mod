@@ -2,7 +2,7 @@
   (version 20221018)
   (generator cambridge_reverb)
   (layer "F.Cu")
-  (descr "VTL5C1 / VTL5C2 axial vactrol (PerkinElmer-Vactec catalog p.43; Xvive remake is a drop-in), laid flat. LED leads (1 = CATHODE, marked; 2 = anode) leave one end, the photocell leads (3, 4; 5.08 mm apart) leave the other. Body 9.1-9.9 mm long x 9.4-9.9 mm wide x 7.6-8.1 mm high; LED leads up to 0.64 mm square -> 1.0 mm drill. Lead span 15.24 mm (bend >= 2.6 mm from the body). A DIY 3 mm LED + LDR pair fits the same pads.")
+  (descr "VTL5C1 / VTL5C2 axial vactrol (PerkinElmer-Vactec catalog p.43; remake by Xvive), laid flat. LED leads (1 = CATHODE, 2 = anode; the only mark of the Xvive part is LED+, at the ANODE: errata #56) leave one end, the photocell leads (3, 4; 5.08 mm apart, those of the Xvive part 3.0-3.4 mm: spread them) leave the other. Body 9.1-9.9 mm long (Xvive: 15.0 mm at most) x 9.4-9.9 mm wide x 7.6-8.1 mm high; LED leads up to 0.64 mm square -> 1.0 mm drill. Lead span 15.24 mm (bend >= 2.6 mm from the body). A DIY 3 mm LED + LDR pair fits the same pads.")
   (tags "vactrol optocoupler tremolo VTL5C1 axial")
   (attr through_hole)
   (fp_text reference "VTL**" (at 7.62 -6.2) (layer "F.SilkS")

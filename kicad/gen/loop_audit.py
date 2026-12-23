@@ -2,32 +2,44 @@
 """Ground-loop audit: every way a current can go round instead of there and back.
 
 ground_audit.py prices the return currents that are SUPPOSED to flow. This tool looks for
-the loops nobody drew:
+the loops nobody drew, and measures the ones that were:
 
   1. Closed loops in the routed copper of a net (a ring is a shorted turn for any stray
-     field, and usually a routing accident).
-  2. The big current loops -- reservoir charging, loudspeaker, LM1875 decoupling, Zobel --
-     traced through the actual tracks and parts: enclosed area (the magnetic moment per
-     ampere), copper resistance, and the field the charging loop makes at 10 cm.
-  3. Copper under the mounting hardware: a screw head on ground copper is a chassis bond
+     field, and usually a routing accident). Copper that only touches side by side counts.
+  2. The big current loops -- reservoir charging, loudspeaker -- traced through the actual
+     tracks and parts: enclosed area (the magnetic moment per ampere) and the field of the
+     charging loop at 10 cm, copper resistance, and the narrowest copper that carries the
+     whole current. With them the star: what the charging pulses share with the rest of
+     power ground.
+  3. Decoupling, measured along the copper and not through the air: the way from a supply
+     pin through its capacitor and back (errata #49).
+  4. Copper under the mounting hardware: a screw head on ground copper is a chassis bond
      that nobody planned.
-  4. Wiring mistakes, simulated: each adds one off-board connection between two of the
+  5. Wiring mistakes, simulated: each adds one off-board connection between two of the
      board's grounds (a bare LM1875 tab on the chassis, a metal speaker jack, ...) and
-     ground_audit's solver says what the SAME charging and speaker currents then do.
-  5. Loops that close OFF the board -- two jack sleeves joined by the panel, the two tank
+     ground_audit's network says what the SAME currents then do.
+  6. Loops that close OFF the board -- two jack sleeves joined by the panel, the two tank
      shields joined at the tank, a chassis bonded twice: the current a stray field drives
-     round such a loop crosses the board between two pads; the solver gives the volts at
+     round such a loop crosses the board between two pads; the network gives the volts at
      the loudspeaker per milliamp, and the wiring rule that keeps the loop open.
 
     python3 kicad/gen/loop_audit.py --board kicad/smd/cambridge_reverb_smd.kicad_pcb [--md out.md] [--json out.json]
+
+Convergence, both boards of December 2026: from 0.25 to 0.2 mm cells the figures of 5 rise by 3 % on the SMD
+board and by up to 7 % on the THT board; the contact of one jack pad to its plane, solved alone at 0.05 mm, comes out
+5 to 10 % higher than here. On the 0.5 mm grid used before they were 30 % low and more, and tracks that
+merely pass each other ran together.
 """
-import sys, os, json, math, argparse, collections, heapq
+import sys, os, json, math, argparse
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import ground_audit as ga
+from ac_model import number, GROUNDS
+from ground_audit import rnd, dB, volts
+from track_graph import NetGraph, poly_area, enclosed, on_seg, lerp, THICK, PLATING, STACK
 
 mm = pcbnew.ToMM
 LAND_MIN = 3.5            # mm: outer-layer copper stays this far from a mounting-hole CENTRE (7 mm washer)
@@ -39,343 +51,252 @@ B_REF, F_REF, A_REF = 1e-6, 50.0, 100e-4          # T, Hz, m2 (100 cm2)
 
 # ---- the big current loops, as a walk: ("net", net, pad, pad) follows the copper,
 # ("part", pad, pad) goes through a component, ("ext", pad, pad) through the off-board wiring
+CHARGE = [("net", "VRAW", "BR1.1", "F1.1"), ("part", "F1.1", "F1.2"), ("net", "+33V5", "F1.2", "C_main.1"), ("part", "C_main.1", "C_main.2"), ("net", "PGND", "C_main.2", "T1.2")]
+SPEAKER = [("net", "PA_OUT", "IC_PA.4", "C_out.1"), ("part", "C_out.1", "C_out.2"), ("net", "SPK_P", "C_out.2", "LS1.1"), ("ext", "LS1.1", "LS1.2"),
+           ("net", "SPK_N", "LS1.2", "R_spk_rtn.1"), ("part", "R_spk_rtn.1", "R_spk_rtn.2")]
 HEAVY = [
-  ("reservoir charging, half-cycle 1", 0.213,
-   [("net", "AC1", "T1.1", "BR1.2"), ("part", "BR1.2", "BR1.1"), ("net", "VRAW", "BR1.1", "F1.1"), ("part", "F1.1", "F1.2"),
-    ("net", "+33V5", "F1.2", "C_main.1"), ("part", "C_main.1", "C_main.2"), ("net", "PGND", "C_main.2", "T1.2"), ("ext", "T1.2", "T1.1")]),
-  ("reservoir charging, half-cycle 2", 0.213,
-   [("net", "AC2", "T1.3", "BR1.3"), ("part", "BR1.3", "BR1.1"), ("net", "VRAW", "BR1.1", "F1.1"), ("part", "F1.1", "F1.2"),
-    ("net", "+33V5", "F1.2", "C_main.1"), ("part", "C_main.1", "C_main.2"), ("net", "PGND", "C_main.2", "T1.2"), ("ext", "T1.2", "T1.3")]),
-  ("loudspeaker, positive half (reservoir -> IC -> speaker -> reservoir)", 1.2,
-   [("net", "+33V5", "C_main.1", "IC_PA.5"), ("part", "IC_PA.5", "IC_PA.4"), ("net", "PA_OUT", "IC_PA.4", "C_out.1"), ("part", "C_out.1", "C_out.2"),
-    ("net", "SPK_P", "C_out.2", "LS1.1"), ("ext", "LS1.1", "LS1.2"), ("net", "SPK_N", "LS1.2", "R_spk_rtn.1"), ("part", "R_spk_rtn.1", "R_spk_rtn.2"),
-    ("net", "PGND", "R_spk_rtn.2", "C_main.2"), ("part", "C_main.2", "C_main.1")]),
-  ("loudspeaker, negative half (C_out -> IC -> speaker)", 1.2,
-   [("net", "PA_OUT", "IC_PA.4", "C_out.1"), ("part", "C_out.1", "C_out.2"), ("net", "SPK_P", "C_out.2", "LS1.1"), ("ext", "LS1.1", "LS1.2"),
-    ("net", "SPK_N", "LS1.2", "R_spk_rtn.1"), ("part", "R_spk_rtn.1", "R_spk_rtn.2"), ("net", "PGND", "R_spk_rtn.2", "IC_PA.3"), ("part", "IC_PA.3", "IC_PA.4")]),
-  ("LM1875 decoupling (C_byp1)", None,
-   [("net", "+33V5", "C_byp1.1", "IC_PA.5"), ("part", "IC_PA.5", "IC_PA.3"), ("net", "PGND", "IC_PA.3", "C_byp1.2"), ("part", "C_byp1.2", "C_byp1.1")]),
-  ("Zobel (R_zobel + C_zobel)", None,
-   [("net", "PA_OUT", "IC_PA.4", "R_zobel.1"), ("part", "R_zobel.1", "R_zobel.2"), ("net", "ZOB", "R_zobel.2", "C_zobel.1"), ("part", "C_zobel.1", "C_zobel.2"),
-    ("net", "PGND", "C_zobel.2", "IC_PA.3"), ("part", "IC_PA.3", "IC_PA.4")]),
+  ("charge", "reservoir charging, half-cycle 1", [("net", "AC1", "T1.1", "BR1.2"), ("part", "BR1.2", "BR1.1"), *CHARGE, ("ext", "T1.2", "T1.1")]),
+  ("charge", "reservoir charging, half-cycle 2", [("net", "AC2", "T1.3", "BR1.3"), ("part", "BR1.3", "BR1.1"), *CHARGE, ("ext", "T1.2", "T1.3")]),
+  ("speaker", "loudspeaker, positive half (reservoir -> IC -> speaker -> reservoir)",
+   [("net", "+33V5", "C_main.1", "IC_PA.5"), ("part", "IC_PA.5", "IC_PA.4"), *SPEAKER, ("net", "PGND", "R_spk_rtn.2", "C_main.2"), ("part", "C_main.2", "C_main.1")]),
+  ("speaker", "loudspeaker, negative half (C_out -> IC -> speaker)", [*SPEAKER, ("net", "PGND", "R_spk_rtn.2", "IC_PA.3"), ("part", "IC_PA.3", "IC_PA.4")]),
 ]
-# ---- wiring mistakes: (name, [(pad, pad, ohm)], what it is). CHS = the board's chassis pad
+# Copper resistance allowed in each. Charging: 80 mohm is 5 % of what the transformer has itself and 0.2 W at the
+# 1.6 A rms of a clipped output. Loudspeaker: 250 mohm is 3 % of 8 ohm, a quarter of a dB.
+HEAVY_MOHM = {"charge": 80.0, "speaker": 250.0}
+# Narrowest copper that carries a whole loop current (parallel ways count together): 0.020 mm2 is 1.3 mm of inner or 0.57 mm of
+# outer copper, about 20 K warmer than the board at 1.1 A rms (IPC-2221, inner layer) without the help of the planes next to it.
+# In a via the plating, 0.030 mm2: one 0.6 mm drill, or two of 0.4 mm side by side -- its thickness is the least certain number on a board.
+COPPER_MIN, BARREL_MIN = 0.020, 0.030
+SHORT_NECK = 0.3          # mm: a shorter piece is the last step into a pad
+
+# ---- power ground must be a star AT the reservoir: the charging pulses (centre tap -> reservoir minus,
+# or the bridge's minus with JP_BR) on copper of their own, everything else on other arms (errata #43)
+STAR_SRC, STAR_HUB = ("T1.2", "JP_BR.2"), "C_main.2"
+STAR_QUIET = ["IC_PA.3", "R_spk_rtn.2", "C_byp1.2", "C_byp2.2", "C_zobel.2", "D2.2", "R_bleed.2", "TP_PGND.1"]
+STAR_MAX = 1.0            # mohm of charging-path copper any of them may share; a star has 0
+
+# ---- decoupling: (what, longest leg mm, area cm2, legs). The data sheet wants the 100 nF and the Zobel "as close as possible to the LM1875 to
+# reduce the effects of PCB trace resistance and inductance" (SNAS524A p. 7). Close enough is where the copper adds little to what the case has:
+# its leads and bond wires are some 10 nH (estimated); two legs of 10 mm are 2.5 nH, the 114 + 20 mm of an older THT board were 17 nH.
+# The Zobel's three legs of 20 mm are 7 nH, 0.3 ohm at the 5.5 MHz where the chip's gain ends, against its 10 ohm.
+LOCAL = [("C_byp1", 10.0, 0.5, [("+33V5", "IC_PA.5", "C_byp1.1"), ("PGND", "C_byp1.2", "IC_PA.3")]),
+         ("C_byp2", 12.0, 1.0, [("+33V5", "IC_PA.5", "C_byp2.1"), ("PGND", "C_byp2.2", "IC_PA.3")]),
+         ("Zobel", 20.0, 1.0, [("PA_OUT", "IC_PA.4", "R_zobel.1"), ("ZOB", "R_zobel.2", "C_zobel.1"), ("PGND", "C_zobel.2", "IC_PA.3")])]
+# The small ICs: (supply pin, ground pin or None, longest way along the rail, over the ground plane, smallest and largest capacitor that counts).
+# 30 mm of track is 8 nH, 0.15 ohm at the 3 MHz where a TL07x's gain ends: a capacitor in the neighbourhood of each IC will do. The LM317's sheet
+# asks for an input capacitor where the filter capacitors are not close by (SLVS044Z, C_i); the one at its output is not critical.
+SUPPLY = [("IC1.8", "IC1.4", 30.0, 25.0, 100e-9, 1e-6), ("IC2.8", "IC2.4", 30.0, 25.0, 100e-9, 1e-6), ("IC3.4", "IC3.11", 30.0, 25.0, 100e-9, 1e-6),
+          ("U1.3", None, 25.0, None, 100e-9, 100e-6), ("U1.2", None, 35.0, None, 100e-9, 100e-6)]
+
+# ---- wiring mistakes: (short name, name, [(pad, pad, ohm)], what it is). CHS = the board's chassis pad
 MISTAKES = [
-  ("LM1875 tab bare on the chassis", [("IC_PA.3", "J_IN1.2", 0.010)],
+  ("bare tab", "LM1875 tab bare on the chassis", [("IC_PA.3", "J_IN1.2", 0.010)],
    "the tab is pin 3 = power ground; with the chassis also on signal ground at the jacks it bridges the star"),
-  ("metal speaker jack on the chassis", [("LS1.2", "J_IN1.2", 0.010)],
+  ("metal speaker jack", "metal speaker jack on the chassis", [("LS1.2", "J_IN1.2", 0.010)],
    "the speaker's return terminal reaches signal ground a second way"),
-  ("transformer centre tap also to the chassis", [("T1.2", "J_IN1.2", 0.010)],
+  ("centre tap on the chassis", "transformer centre tap also to the chassis", [("T1.2", "J_IN1.2", 0.010)],
    "the charging pulses get a second way home, through the chassis and the input ground"),
-  ("chassis bonded twice (jacks AND the chassis pad)", [("CHS", "J_IN1.2", 0.005)],
-   "no supply current is diverted -- but it is a loop for stray fields, see the table below"),
+  ("chassis bonded twice", "chassis bonded twice (jacks AND the chassis pad)", [("CHS", "J_IN1.2", 0.005)],
+   "part of the pre-filter's ripple current takes the way over the input jack -- and it is a loop for stray fields, see the next table"),
+  ("both reverb shields", "both reverb-cable shields soldered (the tank joins them)", [("REV1.2", "REV1.4", 0.040)],
+   "not a mistake while R_tg is fitted: its 10 ohm keep the loop open"),
 ]
-# ---- loops that close off the board: (name, pad, pad, off-board milliohms in SERIES with a signal, gain there, rule)
-# power ground must be a star AT the reservoir: the charging pulses (centre tap -> reservoir
-# minus) on copper of their own, everything else on other arms (errata #43)
-STAR_SRC, STAR_HUB = "T1.2", "C_main.2"
-STAR_QUIET = ["IC_PA.3", "R_spk_rtn.2", "C_byp1.2", "C_byp2.2", "C_zobel.2", "D2.2", "TP_PGND.1"]
-STAR_MAX = 2.0            # mohm of charging-path copper any of them may share (the pad itself is ~0.1)
-
+# ---- loops that close off the board: (short name, name, pad, pad, ohm of off-board conductor in series with a signal, that signal's
+# ground pad, extra links, rule)
+JACKS = "non-insulated jacks: ONE sleeve wire to the board (the panel joins the sleeves); insulated jacks: all three"
 EXTERNAL = [
-  ("two input-jack sleeves joined by a metal panel", "J_IN1.2", "J_IN2.2", 5.0, "input",
-   "non-insulated jacks: ONE sleeve wire to the board (the panel joins the sleeves); insulated jacks: all three"),
-  ("input jack 1 and the FX jack sleeves joined by the panel", "J_IN1.2", "J_IN3.2", 5.0, "input", "as above"),
-  ("the two reverb-tank cable shields joined at the tank (4FB2A1C: both connectors grounded)", "REV1.2", "REV1.4", 40.0, "tank",
-   "solder only the OUTPUT cable's shield at the board (pad 4) and leave the input shield open at this end; run the two cables together"),
-  ("chassis bonded at the input jacks and again at the chassis pad", "J_IN1.2", "CHS", 5.0, "input",
+  ("jack sleeves", "two input-jack sleeves joined by a metal panel", "J_IN1.2", "J_IN2.2", 0.005, "J_IN1.2", [], JACKS),
+  ("IN3 sleeve", "the sleeves of input jacks 1 and 3 joined by the panel", "J_IN1.2", "J_IN3.2", 0.005, "J_IN1.2", [], "as above"),
+  ("tank shields", "the two reverb-tank cable shields joined at the tank (4FB2A1C: both connectors grounded)", "REV1.2", "REV1.4", 0.040, "REV1.4", [],
+   "R_tg (10 ohm) in the input shield's return: solder both shields, run the two cables together"),
+  ("tank shields, no R_tg", "the same with R_tg bridged by a wire", "REV1.2", "REV1.4", 0.040, "REV1.4", [("R_tg.1", "R_tg.2", 0.003)], "leave R_tg alone"),
+  ("chassis twice", "chassis bonded at the input jacks and again at the chassis pad", "J_IN1.2", "CHS", 0.005, "J_IN1.2", [],
    "ONE chassis bond: the jacks if they are not insulated, otherwise the chassis pad"),
-  ("footswitch cable shield / DIN shell on the chassis", "FS1.4", "J_IN1.2", 0.0, "none",
+  ("DIN shell", "footswitch cable shield / DIN shell on the chassis", "FS1.4", "J_IN1.2", 0.0, None, [],
    "DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell"),
-  ("volume-pot case soldered to its ground lug (case on the panel)", "POT_VOL.1", "J_IN1.2", 0.0, "none",
+  ("volume pot case", "volume-pot case soldered to its ground lug (case on the panel)", "POT_VOL.1", "J_IN1.2", 0.0, None, [],
    "do not solder pot lugs to pot cases; the panel already holds the cases at chassis potential"),
-  ("reverb-pot case soldered to its ground lug", "POT_REV.1", "J_IN1.2", 0.0, "none", "as above"),
+  ("reverb pot case", "reverb-pot case soldered to its ground lug", "POT_REV.1", "J_IN1.2", 0.0, None, [], "as above"),
 ]
-
-class NetGraph:
-    """The routed copper of one net as a graph: nodes = pads, vias, junctions; edges = track pieces."""
-    def __init__(self, board, netname):
-        b = board
-        segs = [t for t in b.GetTracks() if t.GetClass() == "PCB_TRACK" and t.GetNetname() == netname]
-        vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == netname]
-        pads = [(fp.GetReference(), p) for fp in b.GetFootprints() for p in fp.Pads() if p.GetNetname() == netname]
-        self.nodes = []; self.named = collections.defaultdict(list)
-        def add(kind, x, y): self.nodes.append((kind, x, y)); return len(self.nodes) - 1
-        pad_items = []
-        for ref, p in pads:
-            k = add("pad", mm(p.GetPosition().x), mm(p.GetPosition().y)); self.named[f"{ref}.{p.GetNumber()}"].append(k); pad_items.append((k, p))
-        via_items = [(add("via", mm(v.GetPosition().x), mm(v.GetPosition().y)), v) for v in vias]
-        S = [((mm(t.GetStart().x), mm(t.GetStart().y)), (mm(t.GetEnd().x), mm(t.GetEnd().y)), mm(t.GetWidth()), t.GetLayer()) for t in segs]
-        self.tracks = segs; self.vias = {k: v for k, v in via_items}
-        self.piece = []          # per edge: (track index, d1, d2) -- the stretch of that track, or None for a joint
-        def anchor(pt, layer):
-            P = pcbnew.VECTOR2I(pcbnew.FromMM(pt[0]), pcbnew.FromMM(pt[1]))
-            for k, p in pad_items:
-                if p.IsOnLayer(layer) and p.HitTest(P): return k
-            for k, v in via_items:
-                if v.IsOnLayer(layer) and math.dist(pt, (self.nodes[k][1], self.nodes[k][2])) <= mm(v.GetWidth()) / 2: return k
-            return None
-        cluster = {}
-        def node_at(pt, layer, w):
-            k = anchor(pt, layer)
-            if k is not None: return k
-            key = (layer, round(pt[0], 3), round(pt[1], 3))
-            if key not in cluster:
-                for (l2, x2, y2), k2 in cluster.items():
-                    if l2 == layer and math.dist(pt, (x2, y2)) <= max(0.02, w / 4): cluster[key] = k2; break
-                else: cluster[key] = add("junction", pt[0], pt[1])
-            return cluster[key]
-        def foot(q, a, e):
-            L = math.dist(a, e)
-            if L < 1e-6: return None
-            u = ((q[0] - a[0]) * (e[0] - a[0]) + (q[1] - a[1]) * (e[1] - a[1])) / (L * L)
-            if not 0.02 < u < 0.98: return None
-            f = (a[0] + u * (e[0] - a[0]), a[1] + u * (e[1] - a[1]))
-            return u * L, f, math.dist(q, f)
-        self.edges = []          # (a, b, length mm, width mm, layer name)
-        for i, (a, e, w, layer) in enumerate(S):
-            L = math.dist(a, e); pts = [(0.0, a), (L, e)]
-            others = [q for j, (a2, e2, w2, l2) in enumerate(S) if j != i and l2 == layer for q in (a2, e2)]
-            others += [(self.nodes[k][1], self.nodes[k][2]) for k, p in pad_items if p.IsOnLayer(layer)]
-            others += [(self.nodes[k][1], self.nodes[k][2]) for k, v in via_items if v.IsOnLayer(layer)]
-            for q in others:
-                f = foot(q, a, e)
-                if f and f[2] <= w / 2: pts.append((f[0], f[1]))
-            pts.sort()
-            ks = [node_at(p, layer, w) for _, p in pts]
-            for (d1, _), (d2, _), k1, k2 in zip(pts, pts[1:], ks, ks[1:]):
-                if k1 != k2: self.edges.append((k1, k2, d2 - d1, w, b.GetLayerName(layer))); self.piece.append((i, d1, d2))
-            # an end of this segment that sits on another one's body, off its centre line: join it to the foot
-            for q in (a, e):
-                kq = node_at(q, layer, w)
-                for j, (a2, e2, w2, l2) in enumerate(S):
-                    if j == i or l2 != layer: continue
-                    f = foot(q, a2, e2)
-                    if f and 1e-4 < f[2] <= w2 / 2:
-                        kf = node_at(f[1], layer, w2)
-                        if kf != kq: self.edges.append((kq, kf, f[2], min(w, w2), b.GetLayerName(layer))); self.piece.append(None)
-        self.adj = collections.defaultdict(list)
-        for n, (a, b_, L, w, l) in enumerate(self.edges):
-            self.adj[a].append((b_, n)); self.adj[b_].append((a, n))
-
-    def rings(self):
-        """Closed loops in the copper: (polygon, [edge index, ...]) per independent cycle."""
-        uniq = {}
-        for n, (a, b_, L, w, l) in enumerate(self.edges):
-            key = (min(a, b_), max(a, b_))
-            if key not in uniq or L < self.edges[uniq[key]][2]: uniq[key] = n
-        adj = collections.defaultdict(list)
-        for (a, b_), n in uniq.items(): adj[a].append((b_, n)); adj[b_].append((a, n))
-        self.uadj = adj
-        parent, depth, out = {}, {}, []
-        for root in list(adj):
-            if root in parent: continue
-            parent[root] = None; depth[root] = 0; st = [root]; used = set()
-            while st:
-                u = st.pop()
-                for v, n in adj[u]:
-                    if n in used: continue
-                    used.add(n)
-                    if v not in parent:
-                        parent[v] = u; depth[v] = depth[u] + 1; st.append(v)
-                    else:
-                        pa, pb = [u], [v]; x, y = u, v
-                        while x != y:
-                            if depth[x] >= depth[y]: x = parent[x]; pa.append(x)
-                            else: y = parent[y]; pb.append(y)
-                        cyc = pa + pb[-2::-1]
-                        es = [uniq[(min(p, q), max(p, q))] for p, q in zip(cyc, cyc[1:] + cyc[:1]) if (min(p, q), max(p, q)) in uniq]
-                        out.append(([(self.nodes[k][1], self.nodes[k][2]) for k in cyc], es, cyc))
-        return out
-
-    def hole(self, poly, es):
-        """Copper-free area inside a ring, mm2 (<= 0: the traces fill it -- a blob, not a ring)."""
-        per = sum(math.dist(p, q) for p, q in zip(poly, poly[1:] + poly[:1]))
-        w = sum(self.edges[n][3] * self.edges[n][2] for n in es) / max(sum(self.edges[n][2] for n in es), 1e-9)
-        return abs(poly_area(poly)) - per * w / 2
-
-    def path(self, src, dst):
-        """Shortest copper path between two pads: (points, length mm, edges) or None."""
-        S, D = set(self.named.get(src, [])), set(self.named.get(dst, []))
-        if not S or not D: return None
-        dist = {s: 0.0 for s in S}; prev = {}; h = [(0.0, s) for s in S]; end = None
-        while h:
-            c, u = heapq.heappop(h)
-            if u in D: end = u; break
-            if c > dist.get(u, 1e18): continue
-            for v, n in self.adj[u]:
-                nc = c + self.edges[n][2]
-                if nc < dist.get(v, 1e18): dist[v] = nc; prev[v] = (u, n); heapq.heappush(h, (nc, v))
-        if end is None: return None
-        pts, es, u = [], [], end
-        while u not in S:
-            pts.append((self.nodes[u][1], self.nodes[u][2])); u, n = prev[u]; es.append(n)
-        pts.append((self.nodes[u][1], self.nodes[u][2]))
-        return pts[::-1], dist[end], [self.edges[n] for n in es[::-1]]
-
-def poly_area(poly):
-    return 0.5 * sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]))
 
 def pad_xy(board):
     return {f"{fp.GetReference()}.{p.GetNumber()}": (mm(p.GetPosition().x), mm(p.GetPosition().y)) for fp in board.GetFootprints() for p in fp.Pads()}
 
 def hole_lands(board):
-    """Nearest plane / pour copper to each mounting-hole centre, per layer (mm)."""
-    out = {}
+    """{hole: (distance to the two nearest board edges, {layer: nearest copper of any kind to its centre})}, mm. A hole that is not there is not in it."""
+    edge = pcbnew.SHAPE_POLY_SET(); board.GetBoardPolygonOutlines(edge); bb = edge.BBox(); out = {}; layers = [(l, board.GetLayerID(l)) for l in STACK if board.IsLayerEnabled(board.GetLayerID(l))]
+    pads = [(p, mm(p.GetPosition().x), mm(p.GetPosition().y)) for fp in board.GetFootprints() for p in fp.Pads() if p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH]
     for fp in board.GetFootprints():
-        ref = fp.GetReference()
-        if not (ref.startswith("H") and ref[1:].isdigit()): continue
-        c = fp.GetPosition()
+        if not (fp.GetReference().startswith("H") and fp.GetReference()[1:].isdigit()): continue
+        c = fp.GetPosition(); q = (mm(c.x), mm(c.y)); near = {}
+        def copper(on, d):
+            for l, i in layers:
+                if on(i): near[l] = min(near.get(l, 99.0), d)
         for z in board.Zones():
-            if z.GetIsRuleArea(): continue
-            ps = z.GetFilledPolysList(z.GetLayer()); r = None
-            for k in range(30, 200):
-                rr = k * 0.05
-                if any(ps.Contains(pcbnew.VECTOR2I(int(c.x + pcbnew.FromMM(rr) * math.cos(a * math.pi / 24)), int(c.y + pcbnew.FromMM(rr) * math.sin(a * math.pi / 24)))) for a in range(48)):
-                    r = rr; break
-            l = board.GetLayerName(z.GetLayer())
-            out[l] = min(out.get(l, 99.0), r if r is not None else 99.0)
+            if not z.GetIsRuleArea(): copper(z.IsOnLayer, math.sqrt(z.GetFilledPolysList(z.GetLayer()).SquaredDistance(c, False)) / 1e6)
+        for t in board.GetTracks():
+            a, e = (mm(t.GetStart().x), mm(t.GetStart().y)), (mm(t.GetEnd().x), mm(t.GetEnd().y)); copper(t.IsOnLayer, max(math.dist(q, lerp(a, e, on_seg(q, a, e))) - mm(t.GetWidth()) / 2, 0.0))
+        for p, x, y in pads:
+            if math.dist(q, (x, y)) < 20.0: copper(p.IsOnLayer, math.sqrt(p.GetEffectivePolygon().SquaredDistance(c, False)) / 1e6)
+        out[fp.GetReference()] = (tuple(round(mm(min(a, b_)), 2) for a, b_ in ((c.x - bb.GetLeft(), bb.GetRight() - c.x), (c.y - bb.GetTop(), bb.GetBottom() - c.y))), {l: round(d, 2) for l, d in sorted(near.items())})
+    return dict(sorted(out.items()))
+
+def heavy_loop(graphs, xy, walk):
+    """One big current loop: {area cm2, copper mm, mohm, narrowest copper and thinnest via, each as (mm2 per whole current, what it is)}, or None."""
+    poly, length, ohm, narrow, thin = [], 0.0, 0.0, (9.9, ""), (9.9, "none in the way")
+    for kind, *step in walk:
+        if kind != "net":
+            if step[0] not in xy or step[1] not in xy: return None
+            poly += [xy[step[0]], xy[step[1]]]; continue
+        g = graphs.get(step[0]); p = g and g.path(*step[1:]); f = g and g.flow(step[1], {step[2]: 1.0})
+        if not p or not f: return None
+        poly += p[0]; length += p[1]; ohm += f["volt"][step[2]]
+        for amps, (a, _, L, w, l) in zip(f["edge"], g.edges):
+            if amps > 0.05 and L > SHORT_NECK: narrow = min(narrow, (w * THICK[l] * 1e-3 / amps, f"{w:g} mm on {l} in {step[0]} at ({g.nodes[a][1]:.0f}, {g.nodes[a][2]:.0f})"))
+        for amps, k, _, _ in f["via"]:
+            d = mm(g.vias[k].GetDrill())
+            if amps > 0.05: thin = min(thin, (math.pi * d * PLATING * 1e3 / amps, f"{d:g} mm drill in {step[0]} at ({g.nodes[k][1]:.0f}, {g.nodes[k][2]:.0f})" + (f", {100 * amps:.0f} % of the current" if amps < 0.95 else "")))
+    return dict(area_cm2=round(abs(poly_area(poly)) / 100, 1), copper_mm=round(length), copper_mohm=rnd(ohm * 1e3), narrow=(round(narrow[0], 4), narrow[1]), via=(round(thin[0], 4), thin[1]))
+
+def star(graphs):
+    """What the charging pulses share with the quiet pads of power ground, mohm: {source: (its own run, {pad: shared, None when it is not connected})}.
+    The track graph decides: no grid, no merging."""
+    out = {}; g = graphs.get("PGND")
+    for src in STAR_SRC:
+        f = g and g.flow(src, {STAR_HUB: 1.0})
+        if f: hub = f["volt"][STAR_HUB]; out[src] = (rnd(hub * 1e3), {k: round((hub - f["volt"][k]) * 1e3, 2) + 0.0 if k in f["volt"] else None for k in STAR_QUIET if k in g.named})
     return out
 
-def audit(path, px=0.5):
-    b = pcbnew.LoadBoard(path)
-    R = {"board": os.path.relpath(path, ROOT)}
-    xy = pad_xy(b)
-    chs = "J_CHS.1" if "J_CHS.1" in xy else "TP_GND_PSU.1"
-    R["chassis_pad"] = chs
+def decoupling(graphs, xy, parts):
+    """Along the copper: ([(name, [mm per leg], cm2, limits, ok)], [(pin, capacitor, rail mm, ground mm, limits, ok)]). A way that does not exist is None and not ok."""
+    local, supply = [], []
+    for name, leg, area, ways in LOCAL:
+        ps = [graphs[n].path(a, b_) if n in graphs else None for n, a, b_ in ways]
+        if any(p is None for p in ps): local.append(dict(name=name, legs=None, leg_max=leg, area_max=area, ok=False)); continue
+        legs = [round(p[1], 1) for p in ps]; cm2 = round(abs(poly_area([q for p in ps for q in p[0]])) / 100, 2)
+        local.append(dict(name=name, legs=legs, area_cm2=cm2, leg_max=leg, area_max=area, ok=max(legs) <= leg and cm2 <= area))
+    for pin, gnd, rail_max, gnd_max, lo, hi in SUPPLY:
+        ref, num = pin.split("."); rail = parts.get(ref, ("", {}))[1].get(num); best = None
+        for c, (value, pins) in parts.items():
+            if not c.startswith("C_") or len(pins) != 2 or not lo * 0.99 <= (number(value) or 0) <= hi * 1.01 or not pins["2"] in GROUNDS or pins["1"] != rail: continue
+            p = graphs[rail].path(pin, f"{c}.1") if rail in graphs else None
+            if p and (best is None or p[1] < best["rail_mm"]): best = dict(pin=pin, cap=c, value=value, rail_mm=round(p[1], 1), gnd_mm=round(math.dist(xy[gnd], xy[f"{c}.2"]), 1) if gnd else None)
+        best = best or dict(pin=pin, cap=None)
+        supply.append(dict(best, rail_max=rail_max, gnd_max=gnd_max, ok=best["cap"] is not None and best["rail_mm"] <= rail_max and (gnd is None or best["gnd_mm"] <= gnd_max)))
+    return local, supply
+
+def audit(path, px=ga.PX, ret=None):
+    """ret: a ground_audit.Returns of the same board, when there is one already (it takes most of the time)."""
+    ret = ret or ga.Returns(path, px); net = ret.net; b = net.board; xy = pad_xy(b); parts = ret.amp["std"].parts
+    R = {"board": os.path.relpath(path, ROOT), "cell_mm": net.px}
+    chs = R["chassis_pad"] = "J_CHS.1" if "J_CHS.1" in xy else "TP_GND_PSU.1"
+    real = lambda links: [(chs if a == "CHS" else a, chs if b_ == "CHS" else b_, o) for a, b_, o in links]
     # ---- 1. closed copper loops
     nets = sorted({p.GetNetname() for fp in b.GetFootprints() for p in fp.Pads() if p.GetNetname() and p.GetNetname() != "GND"})
-    graphs = {}; rings = []
-    for n in nets:
-        g = graphs[n] = NetGraph(b, n)
-        for poly, es, cyc in g.rings():
-            if g.hole(poly, es) >= RING_MIN: rings.append((n, round(abs(poly_area(poly)), 1), len(poly)))
-    R["rings"] = sorted(rings, key=lambda r: -r[1]); R["nets_checked"] = len(nets)
-    # ---- 2. the big current loops
+    graphs = {n: net.graphs.get(n) or NetGraph(b, n) for n in nets}; rings = []
+    for n, g in graphs.items():
+        for poly, es, _ in g.rings():
+            free = g.hole(poly, es)
+            if free >= RING_MIN: rings.append((n, round(enclosed(poly), 1), round(free, 1), tuple(round(sum(q[k] for q in poly) / len(poly)) for k in (0, 1))))
+    R["rings"] = sorted(rings, key=lambda r: (-r[1], r[0])); R["nets_checked"] = len(nets)
+    # ---- 2. the big current loops, and the star
+    idle = ga.rectifier(ga.I_IDLE, ret.c_res); ac = math.sqrt(max(idle["rms"] ** 2 - ga.I_IDLE ** 2, 0.0)); R["idle_ac_A"] = rnd(ac)
     R["heavy"] = []
-    for name, i_rms, walk in HEAVY:
-        poly, cu_mm, mohm, ok = [], 0.0, 0.0, True
-        for step in walk:
-            if step[0] == "net":
-                p = graphs[step[1]].path(step[2], step[3]) if step[1] in graphs else None
-                if p is None: ok = False; break
-                poly += p[0]; cu_mm += p[1]
-                mohm += sum(ga.RHO * (L * 1e-3) / ((w * 1e-3) * ga.THICK[l] * 1e-6) for (_, _, L, w, l) in p[2]) * 1e3
-            else:
-                if step[1] not in xy or step[2] not in xy: ok = False; break
-                poly += [xy[step[1]], xy[step[2]]]
-        if not ok:
-            R["heavy"].append(dict(name=name, missing=True)); continue
-        area = abs(poly_area(poly)) / 100.0                                   # cm2
-        d = dict(name=name, area_cm2=round(area, 1), copper_mm=round(cu_mm), copper_mohm=round(mohm, 1))
-        if i_rms:
-            d["i_rms"] = i_rms
-            d["field_uT_10cm"] = round(MU0 * i_rms * area * 1e-4 / (2 * math.pi * 0.1 ** 3) * 1e6, 4)
-        R["heavy"].append(d)
-    # ---- 3. mounting holes
-    R["hole_copper_mm"] = hole_lands(b)
-    # ---- 4. wiring mistakes: the same on-board currents, one extra connection
-    def digest(A):
-        L = A["loops"]
-        return dict(hum_uV=L["charge-CT"]["hum"]["speaker_uV_rms"], hum_hot_uV=L["charge-CT"]["hum_hot"]["speaker_uV_rms"],
-                    feedback_dB=max(L[k]["feedback"]["loop_gain_dB"] for k in ("speaker", "speaker-IC")),
-                    feedback_hot_dB=max(L[k]["feedback_hot"]["loop_gain_dB"] for k in ("speaker", "speaker-IC")))
-    R["as_built"] = digest(ga.audit(path, px))
-    R["mistakes"] = []
-    for name, links, why in MISTAKES:
-        links = [(chs if a == "CHS" else a, chs if b_ == "CHS" else b_, o) for a, b_, o in links]
-        R["mistakes"].append(dict(name=name, why=why, link=[f"{a} - {b_} ({o * 1e3:g} mohm)" for a, b_, o in links], **digest(ga.audit(path, px, extra_links=links))))
-    # ---- 5. loops that close off the board: volts at the speaker per mA circulating
-    net = ga.Net(path, px)
-    gains = {"input": (210.0, 5248.0), "tank": (25 * ga.G_PA, 25 * ga.G_PA), "none": (0.0, 0.0)}
-    emf = 2 * math.pi * F_REF * B_REF * A_REF                                # V in the reference loop
-    R["external"] = []; R["emf_ref_uV"] = round(emf * 1e6, 2)
-    # ---- 2b. what the charging pulses share with the rest of power ground: 1 A from the centre tap
-    # to the reservoir, and how far that moves each "quiet" pad against the reservoir's minus
-    phi = net.solve(STAR_SRC, STAR_HUB)
-    if phi is not None:
-        hub = float(phi[net.node(STAR_HUB)])
-        sh = {k: round((float(phi[net.node(k)]) - hub) * 1e3, 2) for k in STAR_QUIET if net.node(k) is not None}
-        R["pgnd_star"] = dict(run_mohm=round((float(phi[net.node(STAR_SRC)]) - hub) * 1e3, 1), shared_mohm=sh, worst_mohm=max(abs(v) for v in sh.values()),
-                              tab_vs_star_mohm=round(sh.get("IC_PA.3", 0.0) - sh.get("R_spk_rtn.2", 0.0), 2))
-    for name, a, b_, series_mohm, where, rule in EXTERNAL:
-        a = chs if a == "CHS" else a; b_ = chs if b_ == "CHS" else b_
-        phi = net.solve(a, b_)
-        if phi is None:
-            R["external"].append(dict(name=name, missing=True)); continue
-        z = zh = 0.0
-        for _, va, vb, g, gh in ga.VICTIMS:
-            na, nb = net.node(va), net.node(vb)
-            if na is None or nb is None: continue
-            z += float(phi[na] - phi[nb]) * g; zh += float(phi[na] - phi[nb]) * gh
-        board_mohm = float(phi[net.node(a)] - phi[net.node(b_)]) * 1e3
-        g, gh = gains[where]
-        # per mA: through the board's copper, plus the off-board conductor that is in series with a signal
-        # the loop's resistance: the board between the two pads (incl. any link resistor) plus two off-board conductors
-        loop_ohm = board_mohm * 1e-3 + 2 * max(series_mohm, 5.0) * 1e-3
-        i_ref = emf / loop_ohm                                                # A for the reference field
-        per_mA = abs(z) + series_mohm * 1e-3 * g; per_mA_hot = abs(zh) + series_mohm * 1e-3 * gh      # V at the speaker per A
-        R["external"].append(dict(name=name, a=a, b=b_, board_mohm=round(board_mohm, 2), loop_mohm=round(loop_ohm * 1e3, 1),
-                                  uV_per_mA_board=round(abs(z) * 1e3, 3), uV_per_mA_board_hot=round(abs(zh) * 1e3, 3),
-                                  uV_per_mA_wire=round(series_mohm * 1e-3 * g * 1e3, 1), uV_per_mA_wire_hot=round(series_mohm * 1e-3 * gh * 1e3, 1),
-                                  i_ref_uA=round(i_ref * 1e6, 2), ref_uV=round(i_ref * per_mA * 1e6, 2), ref_hot_uV=round(i_ref * per_mA_hot * 1e6, 2),
-                                  series_mohm=series_mohm, rule=rule))
+    for what, name, walk in HEAVY:
+        h = heavy_loop(graphs, xy, walk); R["heavy"].append(dict(what=what, name=name, **(h or dict(missing=True))))
+        if h and what == "charge": R["heavy"][-1]["field_uT_10cm"] = rnd(MU0 * ac * h["area_cm2"] * 1e-4 / (2 * math.pi * 0.1 ** 3) * 1e6)
+    R["star"] = star(graphs)
+    # ---- 3. decoupling   4. mounting holes
+    R["local"], R["supply"] = decoupling(graphs, xy, parts); R["holes"] = hole_lands(b)
+    # ---- 5. wiring mistakes: the same on-board currents, one extra connection
+    def digest(links=()):
+        d = {}
+        for k in ("std", "hot"):
+            h = ret.hum(k, links)
+            if h is None: return None
+            d[k] = dict(hum_uV=rnd(h["total"] * 1e6), ground_uV=rnd(max(h["copper"] + h["link"], h["copper_BR"] + h["link"]) * 1e6), feedback_dB=round(dB(ret.feedback(k, links)[0])))
+        return d
+    R["as_built"] = digest(); R["mistakes"] = []
+    for short, name, links, why in MISTAKES:
+        links = real(links); have = all(net.node(p) is not None for a, b_, _ in links for p in (a, b_))
+        R["mistakes"].append(dict(short=short, name=name, why=why, link="; ".join(f"{a} - {b_}, {o * 1e3:g} mohm" for a, b_, o in links), **(digest(links) or {} if have else dict(missing=True))))
+    # ---- 6. loops that close off the board: volts at the speaker per ampere going round
+    emf = 2 * math.pi * F_REF * B_REF * A_REF; R["emf_ref_uV"] = rnd(emf * 1e6); R["external"] = []
+    for short, name, a, b_, ohm, signal, links, rule in EXTERNAL:
+        a, b_ = (chs if p == "CHS" else p for p in (a, b_)); phi = ret.potentials((a, b_), real(links))
+        if phi is None: R["external"].append(dict(short=short, name=name, missing=True)); continue
+        z = float(phi[net.node(a)] - phi[net.node(b_)]); loop = z + 2 * max(ohm, 0.005)        # the board between the two pads, and two off-board conductors
+        e = dict(short=short, name=name, a=a, b=b_, board_mohm=rnd(z * 1e3), loop_mohm=rnd(loop * 1e3), wire_mohm=ohm * 1e3, rule=rule)
+        for k in ("std", "hot"):
+            h = ret.circuit(k, F_REF)[0]; board = abs(h @ phi[ret.at]); wire = abs(h[ret.pads.index(signal)]) * ohm if signal in ret.pads else 0.0
+            e[k] = dict(board_uV_per_mA=rnd(board * 1e3), wire_uV_per_mA=rnd(wire * 1e3), ref_uV=rnd((board + wire) * emf / loop * 1e6))
+        R["external"].append(e)
     return R
+
+def level(db): return "none" if db < -120 else f"{db:g} dB"
 
 def report(R):
     o = [f"# Ground-loop audit -- {R['board']}\n"]
+    o.append(f"Calculated from the board file, not measured. Tracks as they are, planes on a {R['cell_mm']:g} mm grid, gains from the board's own part values with all controls at maximum; "
+             "\"hot\" = with the optional source-bypass capacitors C_s1 / C_s2 fitted.\n")
     o.append("## 1. Closed loops in the routed copper\n")
-    o.append(f"{R['nets_checked']} routed nets checked (signal ground is a mesh by design and is not one of them). "
-             + ("**None contains a closed loop.**\n" if not R["rings"] else "Loops: " + ", ".join(f"`{n}` {a} mm2" for n, a, _ in R["rings"]) + "\n"))
+    o.append(f"{R['nets_checked']} routed nets checked, side-by-side contact included (signal ground is a mesh by design and is not one of them). "
+             + ("**None contains a closed loop.**\n" if not R["rings"] else "**Loops:** " + ", ".join(f"`{n}` {a:g} mm2 at {at}, {f:g} mm2 of it bare" for n, a, f, at in R["rings"]) + "\n"))
     o.append("## 2. The big current loops, through the actual tracks\n")
-    o.append("| loop | enclosed area | copper in the loop | its resistance | field at 10 cm |")
-    o.append("|---|---:|---:|---:|---:|")
+    o.append("| loop | enclosed area | copper in the loop | its resistance (limit) | narrowest copper | thinnest via |")
+    o.append("|---|---:|---:|---:|---|---|")
     for h in R["heavy"]:
-        if h.get("missing"): o.append(f"| {h['name']} | n/a | | | |"); continue
-        f = f"{h['field_uT_10cm']} uT at {h['i_rms']} A rms" if "i_rms" in h else "--"
-        o.append(f"| {h['name']} | {h['area_cm2']} cm2 | {h['copper_mm']} mm | {h['copper_mohm']} mohm | {f} |")
-    o.append("\nFor scale: the mains transformer's own stray field at 10 cm is of the order of 1 uT (toroid) to 10-50 uT (EI core).\n")
-    s = R.get("pgnd_star")
-    if s:
-        o.append("### Power ground as a star at the reservoir\n")
-        o.append(f"1 A of charging current from the centre tap (`{STAR_SRC}`) to the reservoir's minus (`{STAR_HUB}`) drops {s['run_mohm']} mV along its run. "
-                 "How far that moves the other power-ground pads against the reservoir's minus -- the copper they share with the charging pulses:\n")
-        o.append("| pad | shared with the charging path |")
-        o.append("|---|---:|")
-        for k, v in s["shared_mohm"].items(): o.append(f"| `{k}` | {abs(v):g} mohm |")
-        o.append(f"\nLimit {STAR_MAX:g} mohm (the reservoir pad itself is about 0.1). The LM1875's tab against the star link: {abs(s['tab_vs_star_mohm']):g} mohm -- "
-                 "the voltage per ampere of charging current that a tab shorted to the chassis would put round the ground system.\n")
-    o.append("## 3. Copper under the mounting hardware\n")
-    o.append("Nearest plane / pour copper to a mounting-hole centre: " + ", ".join(f"{l} {v:g} mm" for l, v in R["hole_copper_mm"].items())
-             + f". Outer layers need {LAND_MIN} mm (a 7 mm washer); the inner plane cannot be touched.\n")
-    o.append("## 4. Wiring mistakes, simulated\n")
-    o.append("One off-board connection added to the board as built; same charging pulses, same speaker current.\n")
-    o.append("| | hum at the speaker, idle (standard / hot preamp) | speaker current fed back through the grounds |")
+        if h.get("missing"): o.append(f"| {h['name']} | **not complete** | | | | |"); continue
+        o.append(f"| {h['name']} | {h['area_cm2']:g} cm2 | {h['copper_mm']} mm | {h['copper_mohm']:g} mohm ({HEAVY_MOHM[h['what']]:g}) | {h['narrow'][0]:.3f} mm2: {h['narrow'][1]} | " + (f"{h['via'][0]:.3f} mm2: {h['via'][1]}" if h["via"][0] < 9 else "none in the way") + " |")
+    o.append(f"\nThe copper sections are per whole loop current; limits {COPPER_MIN:g} mm2 in a track, {BARREL_MIN:g} mm2 of plating in a via.")
+    f = [h["field_uT_10cm"] for h in R["heavy"] if "field_uT_10cm" in h]
+    if f: o.append(f"At idle ({R['idle_ac_A']:g} A rms of ripple current) the charging loop makes {max(f):g} uT at 10 cm. For scale: the mains transformer's own stray field there is of the order of 1 uT (toroid) to 10-50 uT (EI core).\n")
+    o.append("### Power ground as a star at the reservoir\n")
+    for src, (run, shared) in R["star"].items():
+        o.append(f"Charging current from `{src}` to the reservoir's minus (`{STAR_HUB}`) runs over {run:g} mohm of its own. Copper it shares with the other power-ground pads (limit {STAR_MAX:g} mohm): "
+                 + ", ".join(f"`{k}` " + ("**not connected**" if v is None else f"{abs(v):g}") for k, v in shared.items()) + ".\n")
+    if not R["star"]: o.append("**Not measured: the centre tap or the reservoir is not connected.**\n")
+    o.append("## 3. Decoupling, along the copper\n")
+    o.append("Lengths are those of the track between the pads; what runs inside a pad or a via, about 1 mm each time, is not counted.\n")
+    o.append("| loop at the LM1875 | copper per leg (limit) | enclosed area (limit) |")
     o.append("|---|---:|---:|")
-    fbs = lambda v: "none" if v < -200 else f"{v} dB"
-    a = R["as_built"]
-    o.append(f"| **as built** | {a['hum_uV']} / {a['hum_hot_uV']} uV | {fbs(a['feedback_dB'])} |")
+    for d in R["local"]: o.append(f"| {d['name']} | " + (f"{' + '.join(f'{x:g}' for x in d['legs'])} mm ({d['leg_max']:g}) | {d['area_cm2']:g} cm2 ({d['area_max']:g}) |" if d["legs"] else "**no way** | |"))
+    o.append("\n| supply pin | nearest capacitor | along the rail (limit) | ground pin to capacitor, over the plane (limit) |")
+    o.append("|---|---|---:|---:|")
+    for d in R["supply"]:
+        o.append(f"| {d['pin']} | " + (f"{d['cap']} ({d['value']}) | {d['rail_mm']:g} mm ({d['rail_max']:g}) | " + (f"{d['gnd_mm']:g} mm ({d['gnd_max']:g}) |" if d["gnd_mm"] is not None else "-- |") if d["cap"] else "**none** | | |"))
+    o.append("\n## 4. Copper under the mounting hardware\n")
+    o.append("| hole | from the board edges | nearest copper to its centre |")
+    o.append("|---|---:|---|")
+    for h, (at, near) in R["holes"].items(): o.append(f"| {h} | {at[0]:g} / {at[1]:g} mm | " + ", ".join(f"{l} {v:.1f} mm" for l, v in near.items()) + " |")
+    o.append(f"\nOuter layers need {LAND_MIN} mm (a 7 mm washer); the inner plane cannot be touched.\n")
+    o.append("## 5. Wiring mistakes, simulated\n")
+    o.append("One off-board connection added to the board as built; same supply ripple, same speaker current.\n")
+    o.append("| | hum at the speaker, idle (standard / hot) | speaker current fed back through the grounds (standard / hot) |")
+    o.append("|---|---:|---:|")
+    row = lambda name, d: o.append(f"| {name} | {volts(d['std']['hum_uV'])} / {volts(d['hot']['hum_uV'])} | {level(d['std']['feedback_dB'])} / {level(d['hot']['feedback_dB'])} |")
+    if R["as_built"]: row("**as built**", R["as_built"])
     for m in R["mistakes"]:
-        o.append(f"| {m['name']} ({'; '.join(m['link'])}) | **{m['hum_uV']} / {m['hum_hot_uV']} uV** | **{fbs(m['feedback_dB'])}** ({fbs(m['feedback_hot_dB'])} hot) |")
-    o.append("")
+        if m.get("missing"): o.append(f"| {m['name']} | not on this board | |")
+        else: row(f"{m['name']} ({m['link']})", m)
+    o.append("\n0 dB is oscillation. Within about 10 % and 1 dB of what a finer grid gives; the wiring's own resistance is assumed, and the real one decides.\n")
     for m in R["mistakes"]: o.append(f"- *{m['name']}:* {m['why']}.")
-    o.append("\n## 5. Loops that close off the board\n")
+    o.append("\n## 6. Loops that close off the board\n")
     o.append(f"A stray field drives a current round any closed ground loop. Reference field: {B_REF * 1e6:g} uT at {F_REF:g} Hz through "
-             f"{A_REF * 1e4:g} cm2 of loop = {R['emf_ref_uV']} uV (a toroid at 10-15 cm; an EI core is 10-50 times that). "
-             "\"Hot\" = with the optional source-bypass capacitors fitted.\n")
-    o.append("| loop, IF it is closed | pads, resistance on the board | whole loop | per mA: in the board copper | per mA: in the off-board conductor that carries signal | at the speaker for the reference field | keep it open by |")
+             f"{A_REF * 1e4:g} cm2 of loop = {R['emf_ref_uV']:g} uV (a toroid at 10-15 cm; an EI core is 10-50 times that).\n")
+    o.append("| loop, IF it is closed | pads, resistance on the board | whole loop | per mA, through the board's copper (hot) | per mA, in the off-board conductor that carries signal (hot) | at the speaker for the reference field (hot) | keep it open by |")
     o.append("|---|---|---:|---:|---:|---:|---|")
     for e in R["external"]:
         if e.get("missing"): o.append(f"| {e['name']} | n/a | | | | | |"); continue
-        wire = f"{e['uV_per_mA_wire']} uV ({e['uV_per_mA_wire_hot']} hot), {e['series_mohm']:g} mohm" if e["series_mohm"] else "--"
-        o.append(f"| {e['name']} | {e['a']} - {e['b']}, {e['board_mohm']} mohm | {e['loop_mohm']} mohm | {e['uV_per_mA_board']} uV ({e['uV_per_mA_board_hot']} hot) | {wire} "
-                 f"| **{e['ref_uV']} uV** ({e['ref_hot_uV']} hot) | {e['rule']} |")
-    o.append("")
-    return "\n".join(o)
+        s, h = e["std"], e["hot"]
+        o.append(f"| {e['name']} | {e['a']} - {e['b']}, {e['board_mohm']:g} mohm | {e['loop_mohm']:g} mohm | {volts(s['board_uV_per_mA'])} ({volts(h['board_uV_per_mA'])}) | "
+                 + (f"{volts(s['wire_uV_per_mA'])} ({volts(h['wire_uV_per_mA'])}), {e['wire_mohm']:g} mohm" if e["wire_mohm"] else "--") + f" | **{volts(s['ref_uV'])}** ({volts(h['ref_uV'])}) | {e['rule']} |")
+    return "\n".join(o) + "\n"
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--board", required=True); ap.add_argument("--md"); ap.add_argument("--json"); ap.add_argument("--px", type=float, default=0.5)
+    ap.add_argument("--board", required=True); ap.add_argument("--md"); ap.add_argument("--json"); ap.add_argument("--px", type=float, default=ga.PX)
     a = ap.parse_args()
     R = audit(a.board, a.px); txt = report(R)
     if a.md: open(a.md, "w").write(txt)

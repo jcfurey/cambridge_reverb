@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Make every track end land where it belongs: on the CENTRE of the pad or via it
-connects to, and on the centre line of the track it joins.
+"""Clean up after the routers: unused via escapes out, closed rings of copper open, every
+track end on the CENTRE of the pad or via it connects to (or on the centre line of the track
+it joins), no hair-thin copper bridges.
 
 Both routers leave connections that are electrically fine and geometrically sloppy.
 Freerouting ends a trace wherever it first touches a big pad; its session import snaps
@@ -12,17 +13,21 @@ hand-soldered pad starts beside the trace instead of on it, and a later edit tha
 the part leaves the trace behind without anyone noticing.
 
 For each such end this adds a short segment from the end to the centre (never wider
-than the pad / via / track it lands on). KiCad's DRC is the judge: a stub that would
-violate a clearance, or that DRC reports as dangling, is taken out again.
+than the pad / via / track it lands on). KiCad's DRC is the judge of every change here: what
+would open a connection, violate a clearance or leave a dangling end is taken out again.
 
     python3 kicad/gen/tidy_tracks.py --in kicad/smd/cambridge_reverb_smd.kicad_pcb
     python3 kicad/gen/tidy_tracks.py --in <board> --report      # measure only, change nothing
+
+Exit code 0: nothing left to do; 3: a ring, a dangling end or a narrow bridge is left (listed),
+which the gate would reject; anything else: a crash.
 """
-import sys, os, math, json, argparse, subprocess, tempfile, collections
+import sys, os, math, argparse, collections
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from route_board import refill, run_drc, seed_ids
 TOL = 0.002                       # mm: closer than this IS on the centre
 mm, MM = pcbnew.ToMM, pcbnew.FromMM
 
@@ -83,16 +88,21 @@ def survey(board):
                 best = dict(kind="free", off=0.0, graze=False, centre=e, limit=w, what="")
             best.update(track=t, which=which, at=e, width=w, net=t.GetNetname(), layer=board.GetLayerName(layer))
             out.append(best)
-    # an off-centre end is RESOLVED when a segment runs from it to the centre (that is what tidy() adds)
-    joined = set()
+    # an off-centre end is RESOLVED when short pieces of track lead from it to the centre (that is what tidy() adds)
+    # without going further away: one of them, or two when the end was put on another track's centre line first
+    at = lambda p: (round(p[0], 3), round(p[1], 3)); links = collections.defaultdict(list)
     for t in segs:
-        a, b_ = _xy(t.GetStart()), _xy(t.GetEnd()); l = board.GetLayerName(t.GetLayer())
-        ka, kb = (round(a[0], 3), round(a[1], 3)), (round(b_[0], 3), round(b_[1], 3))
-        joined.add((l, ka, kb)); joined.add((l, kb, ka))
+        a, b_ = at(_xy(t.GetStart())), at(_xy(t.GetEnd())); l = board.GetLayerName(t.GetLayer())
+        links[l, a].append(b_); links[l, b_].append(a)
     for s in out:
         s["raw_off"] = s["off"]
-        if s["off"] > TOL and (s["layer"], (round(s["at"][0], 3), round(s["at"][1], 3)), (round(s["centre"][0], 3), round(s["centre"][1], 3))) in joined:
-            s["off"] = 0.0; s["graze"] = False
+        if s["off"] <= TOL: continue
+        seen = set(); todo = [at(s["at"])]
+        while todo:
+            q = todo.pop()
+            if q in seen or math.dist(q, s["centre"]) > s["off"] + 0.1: continue
+            seen.add(q); todo += links[s["layer"], q]
+        if at(s["centre"]) in seen: s["off"] = 0.0; s["graze"] = False
     return out
 
 def summary(S):
@@ -107,19 +117,18 @@ def summary(S):
     return r
 
 def drc(pcb):
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f: tmp = f.name
-    subprocess.run(["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", tmp, pcb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    d = json.load(open(tmp)); os.remove(tmp)
-    bad = [(v["type"], [(i["pos"]["x"], i["pos"]["y"]) for i in v["items"]]) for v in d.get("violations", [])
-           if v["severity"] == "error" or v["type"] in ("track_dangling", "via_dangling")]
-    return len(d.get("unconnected_items", [])), bad
+    """(open connections, errors and dangling ends as [(type, [(x, y), ...]), ...], narrow
+    connections as KiCad reports them). Sorted: KiCad's own order changes from run to run."""
+    d = run_drc(pcb); V = d["violations"]
+    bad = sorted((v["type"], sorted((i["pos"]["x"], i["pos"]["y"]) for i in v["items"])) for v in V
+                 if v["severity"] == "error" or v["type"] in ("track_dangling", "via_dangling"))
+    return len(d["unconnected_items"]), bad, sorted((v for v in V if v["type"] == "connection_width"), key=lambda v: str(v["items"]))
 
 def tidy(pcb, verbose=True):
     """Add the centring stubs to the board FILE; returns (added, kept, before, after)."""
-    from route_board import refill
     board = pcbnew.LoadBoard(pcb)
     before = summary(survey(board))
-    unconn0, bad0 = drc(pcb)
+    unconn0, bad0, _ = drc(pcb)
     todo = [s for s in survey(board) if s["kind"] in ("pad", "via", "track") and s["off"] > TOL]
     seen = set(); stubs = []
     for s in todo:
@@ -135,7 +144,7 @@ def tidy(pcb, verbose=True):
     removed = 0
     for rounds in range(4):
         refill(board); pcbnew.SaveBoard(pcb, board)
-        unconn, bad = drc(pcb)
+        unconn, bad, _ = drc(pcb)
         new = [b for b in bad if b not in bad0]
         if not new and unconn <= unconn0:
             break
@@ -168,37 +177,39 @@ def tidy(pcb, verbose=True):
                   f"(max {before[kind]['max_off']} -> {after[kind]['max_off']} mm; grazing {before[kind]['graze']} -> {after[kind]['graze']})")
     return len(seen), len(seen) - removed, before, after
 
+def drop_loose(board, net=None):
+    """Delete what leads nowhere: vias that connect on one layer only, then tracks with a free
+    end, and again, until no such item is left (one net, or all but ground). The board's
+    connectivity says what is loose -- the same test as DRC's "dangling". Returns (vias, tracks)."""
+    nv = nt = 0
+    while True:
+        board.BuildConnectivity(); conn = board.GetConnectivity()
+        T = [t.Cast() for t in board.GetTracks() if (t.GetNetname() == net if net else t.GetNetname() != "GND")]
+        loose = [t for t in T if conn.TestTrackEndpointDangling(t, True)]
+        vias = [t for t in loose if t.GetClass() == "PCB_VIA"]
+        for t in vias or loose: board.Delete(t)        # a via first: it explains the free end of its stub
+        nv += len(vias); nt += 0 if vias else len(loose)
+        if not loose: return nv, nt
+
 def prune_dangling(pcb, verbose=True):
     """The via escapes placed before routing (stitch.fanout_taps) are an OFFER. Where the
     router reached the pad on the component side instead, the via is left connected on one
     layer only: take it out. Its stub stays if the router ran on from it (it is then part
     of the trace); a stub or any other track left with a free end is a spur and goes too.
-    Only non-ground vias and tracks; KiCad's DRC decides, and anything that breaks a
-    connection or a rule is put back."""
-    from route_board import refill
-    vias = spurs = 0
-    for _ in range(8):
-        unconn0, bad0 = drc(pcb)
-        vpts = [q for kind, items in bad0 if kind == "via_dangling" for q in items[:1]]
-        tpts = [q for kind, items in bad0 if kind == "track_dangling" for q in items[:1]]
-        if not vpts and not tpts: break
-        keep = open(pcb, "rb").read(); board = pcbnew.LoadBoard(pcb); nv = nt = 0
-        for (x, y) in vpts:
-            via = next((t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() != "GND" and math.dist(_xy(t.GetPosition()), (x, y)) < 0.01), None)
-            if via is not None: board.Delete(via); nv += 1
-        if not nv:                 # spurs only once no via is left to explain them
-            for (x, y) in tpts:
-                for t in [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and t.GetNetname() != "GND"
-                          and min(math.dist(_xy(t.GetStart()), (x, y)), math.dist(_xy(t.GetEnd()), (x, y))) < 0.01][:1]:
-                    board.Delete(t); nt += 1
-        if not nv and not nt: break
-        refill(board); pcbnew.SaveBoard(pcb, board)
-        unconn, bad = drc(pcb)
-        if unconn > unconn0 or [b_ for b_ in bad if b_[0] not in ("via_dangling", "track_dangling") and b_ not in bad0]:
-            open(pcb, "wb").write(keep); break
-        vias += nv; spurs += nt
-    if verbose and (vias or spurs): print(f"unused via escapes removed: {vias} (and {spurs} spur track(s) they left)")
-    return vias
+    Returns how many loose ends are left (0, unless taking them out would break something)."""
+    unconn0, bad0, _ = drc(pcb)
+    loose0 = [b for b in bad0 if b[0] in ("via_dangling", "track_dangling")]
+    if not loose0: return 0
+    keep = open(pcb, "rb").read(); board = pcbnew.LoadBoard(pcb)
+    vias, spurs = drop_loose(board)
+    refill(board); pcbnew.SaveBoard(pcb, board)
+    unconn, bad, _ = drc(pcb)
+    if unconn > unconn0 or [b for b in bad if b not in bad0]:
+        open(pcb, "wb").write(keep)
+        print(f"loose ends left alone, taking them out would break something: {loose0}")
+        return len(loose0)
+    if verbose: print(f"unused via escapes removed: {vias} (and {spurs} spur track(s) they left)")
+    return sum(1 for b in bad if b[0] in ("via_dangling", "track_dangling"))
 
 def _segd(p, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]; L = dx * dx + dy * dy
@@ -279,118 +290,131 @@ def necks(board, limit):
             out += [(d, m, board.GetLayerName(lid), z) for d, m in kept]
     return sorted(out, key=lambda n: n[:3])
 
-def _drc_width(pcb):
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f: tmp = f.name
-    subprocess.run(["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", tmp, pcb], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    d = json.load(open(tmp)); os.remove(tmp)
-    return [v for v in d.get("violations", []) if v["type"] == "connection_width"]
+def _box_gap(it, q):
+    """Distance (mm) from a point to an item's bounding box."""
+    b = it.GetBoundingBox()
+    return math.hypot(max(mm(b.GetLeft()) - q[0], 0, q[0] - mm(b.GetRight())), max(mm(b.GetTop()) - q[1], 0, q[1] - mm(b.GetBottom())))
+
+def _neck_fixes(board, W):
+    """How to get rid of the narrow connections KiCad reports: [(text, item to add), ...].
+      - between a pad or via (or a track's end) and a track of its own net that only brushes
+        past it: a short segment from the centre to the track makes the brush a joint;
+      - in a zone fill: a 0.6 mm no-pour dot joins the two openings beside the strip. KiCad
+        names such a place by whatever lies near it -- the zone alone, or the zone and a
+        FOREIGN pad whose opening it touches, or two foreign pads -- so the place itself is
+        looked up in the fill (necks()), on the layer the report names."""
+    import finish_routes as fr
+    out = []; zone_side = []
+    for v in W:
+        its = [fr.item(board, i["uuid"]) for i in v["items"]]
+        trk = next((i for i in its if i.GetClass() == "PCB_TRACK"), None); oth = next((i for i in its if i is not trk and i.GetClass() != "ZONE"), None)
+        if trk is None or oth is None or trk.GetNetCode() != oth.GetNetCode(): zone_side.append((v, its)); continue
+        a, e = _xy(trk.GetStart()), _xy(trk.GetEnd()); L2 = max(math.dist(a, e) ** 2, 1e-12)
+        def foot(c):
+            u = max(0, min(1, ((c[0] - a[0]) * (e[0] - a[0]) + (c[1] - a[1]) * (e[1] - a[1])) / L2)); return (a[0] + u * (e[0] - a[0]), a[1] + u * (e[1] - a[1]))
+        c = min([_xy(oth.GetStart()), _xy(oth.GetEnd())] if oth.GetClass() == "PCB_TRACK" else [_xy(oth.GetPosition())], key=lambda q: math.dist(q, foot(q)))
+        f = foot(c)
+        if not 0.01 < math.dist(c, f) < 3.0: continue
+        s = pcbnew.PCB_TRACK(board); s.SetStart(pcbnew.VECTOR2I(MM(c[0]), MM(c[1]))); s.SetEnd(pcbnew.VECTOR2I(MM(f[0]), MM(f[1])))
+        s.SetWidth(trk.GetWidth()); s.SetLayer(trk.GetLayer()); s.SetNetCode(trk.GetNetCode())
+        out.append((f"narrow joint made solid: {trk.GetNetname()} on {board.GetLayerName(trk.GetLayer())} at ({c[0]:.2f}, {c[1]:.2f}), {math.dist(c, f):.2f} mm segment", s))
+    if zone_side:
+        N = necks(board, board.GetDesignSettings().m_MinConn / 1e6 or 0.2); use = []
+        for v, its in zone_side:
+            on = [n for n in N if n[2] in v["description"]] or N
+            near = [n for n in on if any(i.GetClass() != "ZONE" and _box_gap(i, n[1]) < 1.5 for i in its)]
+            use += [n for n in near or on if n not in use]
+        k0 = max([int(z.GetZoneName()[5:]) for z in board.Zones() if z.GetZoneName().startswith("neck_")], default=0)
+        for k, (w, (x, y), layer, zone) in enumerate(use):
+            z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetZoneName(f"neck_{k0 + k + 1}")
+            z.SetDoNotAllowTracks(False); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(True)
+            z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+            ls = pcbnew.LSET(); ls.addLayer(board.GetLayerID(layer)); z.SetLayerSet(ls)
+            sps = z.Outline(); sps.NewOutline()
+            for i in range(16):
+                a = 2 * math.pi * i / 16
+                sps.Append(MM(x + 0.3 * math.cos(a)), MM(y + 0.3 * math.sin(a)))
+            out.append((f"plane neck closed: {w:.3f} mm of {zone.GetNetname()} on {layer} at ({x:.2f}, {y:.2f})", z))
+    return out
 
 def close_necks(pcb, verbose=True):
     """Copper necks narrower than the board's minimum connection width: an acid trap in
-    the making and a strip that may or may not survive etching.
-      - in a zone fill: a 0.6 mm no-pour dot on that layer joins the two openings beside it;
-      - between a pad or via and a track of its own net that brushes past it: a short
-        segment from the centre to the track makes the brush a joint.
-    KiCad's DRC counts the warnings and vetoes anything that would cut a net."""
-    from route_board import refill
-    closed = 0
-    for _ in range(6):
-        W = _drc_width(pcb); n0 = len(W)
-        if not n0: break
-        unconn0, bad0 = drc(pcb)
-        board = pcbnew.LoadBoard(pcb); keep = open(pcb, "rb").read()
-        limit = board.GetDesignSettings().m_MinConn / 1e6 or 0.2
-        notes = []
-        # (a) pad / via against a track
-        for v in W:
-            its = v["items"]
-            if len(its) != 2 or not any(i["description"].startswith("Track") for i in its) or all(i["description"].startswith("Track") for i in its): continue
-            ti = next(i for i in its if i["description"].startswith("Track")); oi = next(i for i in its if i is not ti)
-            trk = next((t for t in board.GetTracks() if t.m_Uuid.AsString() == ti["uuid"]), None)
-            if trk is None: continue
-            c = (oi["pos"]["x"], oi["pos"]["y"]); a, e = _xy(trk.GetStart()), _xy(trk.GetEnd())
-            dx, dy = e[0] - a[0], e[1] - a[1]; L2 = dx * dx + dy * dy
-            u = 0 if L2 == 0 else max(0, min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dy) / L2))
-            f = (a[0] + u * dx, a[1] + u * dy)
-            if math.dist(c, f) < 0.01 or math.dist(c, f) > 3.0: continue
-            s = pcbnew.PCB_TRACK(board); s.SetStart(pcbnew.VECTOR2I(MM(c[0]), MM(c[1]))); s.SetEnd(pcbnew.VECTOR2I(MM(f[0]), MM(f[1])))
-            s.SetWidth(trk.GetWidth()); s.SetLayer(trk.GetLayer()); s.SetNetCode(trk.GetNetCode()); board.Add(s)
-            notes.append(f"narrow joint made solid: {trk.GetNetname()} on {board.GetLayerName(trk.GetLayer())} at ({c[0]:.2f}, {c[1]:.2f}), {math.dist(c, f):.2f} mm segment")
-        # (b) zone fills
-        if any(len(v["items"]) == 1 and v["items"][0]["description"].startswith("Zone") for v in W):
-            k0 = sum(1 for z in board.Zones() if z.GetZoneName().startswith("neck_"))
-            for k, (w, (x, y), layer, zone) in enumerate(necks(board, limit)):
-                z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetZoneName(f"neck_{k0 + k + 1}")
-                z.SetDoNotAllowTracks(False); z.SetDoNotAllowVias(False); z.SetDoNotAllowCopperPour(True)
-                z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
-                ls = pcbnew.LSET(); ls.addLayer(board.GetLayerID(layer)); z.SetLayerSet(ls)
-                sps = z.Outline(); sps.NewOutline()
-                for i in range(16):
-                    a = 2 * math.pi * i / 16
-                    sps.Append(MM(x + 0.3 * math.cos(a)), MM(y + 0.3 * math.sin(a)))
-                board.Add(z)
-                notes.append(f"plane neck closed: {w:.3f} mm of {zone.GetNetname()} on {layer} at ({x:.2f}, {y:.2f})")
-        if not notes:
-            if verbose: print(f"close_necks: KiCad reports {n0} narrow connection(s) that the search does not find -- left alone")
-            break
-        refill(board); pcbnew.SaveBoard(pcb, board)
-        unconn, bad = drc(pcb)
-        if unconn > unconn0 or [b_ for b_ in bad if b_ not in bad0] or len(_drc_width(pcb)) >= n0:
+    the making and a strip that may or may not survive etching. KiCad's DRC finds them and
+    vetoes anything that would cut a net; what does not help as a whole is tried piece by
+    piece. Returns how many are left."""
+    unconn0, bad0, W = drc(pcb)
+    for _ in range(12):
+        if not W: return 0
+        keep = open(pcb, "rb").read(); n = len(_neck_fixes(pcbnew.LoadBoard(pcb), W)); better = False
+        for pick in [None] + (list(range(n)) if n > 1 else []) if n else []:      # all of them together, else one at a time
+            board = pcbnew.LoadBoard(pcb); fixes = _neck_fixes(board, W)
+            for k, (_, it) in enumerate(fixes):
+                if pick in (None, k): board.Add(it)
+            refill(board); pcbnew.SaveBoard(pcb, board)
+            unconn, bad, W2 = drc(pcb)
+            better = unconn <= unconn0 and not [b for b in bad if b not in bad0] and len(W2) < len(W)
+            if better:
+                if verbose:
+                    for k, (line, _) in enumerate(fixes):
+                        if pick in (None, k): print(line)
+                W = W2; break
             open(pcb, "wb").write(keep)
-            if verbose: print(f"close_necks: {len(notes)} change(s) did not help -- taken out again: " + "; ".join(notes)[:300])
-            break
-        closed += len(notes)
-        if verbose:
-            for line in notes: print(line)
-    return closed
+        if not better: break
+    print(f"close_necks: {len(W)} narrow connection(s) left: " + "; ".join(" / ".join(f"({i['pos']['x']:.2f}, {i['pos']['y']:.2f})" for i in v["items"]) + " " + v["description"][-10:] for v in W))
+    return len(W)
+
+def find_rings(board):
+    """Closed loops of copper with a hole of at least loop_audit.RING_MIN mm2, as the gate counts
+    them: [(net, graph, polygon, edges, nodes, area), ...]."""
+    import loop_audit
+    out = []
+    for net in sorted({p.GetNetname() for fp in board.GetFootprints() for p in fp.Pads() if p.GetNetname() and p.GetNetname() != "GND"}):
+        g = loop_audit.NetGraph(board, net)
+        for poly, es, cyc in g.rings():
+            if g.hole(poly, es) >= loop_audit.RING_MIN: out.append((net, g, poly, es, cyc, round(abs(loop_audit.poly_area(poly)), 1)))
+    return out
 
 def break_rings(pcb, verbose=True):
     """Open every closed loop in the routed copper: take out the higher-resistance branch of
     the ring (whole tracks, the stretch of a track between two junctions, and vias that only
-    served it). A ring is a redundant connection -- and a shorted turn for any stray field.
-    KiCad's DRC decides whether the board is still whole; if not, the branch goes back."""
+    served it) and everything that then leads nowhere. A ring is a redundant connection -- and
+    a shorted turn for any stray field. If the board is not whole and clean without the
+    branch, it goes back and the next one is tried. Returns how many rings are left.
+
+    The clean-up of what is left over matters: a branch ends in vias and joints with crumbs of
+    track inside them (centring stubs, a router's 0.1 mm segments) that belong to no branch of
+    the graph. Left behind they dangle, DRC objects, and the ring used to stay closed (errata #61)."""
     import loop_audit, ground_audit as ga
-    from route_board import refill
-    opened = 0; skip = set()
+    skip = set()
     for _ in range(30):
         board = pcbnew.LoadBoard(pcb)
-        nets = sorted({p.GetNetname() for fp in board.GetFootprints() for p in fp.Pads() if p.GetNetname() and p.GetNetname() != "GND"})
-        job = None
-        for net in nets:
-            g = loop_audit.NetGraph(board, net)
-            for poly, es, cyc in g.rings():
-                key = (net, round(abs(loop_audit.poly_area(poly)), 1))
-                if key in skip or g.hole(poly, es) < loop_audit.RING_MIN: continue
-                job = (net, g, poly, es, cyc, key); break
-            if job: break
+        job = next((r for r in find_rings(board) if (r[0], r[5]) not in skip), None)
         if job is None: break
-        net, g, poly, es, cyc, key = job
+        net, g, poly, es, cyc, area = job
         deg = {k: len({v for v, _ in g.uadj[k]}) for k in cyc}
-        branchy = [i for i, k in enumerate(cyc) if deg[k] >= 3 or g.nodes[k][0] == "pad"]
-        if not branchy: skip.add(key); continue
-        # chains of the ring between consecutive branch points
-        chains = []
+        branchy = [i for i, k in enumerate(cyc) if deg[k] >= 3 or g.nodes[k][0] == "pad"] or [0]
+        chains = []                                    # the ring between consecutive branch points
         for a, b_ in zip(branchy, branchy[1:] + [branchy[0] + len(cyc)]):
             idx = [i % len(cyc) for i in range(a, b_ + 1)]
-            ce = []
-            for p, q in zip(idx, idx[1:]):
-                kp, kq = cyc[p], cyc[q]
-                n = next((n for v, n in g.uadj[kp] if v == kq), None)
-                if n is not None: ce.append(n)
-            if not ce: continue
+            ce = [n for p, q in zip(idx, idx[1:]) for n in [next((n for v, n in g.uadj[cyc[p]] if v == cyc[q]), None)] if n is not None]
+            cut = [n for n in ce if g.piece[n] is not None]      # (None: the joint of an end that sits off-centre on another track -- it goes with its track)
+            if not cut or any(g.tracks[g.piece[n][0]].IsLocked() for n in cut): continue
             ohm = sum(ga.RHO * (g.edges[n][2] * 1e-3) / ((g.edges[n][3] * 1e-3) * ga.THICK[g.edges[n][4]] * 1e-6) for n in ce)
-            locked = any(g.piece[n] is not None and g.tracks[g.piece[n][0]].IsLocked() for n in ce) or any(g.piece[n] is None for n in ce)
-            chains.append((ohm, ce, [cyc[i] for i in idx[1:-1]], locked))
-        keep = open(pcb, "rb").read(); unconn0, bad0 = drc(pcb); done = False
-        for ohm, ce, inner, locked in sorted(chains, key=lambda c: -c[0]):
-            if locked: continue
+            chains.append((ohm, cut, [cyc[i] for i in idx[1:-1]]))
+        keep = open(pcb, "rb").read(); unconn0, bad0, width0 = drc(pcb); done = False
+        for ohm, cut, inner in sorted(chains, key=lambda c: (-c[0], c[1])):
             board = pcbnew.LoadBoard(pcb); g2 = loop_audit.NetGraph(board, net)      # fresh objects, same indices
             cover = collections.defaultdict(list)
-            for n in ce: cover[g.piece[n][0]].append((g.piece[n][1], g.piece[n][2]))
+            for n in cut: cover[g.piece[n][0]].append(g.piece[n][1:])
+            lands = [x for x in [p for fp in board.GetFootprints() for p in fp.Pads()] + [v for v in board.GetTracks() if v.GetClass() == "PCB_VIA"] if x.GetNetname() == net]
             for ti, spans in cover.items():
                 t = g2.tracks[ti]; a, e = _xy(t.GetStart()), _xy(t.GetEnd()); L = math.dist(a, e)
                 lo, hi = min(s_[0] for s_ in spans), max(s_[1] for s_ in spans)
                 pt = lambda d: pcbnew.VECTOR2I(MM(a[0] + (e[0] - a[0]) * d / L), MM(a[1] + (e[1] - a[1]) * d / L))
+                # (a branch ends at the rim of a pad or via; the bit of track that would stay inside goes with it)
+                within = lambda p, q: any(x.IsOnLayer(t.GetLayer()) and x.HitTest(p, MM(0.01)) and x.HitTest(q, MM(0.01)) for x in lands)
+                if within(t.GetStart(), pt(lo)): lo = 0.0
+                if within(pt(hi), t.GetEnd()): hi = L
                 if lo <= 1e-6 and hi >= L - 1e-6: board.Delete(t)
                 elif lo <= 1e-6: t.SetStart(pt(hi))
                 elif hi >= L - 1e-6: t.SetEnd(pt(lo))
@@ -399,18 +423,19 @@ def break_rings(pcb, verbose=True):
                     t.SetEnd(pt(lo)); board.Add(n2)
             for k in inner:
                 if g.nodes[k][0] == "via":
-                    v = next((v for kk, v in g2.vias.items() if abs(g2.nodes[kk][1] - g.nodes[k][1]) < 1e-4 and abs(g2.nodes[kk][2] - g.nodes[k][2]) < 1e-4), None)
-                    if v is not None and not v.IsLocked(): board.Delete(v)
+                    v = next((v for kk, v in g2.vias.items() if math.dist(g2.nodes[kk][1:], g.nodes[k][1:]) < 1e-4), None)
+                    if v is not None: board.Delete(v)
+            vias, crumbs = drop_loose(board, net)
             refill(board); pcbnew.SaveBoard(pcb, board)
-            unconn, bad = drc(pcb)
-            if unconn <= unconn0 and not [b_ for b_ in bad if b_ not in bad0]:
-                opened += 1; done = True
-                if verbose: print(f"ring opened: {net}, {abs(loop_audit.poly_area(poly)):.1f} mm2 -- removed the {ohm * 1e3:.0f} mohm branch ({len(cover)} track(s))")
+            unconn, bad, width = drc(pcb)
+            if unconn <= unconn0 and not [b for b in bad if b not in bad0] and len(width) <= len(width0):
+                done = True
+                if verbose: print(f"ring opened: {net}, {area:.1f} mm2 -- removed the {ohm * 1e3:.0f} mohm branch ({len(cover)} track(s), and {vias} via(s) and {crumbs} crumb(s) left over)")
                 break
             open(pcb, "wb").write(keep)
-        if not done: skip.add(key)
-    if verbose and skip: print(f"rings left closed (no branch could be removed cleanly): {sorted(skip)}")
-    return opened
+        if not done: skip.add((net, area))
+    if skip: print(f"rings left closed (no branch could be removed cleanly): {sorted(skip)}")
+    return len(skip)
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -422,10 +447,15 @@ def main():
             print(f"{kind:5s} ends {r[kind]['ends']:4d}: {r[kind]['off_centre']} off-centre, max {r[kind]['max_off']} mm, {r[kind]['graze']} touching by the end cap only; worst {r[kind]['worst'][:3]}")
         print("free ends:", r["free_ends"])
         return
-    prune_dangling(a.src)
-    break_rings(a.src)
-    tidy(a.src)
-    close_necks(a.src)
+    seed_ids("tidy_tracks", a.src)
+    prune_dangling(a.src); break_rings(a.src); tidy(a.src)
+    necks_left = close_necks(a.src)
+    # the stubs and dots just added are judged once more, by the same measures as the gate's
+    rings = find_rings(pcbnew.LoadBoard(a.src))
+    _, bad, _ = drc(a.src)
+    print(f"result: {len(rings)} closed ring(s) {[(r[0], r[5]) for r in rings] or ''}, {sum(1 for b in bad if b[0].endswith('_dangling'))} loose end(s), {necks_left} narrow connection(s), "
+          f"{sum(1 for b in bad if not b[0].endswith('_dangling'))} DRC error(s)")
+    sys.exit(3 if rings or bad or necks_left else 0)
 
 if __name__ == "__main__":
     main()

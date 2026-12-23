@@ -8,6 +8,8 @@ everything else is tied together here.
   fanout(board, pcb)   before routing: every SMD ground pad gets a short track to a via
                        beside it (never in the pad, never under a part), locked so the
                        autorouter works around it. Two pads may share a via.
+                       fanout_taps(): the same way out for the small parts that only tap
+                       a high-current net.
   stitch(board, pcb)   after routing: ground vias on a regular grid wherever all layers
                        are free, so no piece of the top pour and no region of the two
                        planes is further than a fraction of a wavelength from a tie
@@ -36,10 +38,15 @@ FILL_FROM = 6.0           # mm: after the grid pass, no free spot stays further 
 STITCH_PAD_CLEAR = 1.0    # a stitching via stays this far from ANY pad: most of them are soldered by hand
 FANOUT_REACH = 3.0        # an SMD ground pad's via is at most this far from the pad centre
 VIA_D, VIA_DRILL = 0.8, 0.4
+# Nets whose tap pads get a via and a stub of their CLASS size, not the 0.8 / 0.4 mm via on a
+# 0.5 mm stub: the snubber capacitors sit so close to the transformer pads that the autorouter
+# has used their taps as the main path -- the whole secondary current through one 0.4 mm via
+# (errata #49). A tap on the output, the supply or the speaker return only feeds a resistor.
+FULL_TAPS = {"AC1", "AC2", "VRAW", "BR_NEG", "PGND_CT"}
 
-def _via(board, x, y, code, locked=True):
+def _via(board, x, y, code, locked=True, size=(VIA_D, VIA_DRILL)):
     v = pcbnew.PCB_VIA(board); v.SetPosition(pcbnew.VECTOR2I(fr.mm(x), fr.mm(y)))
-    v.SetWidth(fr.mm(VIA_D)); v.SetDrill(fr.mm(VIA_DRILL)); v.SetViaType(pcbnew.VIATYPE_THROUGH)
+    v.SetWidth(fr.mm(size[0])); v.SetDrill(fr.mm(size[1])); v.SetViaType(pcbnew.VIATYPE_THROUGH)
     v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNetCode(code); v.SetLocked(locked)
     board.Add(v)
     return v
@@ -116,9 +123,9 @@ def split_ct(board, pcb):
         dst = {(int(y), int(x)) for y, x in zip(*np.nonzero(halo & ~blk))}
         if not dst: continue
         full = np.ones((grid.H, grid.W), bool)
-        path = fr.astar(grid, {l: (blk if l == layer else full) for l in fr.ROUTE_LAYERS}, full, {grid.cell(sx, sy)}, [layer], dst, [layer])
+        li = fr.ROUTE_LAYERS.index(layer)
+        path = fr.astar(grid, {l: (blk if l == layer else full) for l in fr.ROUTE_LAYERS}, full, {(li,) + grid.cell(sx, sy)}, {(li,) + c for c in dst})
         if not path: continue
-        before = {id(t) for t in board.GetTracks()}
         fr.add_path(board, grid, rules, CT_NET, w, path, (sx, sy), grid.pos(*path[-1][1:]))
         length = 0.0
         for t in board.GetTracks():
@@ -139,7 +146,7 @@ def join_ct(pcb):
     (3 mm of it: 1 mm wide is still under 3 mohm). Returns a line for the log, or None if the
     board has no split."""
     if pcbnew.LoadBoard(pcb).FindNet(CT_NET) is None: return None
-    keep = open(pcb, "rb").read(); _, errs0 = fr.unconnected(pcb); last = None
+    keep = open(pcb, "rb").read(); _, errs0, _ = fr.report(pcb); last = None
     for k in range(4):
         board = pcbnew.LoadBoard(pcb); ni = board.FindNet(CT_NET)
         pg = board.FindNet("PGND"); hub = _pads(board)[CT_HUB]
@@ -162,7 +169,7 @@ def join_ct(pcb):
             if it.GetNetname() == CT_NET: it.SetNet(pg); n += 1
         board.Remove(ni)
         fr.refill(board); pcbnew.SaveBoard(pcb, board)
-        todo, errs = fr.unconnected(pcb)
+        todo, errs, _ = fr.report(pcb)
         last = f"centre-tap return joined to PGND at {CT_HUB}: the last {d:.1f} mm, {w:g} mm wide ({n} items back on PGND)"
         if not todo and len(errs) <= len(errs0): return last
         if k + 1 < len(widths): open(pcb, "wb").write(keep)
@@ -197,10 +204,15 @@ def fanout(board, pcb, only=None, net="GND"):
     code = board.FindNet(net).GetNetCode()
     pads = [(fp.GetReference(), p) for fp in board.GetFootprints() for p in fp.Pads()
             if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.GetNetname() == net and (only is None or fp.GetReference() in only)]
+    # a pad that has copper already (the LM1875's block draws R_fb's tap itself) needs no second way out
+    ends = [q for t in board.GetTracks() if t.GetNetname() == net and t.GetLayer() == pcbnew.F_Cu for q in (t.GetStart(), t.GetEnd())]
+    if net != "GND": pads = [(r, p) for r, p in pads if not any(p.HitTest(q) for q in ends)]
     if not pads:
         return 0
-    w = min(rules.width(net), 0.5)
-    vb = grid.via_blocked(net, None); blk = grid.blocked(net, w)["F.Cu"]
+    full = net in FULL_TAPS
+    w = rules.width(net) if full else min(rules.width(net), 0.5)
+    size = rules.via(net) if full else (VIA_D, VIA_DRILL)
+    vb = grid.via_blocked(net); blk = grid.blocked(net, w)["F.Cu"]
     placed = []; n = 0
     for ref, p in pads:
         c = p.GetPosition(); px, py = fr.to_mm(c.x), fr.to_mm(c.y); start = grid.cell(px, py)
@@ -212,14 +224,15 @@ def fanout(board, pcb, only=None, net="GND"):
                 continue
             vx, vy = grid.pos(*cell)
             if not any(math.dist((vx, vy), q) < 0.01 for q in placed):
-                _via(board, vx, vy, code); placed.append((vx, vy))
-                grid.seg(vb, vx, vy, vx, vy, VIA_DRILL + rules.hole_hole + fr.SAFETY)      # next via: hole-to-hole
+                _via(board, vx, vy, code, size=size); placed.append((vx, vy))
+                grid.seg(vb, vx, vy, vx, vy, size[1] + rules.hole_hole + fr.SAFETY)        # next via: hole-to-hole
             t = pcbnew.PCB_TRACK(board); t.SetStart(pcbnew.VECTOR2I(fr.mm(px), fr.mm(py))); t.SetEnd(pcbnew.VECTOR2I(fr.mm(vx), fr.mm(vy)))
             t.SetWidth(fr.mm(w)); t.SetLayer(pcbnew.F_Cu); t.SetNetCode(code); t.SetLocked(True); board.Add(t)
             n += 1
             break
         else:
-            print(f"  fan-out: no via site within {FANOUT_REACH} mm of {ref} pad {p.GetNumber()} (it still sits solid in the top pour)")
+            print(f"  fan-out: no via site within {FANOUT_REACH} mm of {ref} pad {p.GetNumber()} "
+                  + ("(it still sits solid in the top pour)" if net == "GND" else f"({net}: the router has to reach it on the component side)"))
     return n
 
 def stitch(board, pcb, pitch=STITCH_PITCH):
@@ -228,7 +241,7 @@ def stitch(board, pcb, pitch=STITCH_PITCH):
         return 0
     rules = fr.Rules(pcb); fr.configure(board); grid = fr.Grid(board, rules)
     code = board.FindNet("GND").GetNetCode()
-    vb = grid.via_blocked("GND", None)
+    vb = grid.via_blocked("GND")
     from scipy import ndimage
     g = np.zeros((grid.H, grid.W), bool)
     for fp in board.GetFootprints():
@@ -284,6 +297,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--in", dest="src", required=True)
     a = ap.parse_args()
+    fr.seed_ids("stitch", a.src)
     board = pcbnew.LoadBoard(a.src)
     nb = fr.through_vias(board)                     # (belt and braces: route_board.py already does this)
     if nb:

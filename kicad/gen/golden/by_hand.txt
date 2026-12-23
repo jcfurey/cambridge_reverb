@@ -1,0 +1,240 @@
+# Which terminal belongs on which net: typed by hand from the data sheets and from what each part
+# is for. verify.py compares the schematic and the board with it, terminal by terminal.
+#
+# This is the second opinion on the generator (gen_kicad.py). golden/smd.json and golden/tht.json
+# are written FROM the generator's output, so they repeat its mistakes; this file must not. A
+# power amplifier with its two inputs exchanged passed every row of the old gate (errata #58).
+# When the circuit is changed on purpose, work the new line out from the data sheet and type it
+# here. Never fill it in from a netlist.
+#
+#   REF   pin function net, pin function net ...    # where it comes from, why
+#   REF   net -- net                                # a part that may be turned round
+#
+# "function" is the name of the terminal in the data sheet and in the symbol. For wiring pads and
+# test points it is the word printed beside the pad on the board. [smd] and [tht]: that board only.
+# Data sheets: see datasheets/SOURCES.md (file names, revisions).
+
+[both]
+# ---- supply ------------------------------------------------------------------------------------
+T1          1 AC AC1, 2 CT PGND, 3 AC AC2           # winding ends outside, centre tap in the middle, on POWER ground (star: errata #32)
+BR1         1 + VRAW, 2 ~ AC1, 3 ~ AC2, 4 - BR_NEG  # Diodes DS39310 p.4: + ~ ~ - from the chamfered end. "-" stays off ground: with a centre tap it would short each half winding
+JP_BR       BR_NEG -- PGND                          # only for a transformer WITHOUT centre tap, else not fitted
+C101        AC1 -- VRAW                             # one snubber across each rectifier path: end 1 to +
+C102        AC2 -- VRAW                             # end 2 to +
+C103        AC1 -- PGND                             # end 1 to the centre tap
+C104        AC2 -- PGND                             # end 2 to the centre tap
+F1          VRAW -- +33V5                           # between rectifier and reservoir: opens for a shorted reservoir too
+C_main      1 + +33V5, 2 - PGND                     # reservoir; its charging pulses belong on power ground
+R_bleed     +33V5 -- PGND                           # empties the reservoir even when the ground links are missing (errata #51)
+F2          +33V5 -- +33V5_F                        # in FRONT of the resistor it protects (errata #51)
+R_27V       +33V5_F -- VREG_IN
+C_filt1     1 + VREG_IN, 2 - GND
+C_filt2     1 + VREG_IN, 2 - GND
+C_reg_in    1 + VREG_IN, 2 - GND
+U1          1 ADJ ADJ17, 2 OUT +17V, 3 IN VREG_IN   # TI SLVS044Z p.5: 1 ADJUST, 2 OUTPUT (and tab), 3 INPUT
+R_reg1      +17V -- ADJ17                           # 1.25 V across it: from OUT to ADJ, not to ground
+C_adj       1 + ADJ17, 2 - GND
+C_reg_out1  1 + +17V, 2 - GND
+C_reg_out2  +17V -- GND
+C_byp3      +17V -- GND                             # 100 nF each at IC3, IC1, IC2 (errata #49)
+C_byp4      +17V -- GND
+C_byp5      +17V -- GND
+R_pre       +17V -- +17V_PRE
+C_pre       1 + +17V_PRE, 2 - GND
+R_vb31      +17V -- VBIAS_3                         # three separate mid-rails, so that the LFO cannot reach the audio through one
+R_vb32      VBIAS_3 -- GND
+C_vb3       1 + VBIAS_3, 2 - GND
+R_vbr1      +17V -- VBIAS_R
+R_vbr2      VBIAS_R -- GND
+C_vbr       1 + VBIAS_R, 2 - GND
+R_vbt1      +17V -- VBIAS_T
+R_vbt2      VBIAS_T -- GND
+C_vbt       1 + VBIAS_T, 2 - GND
+R_spk_rtn   SPK_N -- PGND                           # the two links of the star: nothing else may join the grounds (errata #32)
+R_gnd       SPK_N -- GND
+
+# ---- input and preamplifier --------------------------------------------------------------------
+J_IN1       1 T GUITAR_IN, 2 S GND                  # tip, sleeve
+J_IN2       1 T GUITAR_IN, 2 S GND
+R_jb        GUITAR_IN -- GND                        # keeps the jack side of C_in_pre at 0 V: no thump on plugging in
+C_in_pre    GUITAR_IN -- RF1
+R_rf1       RF1 -- Q1G
+C_rf1       Q1G -- GND
+R_g1        Q1G -- GND
+Q1          1 D Q1D, 2 S Q1S, 3 G Q1G               # MMBF5457 (SOT-23) style 10 and 2N5457 (TO-92) style 5: 1 drain, 2 source, 3 gate
+R_d1        +17V_PRE -- Q1D
+R_s1        Q1S -- GND
+C_s1        1 + Q1S, 2 - GND
+C_cpl12     Q1D -- Q2G
+R_g2        Q2G -- GND
+Q2          1 D Q2D, 2 S Q2S, 3 G Q2G
+R_d2        +17V_PRE -- Q2D
+R_s2        Q2S -- GND
+C_s2        1 + Q2S, 2 - GND
+C_pres      Q2D -- GND
+C_cpl_out   Q2D -- PREAMP_OUT
+
+# ---- tone network ------------------------------------------------------------------------------
+# TL074, TI SLOS080W p.8: 1 OUT1, 2 IN1-, 3 IN1+, 4 V+, 5 IN2+, 6 IN2-, 7 OUT2, 8 OUT3, 9 IN3-, 10 IN3+, 11 V-, 12 IN4+, 13 IN4-, 14 OUT4
+IC3         1 OUT1 BUF, 2 IN1- BUF, 3 IN1+ BUFIN, 4 V+ +17V, 5 IN2+ JOUT, 6 IN2- MK_OUT, 7 OUT2 MK_OUT, 8 OUT3 GYO, 9 IN3- GYO, 10 IN3+ GYP, 11 V- GND, 12 IN4+ MID, 13 IN4- MKN, 14 OUT4 OBUF   # three followers and, last, the stage with gain 4
+R_ina       PREAMP_OUT -- BUFIN                     # 2:1 in front of the first follower: the JFET swings more than its input may (errata #46)
+R_inb       BUFIN -- VBIAS_3
+R_j1        BUF -- JA
+POT_BASS    1 CCW JB, 2 W JWB, 3 CW JA              # clockwise = towards the signal = more bass
+R_j2        JB -- VBIAS_3
+C_j1        JA -- JWB
+C_j2        JWB -- JB
+R_j3        JWB -- JOUT
+C_j3        BUF -- JTA
+POT_TREB    1 CCW JTB, 2 W JWT, 3 CW JTA
+C_j4        JTB -- VBIAS_3
+R_j4        JWT -- JOUT
+R_mid       MK_OUT -- MID
+SW_MID      1 A MID, 2 B MIDSW
+R_midb      MID -- MIDSW                            # keeps C_res charged with the switch open: no thump
+C_res       MIDSW -- GYA                            # series resonance to ground with the gyrator: the mid cut
+R_gL        GYA -- GYO                              # gyrator: L = R_gL x R_gg x C_gg
+C_gg        GYA -- GYP
+R_gg        GYP -- VBIAS_3
+R_mk1       OBUF -- MKN                             # gain 1 + R_mk1 / R_mk2, AFTER the tone network (errata #46)
+R_mk2       MKN -- VBIAS_3
+C_tout      OBUF -- VOLTOP
+POT_VOL     1 CCW GND, 2 W TONE_OUT, 3 CW VOLTOP
+C_treble    VOLTOP -- TONE_OUT                      # treble bleed across the upper half of the pot
+R_fx_pad    TONE_OUT -- FX_RET
+J_IN3       1 T FX_RET, 2 S GND
+
+# ---- reverb ------------------------------------------------------------------------------------
+# TL072, TI SLOS080W p.5: 1 OUT1, 2 IN1-, 3 IN1+, 4 V-, 5 IN2+, 6 IN2-, 7 OUT2, 8 V+
+IC1         1 OUT1 R_DRVO, 2 IN1- R_INV, 3 IN1+ DRVP, 4 V- GND, 5 IN2+ VBIAS_R, 6 IN2- SUMJ, 7 OUT2 BLEND, 8 V+ +17V   # tank driver (not inverting), summing amplifier (inverting)
+C_drymix    TONE_OUT -- DRMX
+R_drymix    DRMX -- SUMJ
+R_drvser    DRMX -- DRVP                            # 2:1 with R_drvbias (errata #46)
+R_drvbias   DRVP -- VBIAS_R
+R_drv1      R_DRVO -- R_INV
+R_drv2      R_INV -- VBIAS_R
+C_rev1      1 + R_DRVO, 2 - TKDRV                   # + at the op-amp (half the rail), - at the tank (0 V)
+R_drv3      TKDRV -- TANK_IN
+REV1        1 IN TANK_IN, 2 G TANK_G, 3 OUT TANK_OUT, 4 G GND   # each signal beside its own shield; both shields hard on ground would close a loop
+R_tg        TANK_G -- GND
+C_rev2      TANK_OUT -- RF2
+R_rf2       RF2 -- QRG
+C_rf2       QRG -- GND
+R_rec_bias  QRG -- GND
+Q_rec       1 D QRD, 2 S QRS, 3 G QRG
+R_rec1      +17V_PRE -- QRD
+R_rec2      QRS -- GND
+C_rec_byp   1 + QRS, 2 - GND
+C_rev4      QRD -- FS_REV
+POT_REV     1 CCW GND, 2 W WET, 3 CW FS_REV         # the pedal grounds the top of the pot
+C_wetmix    WET -- WMX
+R_wetmix    WMX -- SUMJ
+R_mixfb     BLEND -- SUMJ
+C_mixfb     BLEND -- SUMJ
+
+# ---- tremolo -----------------------------------------------------------------------------------
+IC2         1 OUT1 LFO_OUT, 2 IN1- LFO_N, 3 IN1+ LFO_P, 4 V- GND, 5 IN2+ OBUF_P, 6 IN2- PA_IN, 7 OUT2 PA_IN, 8 V+ +17V   # Wien oscillator, output buffer
+R_lfo_ser   LFO_OUT -- SPD_A                        # series arm: R, pot, C from the output to the + input
+POT_SPD_A   1 CCW WN1, 2 W WN1, 3 CW SPD_A          # clockwise = less resistance = faster
+C_lfo1      WN1 -- LFO_P
+R_lfo_sh    LFO_P -- SPD_B                          # shunt arm: R and pot, C beside them, to the mid-rail
+POT_SPD_B   1 CCW VBIAS_T, 2 W VBIAS_T, 3 CW SPD_B
+C_lfo2      LFO_P -- VBIAS_T
+R_lfo_fb1   LFO_OUT -- LFO_N                        # gain 1 + R_lfo_fb1 / R_lfo_fb2, must stay above 3 (errata #48)
+R_lfo_fb2   LFO_N -- VBIAS_T
+LED_rate    1 K LFO_N, 2 A LFO_OUT                  # the two LEDs limit the swing: one for each half wave, so antiparallel
+LED_lim     1 K LFO_OUT, 2 A LFO_N
+POT_DPT     1 CCW DPT_B, 2 W DPT_W, 3 CW LFO_OUT    # cold end on its OWN capacitor, not on a mid-rail (errata #48)
+C_dpt       1 + DPT_B, 2 - GND
+C_drv       1 + DPT_W, 2 - QDRV                     # + at half the rail, - at the transistor's base (0.8 V)
+R_qb        QDRV -- FS_TREM
+R_b1        +17V -- FS_TREM
+R_b2        FS_TREM -- GND
+Q_trem      1 E QE, 2 B FS_TREM, 3 C QC             # onsemi 2N3904 style 1: 1 emitter, 2 base, 3 collector. The SOT-23 part is B-E-C; its footprint is numbered for this symbol
+R_e         QE -- GND
+R_c         +17V -- VLED
+VTL1        1 LED_K QC, 2 LED_A VLED, 3 LDR_1 TREM_S, 4 LDR_2 GND   # PerkinElmer p.43: 1 LED cathode, 2 LED anode, 3 and 4 the cell
+R_trem1     BLEND -- TREM_OUT                       # the cell shunts the signal to ground behind this resistor
+C_dc_blk    TREM_OUT -- TREM_S
+R_tb        TREM_S -- GND
+
+# ---- MRB and output buffer ---------------------------------------------------------------------
+C_mrb_in    TREM_OUT -- MRB_N
+R_mrb_ser   MRB_N -- MRB_T
+L1          MRB_T -- FS_MRB                         # parallel resonance to the pedal line: in circuit only while the pedal grounds it
+C_mrb_600   MRB_T -- FS_MRB
+C_mrb_450   MRB_T -- FS_MRB
+C_mrb_750   MRB_T -- FS_MRB
+R_fs_mrb    FS_MRB -- GND
+C_mrb_out   MRB_T -- MRB_OUT
+R_mrb_b     MRB_OUT -- GND
+C_obuf_in   MRB_OUT -- OBUF_IN
+R_rf3       OBUF_IN -- OBUF_P                       # 2:1 with R_obuf_b, and the RF filter of the pedal line (errata #46, #55)
+R_obuf_b    OBUF_P -- VBIAS_R
+C_rf3       OBUF_P -- GND
+FS1         1 REV FS_REV, 2 TRM FS_TREM, 3 MRB FS_MRB, 4 G GND, 5 G GND, 6 G GND   # DIN socket: three lines, the rest ground
+
+# ---- power amplifier ---------------------------------------------------------------------------
+IC_PA       1 IN+ PA_BIAS, 2 IN- PA_INV, 3 V- PGND, 4 OUT PA_OUT, 5 V+ +33V5   # TI SNAS524A p.1 fig.1: 1 +IN, 2 -IN, 3 -VEE, 4 OUTPUT, 5 VCC
+C_in_pa     PA_IN -- PA_LP
+R_lp        PA_LP -- PA_BIAS                        # with C_lp the 7.8 kHz low-pass, in front of the + input
+C_lp        PA_BIAS -- GND
+R_bias1     +33V5 -- PA_BREF                        # half the supply, filtered, then through R_bias3 to the + input
+R_bias2     PA_BREF -- GND
+C_bref      1 + PA_BREF, 2 - GND
+R_bias3     PA_BREF -- PA_BIAS
+R_fb        PA_OUT -- PA_INV                        # feedback to the MINUS input
+R_gain      PA_INV -- PA_GAIN
+C_gain      1 + PA_GAIN, 2 - GND                    # DC gain 1: the output idles at PA_BREF
+C_byp1      +33V5 -- PGND                           # across pins 5 and 3
+C_byp2      1 + +33V5, 2 - PGND
+D1          1 K +33V5, 2 A PA_OUT                   # catches a swing above the supply
+D2          1 K PA_OUT, 2 A PGND                    # ... and below power ground
+R_zobel     PA_OUT -- ZOB
+C_zobel     ZOB -- PGND
+C_out       1 + PA_OUT, 2 - SPK_P                   # + at the amplifier (half the supply), - at the speaker (0 V)
+R_spk_bl    SPK_P -- SPK_N                          # keeps C_out charged without a speaker: no bang on plugging in (errata #50)
+LS1         1 + SPK_P, 2 - SPK_N
+
+# ---- test points: the word on the board and the net under it -------------------------------------
+TP_VRAW     1 VRAW VRAW
+TP_33V5     1 +33V5 +33V5
+TP_VREG_IN  1 VREG VREG_IN
+TP_17V      1 +17V +17V
+TP_VBIAS_3  1 VB_3 VBIAS_3
+TP_VBIAS_R  1 VB_R VBIAS_R
+TP_VBIAS_T  1 VB_T VBIAS_T
+TP_Q1D      1 Q1D Q1D
+TP_Q2D      1 Q2D Q2D
+TP_PRE_OUT  1 PRE PREAMP_OUT
+TP_MK_OUT   1 TMK MK_OUT
+TP_TONE_OUT 1 TONE TONE_OUT
+TP_BLEND    1 BLEND BLEND
+TP_TANK_IN  1 TK_IN TANK_IN
+TP_TANK_OUT 1 TK_OUT TANK_OUT
+TP_QRD      1 QRD QRD
+TP_LFO      1 LFO LFO_OUT
+TP_TREM_OUT 1 TREM TREM_OUT
+TP_MRB_OUT  1 MRB MRB_OUT
+TP_PA_IN    1 PA_IN PA_IN
+TP_PA_BIAS  1 PA_B PA_BIAS
+TP_PA_OUT   1 PA_OUT PA_OUT
+TP_SPK      1 SPK SPK_P
+TP_GND_PSU  1 GND GND
+TP_GND_PRE  1 GND GND
+TP_GND_REV  1 GND GND
+TP_GND_TREM 1 GND GND
+TP_GND_PA   1 GND GND
+
+[smd]
+R_reg2      ADJ17 -- ADJ_M                          # 3.0 k from two 1.5 k in series
+R_reg2b     ADJ_M -- GND
+C_mrb_600b  MRB_T -- FS_MRB                         # 66 nF from three 22 nF in parallel
+C_mrb_600c  MRB_T -- FS_MRB
+D_in        RF1 -- GND                              # ESD, works in both directions (errata #55)
+D_fst       FS_TREM -- GND
+J_CHS       1 CHASSIS GND, 2 CHASSIS GND            # chassis bond: signal ground
+TP_PGND     1 PGND PGND
+
+[tht]
+R_reg2      ADJ17 -- GND                            # 3.0 k in one piece

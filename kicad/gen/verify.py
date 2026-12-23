@@ -4,418 +4,132 @@
     python3 kicad/gen/verify.py smd            # the JLCPCB-assembled board (default)
     python3 kicad/gen/verify.py tht
     python3 kicad/gen/verify.py smd --no-spice # skip the ngspice suite (faster; does not rewrite the report file)
+    python3 kicad/gen/verify.py smd --accept-rows   # the number of rows per group has changed on purpose
 
-Everything here checks the ARTIFACTS (the .kicad_sch / .kicad_pcb files and the order
-package as KiCad reads them), not the generator's own data, so a generator bug cannot
-vouch for itself. Exit code 0 = every check passed. The report is also written to
-kicad/reports/verify-<profile>.txt (committed evidence).
+It reads the ARTIFACTS: the .kicad_sch / .kicad_pcb / .kicad_pro / .kicad_dru files as KiCad's own
+tools load them, and the order package. Exit code 0 = the run is complete and every row is ok.
+The report goes to kicad/reports/verify-<profile>.txt (committed evidence); it names the board
+file by its SHA-256 and says INCOMPLETE until the last check has ended.
 
-  ERC           kicad-cli sch erc: 0 violations
-  DRC           kicad-cli pcb drc --severity-all with the JLCPCB limits and the .kicad_dru
-                rules: 0 errors, 0 unconnected, 0 silkscreen warnings
-  parity        schematic netlist (kicad-cli export) == board pad nets, pin for pin; same
-                footprint on every reference
-  pin map       every polarised / multi-pin footprint: what each PAD physically is (from
-                the datasheets in datasheets/, entered here by hand) against the SYMBOL pin
-                that is wired to it -- the check that would have caught errata #18 and #25
-  electrical    net-level assertions on the board: clamp-diode direction, rectifier
-                topology, electrolytic polarity against the DC operating point, supply
-                pins, pot directions, footswitch lines, vactrol LED polarity
-  silkscreen    every part has a visible reference of legal size on the front silk
+Schematic and board come from one function, gen_kicad.build(): that the two agree says nothing about a
+mistake made there. Until errata #58 the gate said "90 of 90" to 4 in 10 of such mistakes. So:
+  independent      golden/by_hand.txt (every terminal's net, typed from the data sheets), the package
+                   drawings, voltages and relations in this file, KiCad's ERC, DRC and parity test,
+                   the audits of the finished copper (they measure the board file), the simulations
+                   (their parts and wiring are typed by hand and compared with the schematic) and the
+                   second tables in order_checks.py
+  not independent  golden/<profile>.json was accepted from a generated state: it finds every CHANGE,
+                   not a mistake that was there when it was accepted
+gate_selftest.py plants faults and shows which of them these checks find.
+
+  ERC           KiCad's rule check of both schematics (this board and the Class-A sheet): 0 violations;
+                no name stands for two nets; the generator's own list of flaws in the drawing is empty
+  DRC           0 errors, 0 warnings, 0 open connections with the JLCPCB limits and the .kicad_dru
+                rules; every custom rule is shown to work; the few tests that the project leaves out
+                are switched on in a copy and must find nothing either
+  golden        schematic, board and project settings equal the accepted reference golden/<profile>.json
+  by hand       every terminal is on the net that golden/by_hand.txt gives it, in the schematic
+                and on the board; the words beside the wiring pads say the same
+  parity        schematic == board: parts, values, footprints, "not fitted", nets, links
+  packages      each lead of the ordered part goes into the hole wired for it: function, position,
+                hole size, polarity mark; four mounting holes; mask and paste openings
+  values        dividers, gains and the regulator voltage worked out from the part values; polarity and
+                rated voltage of every electrolytic against the worst case
+  silkscreen    every part labelled on the front, legal sizes, warnings where they are needed
   JLCPCB limits the project's DRC constraints are at or above JLCPCB's published ones
-  grounding     the star: power ground, speaker return and signal ground are three nets
-                joined by two 0R links and nothing else; kicad/gen/ground_audit.py solves the
-                routed copper for the hum and the feedback the return currents cause; the
-                LM1875's decoupling and Zobel sit at the IC and its feedback is resistive
-  ground loops  kicad/gen/loop_audit.py: no closed loop in any routed net, no ground copper
-                under the mounting hardware, the big current loops traced and measured,
-                four wiring mistakes simulated, every loop that can close off the board
-                priced for a reference stray field
-  offsets       kicad/gen/offset_audit.py: every track end on the centre of its pad / via /
-                joint, placement-file centroids on the pad centres, a DC path for every
-                net, supply-trace voltage drops at the operating point
-  RF rules      kicad/gen/rf_audit.py on the finished copper: signal / GND / signal / GND
-                with nothing routed on a plane, no slot in a plane beyond the unavoidable
-                ones, edge pull-back, pour gaps, the ground fence and stitching density,
-                a via for every SMD ground pad, and no stray capacitance in the audio band
-  order package BOM == CPL == placed SMD footprints, LCSC number on every line, CPL
-                coordinates and rotations follow the board, Gerber / drill set complete
-  SPICE         spice/run_all.sh exits 0, the key results are inside their limits, and
-                every R / C / L value in a netlist equals the schematic's
+  grounding, ground loops, offsets, RF rules, crosstalk   layout_checks.py: the finished copper
+  parts lists, real parts, order package                  order_checks.py: what gets ordered
+  SPICE         spice_checks.py: the simulated circuit is the schematic's, the simulations run and
+                their results are inside the limits
+  WHOLE AMP     spice_checks_power.py: spice/results/full_amp.txt was calculated from this schematic (it
+                takes minutes, so it is not made again here) and is inside its limits
 """
-import sys, os, re, csv, json, glob, subprocess, tempfile, zipfile, collections, argparse
+import argparse, collections, glob, hashlib, json, math, os, re, shutil, sys, tempfile
+from gate import HERE, ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic
+import golden, layout_checks, order_checks, spice_checks
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-sys.path.insert(0, HERE)
-PROF = {"tht": dict(dir="kicad", sch="cambridge_reverb.kicad_sch", pcb="cambridge_reverb.kicad_pcb"),
-        "smd": dict(dir="kicad/smd", sch="cambridge_reverb_smd.kicad_sch", pcb="cambridge_reverb_smd.kicad_pcb")}
+ROWS = os.path.join(golden.DIR, "rows.json")
 
-# ---- what each pad physically IS, per footprint (datasheet -> pad number -> function) --------
-# Sources: datasheets/SOURCES.md. KiCad's diode / LED footprints put the cathode on pad 1.
-PAD_FUNCTION = {
-    "D_SMA":                   {"1": "K", "2": "A"},                 # KiCad Diode_SMD: pad 1 = cathode (silk bar)
-    "D_DO-41_SOD81_P10.16mm_Horizontal": {"1": "K", "2": "A"},      # KiCad Diode_THT: pad 1 = cathode ("K" on silk)
-    "LED_D3.0mm":              {"1": "K", "2": "A"},                 # KiCad LED_THT: pad 1 = cathode (flat)
-    "SOT-23":                  {"1": "D", "2": "S", "3": "G"},       # onsemi MMBF5457 (case 318, style 10)
-    "SOT-23_MMBT3904_as_EBC":  {"1": "E", "2": "B", "3": "C"},       # MMBT3904 is B-E-C on pins 1-2-3; pads renumbered (geometry checked below)
-    "TO-220-3_Vertical":       {"1": "ADJ", "2": "OUT", "3": "IN"},  # TI LM317 (KCS / KCT)
-    "TO-220-5_Vertical_P1.70mm_LM1875": {"1": "IN+", "2": "IN-", "3": "V-", "4": "OUT", "5": "V+"},   # TI SNAS524A
-    "Bridge_KBP_P3.81mm":      {"1": "+", "2": "~", "3": "~", "4": "-"},                                # Diodes DS39310
-    "DIP-8_W7.62mm":           {"1": "OUT1", "2": "IN1-", "3": "IN1+", "4": "V-", "5": "IN2+", "6": "IN2-", "7": "OUT2", "8": "V+"},   # TL072
-    "DIP-14_W7.62mm":          {"1": "OUT1", "2": "IN1-", "3": "IN1+", "4": "V+", "5": "IN2+", "6": "IN2-", "7": "OUT2",
-                                "8": "OUT3", "9": "IN3-", "10": "IN3+", "11": "V-", "12": "IN4+", "13": "IN4-", "14": "OUT4"},        # TL074
-    "VTL5C1":                  {"1": "LED_K", "2": "LED_A", "3": "LDR_1", "4": "LDR_2"},                # PerkinElmer p.43: 1 = cathode
+# ================================================================= data typed by hand
+# ---- packages: which lead is where, and what it is. Seen from the component side, y down (as in
+# KiCad), in millimetres, from the manufacturers' drawings; any origin, any angle, NEVER mirrored.
+#   pins   pad number -> (what the data sheet calls this lead, x, y)
+#   tol    how far a lead may sit from its pad's centre
+#   lead   the lead's cross-section at the upper limits of the drawing (width, thickness) or (diameter,);
+#          None for surface-mount parts
+#   mark   what tells the solderer which way round: ("line" / "arc", x, y) = the middle of a stroke,
+#          ("plus", pad) = a plus sign, ("word", text, pad) = that word; the last two stand nearest to that pad
+def dip(names):
+    """Dual in-line, 2.54 mm pitch, rows 7.62 mm apart, pins counted anticlockwise from the notch (TI 4040082, 4040049)."""
+    n = len(names) // 2
+    return {str(i + 1): (f, 0.0 if i < n else 7.62, 2.54 * (i if i < n else 2 * n - 1 - i)) for i, f in enumerate(names)}
+def P(pins, tol, lead, mark): return dict(pins=pins, tol=tol, lead=lead, mark=mark)
+SOT23 = ((-1.0, -0.95), (-1.0, 0.95), (1.0, 0.0))                      # physical pins 1, 2, 3 (onsemi case 318: 1.90 between 1 and 2, 3 opposite)
+def sot23(order): return {pad: (f, *SOT23[i]) for i, (pad, f) in enumerate(order)}      # ((pad, function) of physical pin 1, 2, 3)
+def inline(names, pitch): return {str(i + 1): (f, pitch * i, 0.0) for i, f in enumerate(names)}
+PACKAGES = {
+    # TI SNAS524A p.16, package NDH0005D, seen with the tab behind: leads 1, 3, 5 at 8.24-8.70 mm from the
+    # tab's back face, 2 and 4 at 4.47 +/-0.23, 1.70 mm from lead to lead; 1.02 x 0.63 mm at most (errata #44)
+    "TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875": P({"1": ("IN+", 0, 0), "2": ("IN-", 1.7, -4.0), "3": ("V-", 3.4, 0), "4": ("OUT", 5.1, -4.0), "5": ("V+", 6.8, 0)},
+                                                        0.1, (1.02, 0.63), ("line", 3.4, -7.2)),
+    # TI SLVS044Z p.42, KCS0003B, seen with the tab behind: 1 left; 0.90 x 0.47 mm at most
+    "TO-220-3_Vertical":       P(inline(("ADJ", "OUT", "IN"), 2.54), 0.1, (0.90, 0.47), ("line", 2.54, -3.27)),
+    # Diodes DS39310 p.4: + ~ ~ - from the chamfered end, 3.56-4.06 mm pitch, 0.86 x 0.55 mm at most
+    "Bridge_KBP_P3.81mm":      P(inline("+~~-", 3.81), 0.1, (0.86, 0.55), ("plus", "1")),
+    # TI SLOS080W p.5 and p.8 (pins), 4040082 / 4040049 (0.53 x 0.25 mm)
+    "DIP-8_W7.62mm":           P(dip("OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+".split()), 0.1, (0.53, 0.25), ("arc", 3.81, -0.33)),
+    "DIP-14_W7.62mm":          P(dip("OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4".split()), 0.1, (0.53, 0.25), ("arc", 3.81, -0.33)),
+    # PerkinElmer p.43: LED leads at one end, 1 = cathode (where the case has its chamfered corner; Xvive's part has a mark at the
+    # ANODE instead, "LED+": errata #56), cell leads 5.08 mm apart at the other end; 0.64 mm square at most
+    "VTL5C1":                  P({"1": ("LED_K", 0, -1.27), "2": ("LED_A", 0, 1.27), "3": ("LDR_1", 15.24, -2.54), "4": ("LDR_2", 15.24, 2.54)}, 0.1, (0.64, 0.64), ("word", "K", "1")),
+    # onsemi MMBF5457, case 318 style 10: 1 drain, 2 source, 3 gate
+    "SOT-23":                  P(sot23((("1", "D"), ("2", "S"), ("3", "G"))), 0.35, None, None),
+    # onsemi MMBT3904, case 318 style 6: 1 base, 2 emitter, 3 collector. The pads carry the numbers of the TO-92 part's symbol
+    "SOT-23_MMBT3904_as_EBC":  P(sot23((("2", "B"), ("1", "E"), ("3", "C"))), 0.35, None, None),
+    # KiCad draws the cathode (pad 1) with a bar; Vishay 1N4001 p.4: 0.86 mm leads
+    "D_SMA":                   P({"1": ("K", -2.0, 0), "2": ("A", 2.0, 0)}, 0.3, None, ("line", -3.51, 0)),
+    "D_DO-41_SOD81_P10.16mm_Horizontal": P({"1": ("K", 0, 0), "2": ("A", 10.16, 0)}, 0.1, (0.86,), ("line", 3.26, 0)),
+    "LED_D3.0mm":              P({"1": ("K", 0, 0), "2": ("A", 2.54, 0)}, 0.1, None, ("line", -0.29, 1.16)),      # the flat side is the cathode
 }
-# TO-92_Inline_Wide carries two different parts: pin functions by SYMBOL
-TO92 = {"NJFET": {"1": "D", "2": "S", "3": "G"},      # onsemi 2N5457 / J113
-        "NPN":   {"1": "E", "2": "B", "3": "C"}}      # onsemi 2N3904
-# electrolytics: pad 1 is "+" on every KiCad CP_Radial footprint
-# DC operating point of the nets an electrolytic or a clamp can sit on (V, nominal)
-DC = {"GND": 0, "PGND": 0, "SPK_N": 0, "+33V5": 33.5, "VRAW": 34.0, "VREG_IN": 30.5, "+17V": 17.3, "+17V_PRE": 17.0, "ADJ17": 16.1,
-      "VBIAS_R": 8.6, "VBIAS_T": 8.6, "VBIAS_3": 8.6, "Q1S": 1.1, "Q2S": 1.1, "QRS": 1.1,
-      "PA_BREF": 16.75, "PA_GAIN": 16.75, "PA_OUT": 16.75, "SPK_P": 0.0, "R_DRVO": 8.6, "TKDRV": 0.0,
-      "DPT_W": 8.6, "QDRV": 0.9, "TREM_OUT": 8.6, "TREM_S": 0.0}
+# The TO-92 outline carries two parts: 2N5457 / J113 (onsemi case 29 style 5: 1 drain, 2 source, 3 gate) and 2N3904
+# (style 1: 1 emitter, 2 base, 3 collector), counted from the left with the flat side in front. Its holes also
+# take the 0.64 mm square pins of a SOT-23 adapter, which are thicker than the 0.53 x 0.50 mm leads.
+for _sym, _names in (("NJFET", "DSG"), ("NPN", "EBC")): PACKAGES["TO-92_Inline_Wide_D1.0mm", _sym] = P(inline(_names, 2.54), 0.1, (0.64, 0.64), ("line", 2.54, 1.85))
+# parts that work either way round, or that are wired by the words beside their pads (by_hand.txt)
+PLAIN = re.compile(r"[RC]_\d{4}_\d{4}Metric|R_Axial_\S+|C_Disc_\S+|D_SOD-523|Fuseholder_Clip-5x20mm_\S+|PTC_Radial_\S+|Inductor_MRB_\S+")
+WIRED = re.compile(r"WirePad_\S+|TestPoint_\S+")
+HOLE_MINUS = 0.08       # JLCPCB's tolerance for a finished hole: +0.13 / -0.08 mm
 
-class Report:
-    def __init__(self): self.rows = []; self.fail = 0
-    def add(self, group, ok, text):
-        self.rows.append((group, ok, text)); self.fail += (not ok)
-        print(f"  [{'ok' if ok else 'FAIL'}] {group:13s} {text}")
+# ---- voltages (V): net -> (idle at 120 V mains, simulated: spice/full_amp.py; the highest it can stand at)
+# Highest = 132 V mains (120 V + 10 %) and nothing drawing current. The AnTek AS-0524 gives 25.0 V per
+# winding at 0 A and 120 V (its test sheet), so 27.5 V rms, 38.9 V peak, less 0.6 V for the one diode in the path:
+# 38.3 V. There is no ripple without load, and with a load the voltage falls by more than the ripple's peak.
+# (A transformer taken from the old amplifier has to be measured first: 26 V unloaded at 120 V is the most this table covers.)
+# +17 V: the LM317's reference is 1.30 V at most and its adjust current 100 uA (data sheet p.8); with 1 % resistors the
+# wrong way 1.30 x (1 + 3030 / 237.6) + 0.30 = 18.2 V. Mid-rails and the amplifier's bias are halves of their rails, + 1 %. A net
+# that an op-amp drives can stand at its rail; a JFET's source at the largest cut-off voltage, 6.0 V. Not covered: a second fault.
+RAW, REG = 38.3, 18.5
+DC = {"GND": (0, 0), "PGND": (0, 0), "SPK_N": (0, 0), "SPK_P": (0, 0), "TKDRV": (0, 0), "TREM_S": (0, 0), "RF1": (0, 0),
+      "VRAW": (33.2, RAW), "+33V5": (33.2, RAW), "+33V5_F": (33.1, RAW), "VREG_IN": (30.7, RAW),
+      "+17V": (17.0, REG), "+17V_PRE": (16.9, REG), "ADJ17": (15.8, REG - 1.2), "VLED": (17.0, REG),
+      "VBIAS_R": (8.5, 9.4), "VBIAS_T": (8.5, 9.4), "VBIAS_3": (8.5, 9.4), "BUFIN": (8.5, 9.4), "OBUF_P": (8.5, 9.4),
+      "Q1D": (12.0, REG), "Q2D": (12.0, REG), "QRD": (12.0, REG), "Q1S": (1.08, 6.0), "Q2S": (1.08, 6.0), "QRS": (1.08, 6.0),
+      "R_DRVO": (8.5, REG), "BLEND": (8.5, REG), "TREM_OUT": (8.5, REG), "LFO_OUT": (8.5, REG), "LFO_N": (8.5, REG), "MKN": (8.5, REG), "OBUF": (8.5, REG), "PA_IN": (8.5, REG),
+      "DPT_B": (8.5, REG), "DPT_W": (8.5, REG), "QDRV": (0.8, 1.5), "FS_TREM": (0.8, 1.5),
+      "PA_BREF": (16.6, 19.4), "PA_BIAS": (16.6, 19.4), "PA_INV": (16.6, 19.4), "PA_OUT": (16.5, 19.4), "PA_GAIN": (16.6, RAW)}   # (PA_GAIN follows the output, also when that hangs at the supply)
+RESERVE = 1.2           # rated voltage of an aluminium electrolytic over the highest voltage across it
 
-def sh(cmd, **kw):
-    return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
+# ---- KiCad tests that the project files leave out: no others may be off, and check_left_out() switches these on in a
+# copy to see that they hide nothing. All but the first came after KiCad 8 and are off by default there.
+OFF = {"DRC": "lib_footprint_mismatch footprint_filters_mismatch track_not_centered_on_via tuning_profile_track_geometries",
+       "ERC": "footprint_filter four_way_junction single_global_label"}
 
-# ------------------------------------------------------------------------------- readers
-def read_netlist(sch):
-    """kicad-cli netlist -> ({(ref, pin): net}, {ref: footprint}, {ref: value}, {(ref, pin): pin name})"""
-    with tempfile.NamedTemporaryFile(suffix=".net", delete=False) as f: tmp = f.name
-    sh(["kicad-cli", "sch", "export", "netlist", "--format", "kicadsexpr", "-o", tmp, sch])
-    t = open(tmp).read(); os.remove(tmp)
-    pins, pinname = {}, {}
-    for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)(?=\n\s*\(net \(code|\Z)', t, re.S):
-        for n in re.finditer(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)(?: \(pinfunction "([^"]*)"\))?', m.group(2)):
-            pins[(n.group(1), n.group(2))] = m.group(1).split("/")[-1]
-            pinname[(n.group(1), n.group(2))] = n.group(3) or ""
-    fps, vals = {}, {}
-    for m in re.finditer(r'\(comp \(ref "([^"]+)"\)\s*\(value "([^"]*)"\)\s*\(footprint "([^"]*)"\)', t):
-        fps[m.group(1)] = m.group(3); vals[m.group(1)] = m.group(2)
-    return pins, fps, vals, pinname
+# ---- net classes by purpose: the custom rules and the autorouter know a net by its class only
+CLASSES = {"HighCurrent": "AC1 AC2 BR_NEG VRAW +33V5 PGND PA_OUT ZOB SPK_P SPK_N",     # charging pulses, amplifier output, loudspeaker
+           "TankDrive": "R_DRVO TKDRV TANK_IN",                                         # 3 V rms beside the 20 mV that come back
+           "HiZ": "GUITAR_IN RF1 Q1G Q2G BUFIN JA JB JTA JTB JWB JWT JOUT TONE_OUT DRVP TANK_OUT RF2 QRG WET LFO_P WN1 MRB_T OBUF_IN OBUF_P PA_BIAS PA_INV"}      # gates, op-amp inputs, wipers and what feeds them
 
-def read_board(pcb):
-    import pcbnew
-    b = pcbnew.LoadBoard(pcb)
-    return pcbnew, b
-
-# ------------------------------------------------------------------------------- checks
-def check_erc(rep, sch):
-    with tempfile.NamedTemporaryFile(suffix=".rpt", delete=False) as f: tmp = f.name
-    r = sh(["kicad-cli", "sch", "erc", "--severity-all", "--exit-code-violations", "-o", tmp, sch])
-    n = len(re.findall(r"^\[", open(tmp).read(), re.M)); os.remove(tmp)
-    rep.add("ERC", r.returncode == 0 and n == 0, f"{n} violations")
-
-def check_drc(rep, pcb):
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f: tmp = f.name
-    sh(["kicad-cli", "pcb", "drc", "--severity-all", "--format", "json", "-o", tmp, pcb])
-    d = json.load(open(tmp)); os.remove(tmp)
-    c = collections.Counter((v["type"], v["severity"]) for v in d.get("violations", []))
-    errs = {k[0]: n for k, n in c.items() if k[1] == "error"}; warns = {k[0]: n for k, n in c.items() if k[1] != "error"}
-    un = len(d.get("unconnected_items", []))
-    rep.add("DRC", un == 0, f"{un} unconnected")
-    rep.add("DRC", not errs, f"{sum(errs.values())} errors {errs or ''}")
-    silk = {k: n for k, n in warns.items() if k.startswith("silk") or "text" in k}
-    rep.add("DRC", not silk, f"{sum(silk.values())} silkscreen / text warnings {silk or ''}")
-    other = {k: n for k, n in warns.items() if k not in silk}
-    rep.add("DRC", not other, f"{sum(other.values())} other warnings {other or ''}")
-
-def check_parity(rep, pins, fps, pcbnew, b):
-    board_pins, board_fp = {}, {}
-    for fp in b.GetFootprints():
-        ref = fp.GetReference()
-        if ref.startswith(("H", "FID")) and not ref.startswith("HS"): continue
-        board_fp[ref] = fp.GetFPIDAsString()
-        for p in fp.Pads():
-            if p.GetNetname(): board_pins[(ref, p.GetNumber())] = p.GetNetname()
-    sch_refs = {r for r in fps if not r.startswith("#")}
-    rep.add("parity", sch_refs == set(board_fp), f"{len(sch_refs)} schematic parts, {len(board_fp)} board footprints"
-            + ("" if sch_refs == set(board_fp) else f"; only schematic {sorted(sch_refs - set(board_fp))[:6]}, only board {sorted(set(board_fp) - sch_refs)[:6]}"))
-    bad_fp = [r for r in sch_refs & set(board_fp) if fps[r] != board_fp[r]]
-    rep.add("parity", not bad_fp, f"{len(bad_fp)} footprint mismatches {bad_fp[:6] or ''}")
-    spins = {k: v for k, v in pins.items() if not k[0].startswith("#")}
-    def groups(d):
-        g = collections.defaultdict(set)
-        for k, n in d.items(): g[n].add(k)
-        return {frozenset(v) for v in g.values() if len(v) > 1}
-    gs, gb = groups(spins), groups(board_pins)
-    rep.add("parity", gs == gb, f"{len(gs)} schematic nets, {len(gb)} board nets, {len(gs ^ gb)} differ"
-            + ("" if gs == gb else ": " + "; ".join(sorted(",".join(f"{r}.{p}" for r, p in sorted(x)[:4]) for x in list(gs ^ gb)[:4]))))
-    rep.add("parity", set(spins) == set(board_pins), f"{len(spins)} connected pins in the schematic, {len(board_pins)} netted pads on the board")
-
-def check_pinmap(rep, pins, fps, pinname, pcbnew, b):
-    """Symbol pin NAME wired to each pad vs what the pad physically is."""
-    import gen_kicad as g
-    wrong, n = [], 0
-    sym_of = {c["ref"]: c["libsym"] for c in g.COMPONENTS}
-    for fp in b.GetFootprints():
-        ref = fp.GetReference(); name = fp.GetFPIDAsString().split(":")[-1]
-        table = PAD_FUNCTION.get(name)
-        if name == "TO-92_Inline_Wide": table = TO92.get(sym_of.get(ref))
-        if name.startswith("CP_Radial"): table = {"1": "+"}      # (the "-" pin is unnamed in the symbol)
-        if table is None: continue
-        for p in fp.Pads():
-            want = table.get(p.GetNumber()); got = pinname.get((ref, p.GetNumber()), "")
-            if want is None: continue
-            n += 1
-            if got != want and not (want == "~" and got == ""):     # KiCad drops a pin name of "~" (unnamed)
-                wrong.append(f"{ref}.{p.GetNumber()} pad is {want}, symbol pin is {got or '-'}")
-    rep.add("pin map", not wrong and n > 0, f"{n} pads checked against their datasheet function" + ("" if not wrong else ": " + "; ".join(wrong[:8])))
-    # geometry the tables rely on
-    geo = []
-    for fp in b.GetFootprints():
-        name = fp.GetFPIDAsString().split(":")[-1]
-        loc = {p.GetNumber(): (pcbnew.ToMM(p.GetPos0().x) if hasattr(p, "GetPos0") else 0, 0) for p in fp.Pads()}
-        pads = {p.GetNumber(): p for p in fp.Pads()}
-        rel = lambda n: ((pcbnew.ToMM(pads[n].GetPosition().x) - pcbnew.ToMM(fp.GetPosition().x)), (pcbnew.ToMM(pads[n].GetPosition().y) - pcbnew.ToMM(fp.GetPosition().y)))
-        if name == "SOT-23_MMBT3904_as_EBC" and int(round(fp.GetOrientationDegrees())) == 0:
-            # physical SOT-23 pin 1 (upper left) must be the BASE pad (named 2), pin 2 (lower left) the EMITTER pad (named 1)
-            if not (rel("2")[1] < rel("1")[1] and rel("2")[0] < 0 and rel("1")[0] < 0 and rel("3")[0] > 0):
-                geo.append(f"{fp.GetReference()}: SOT-23 pad geometry does not match B-E-C")
-        if name == "VTL5C1":
-            d12 = abs(rel("1")[0] - rel("2")[0]) + abs(rel("1")[1] - rel("2")[1]); d34 = abs(rel("3")[0] - rel("4")[0]) + abs(rel("3")[1] - rel("4")[1])
-            span = max(abs(rel("3")[0] - rel("1")[0]), abs(rel("3")[1] - rel("1")[1]))
-            if not (d12 <= 3.1 and 4.9 <= d34 <= 5.3 and span >= 12.5):
-                geo.append(f"{fp.GetReference()}: not the axial VTL5C1 outline (LED pair {d12:.2f}, cell pair {d34:.2f}, span {span:.2f} mm)")
-    rep.add("pin map", not geo, "SOT-23 (MMBT3904) and VTL5C1 pad geometry match their package drawings" if not geo else "; ".join(geo))
-
-def check_electrical(rep, pcbnew, b):
-    net = {}
-    for fp in b.GetFootprints():
-        for p in fp.Pads(): net[(fp.GetReference(), p.GetNumber())] = p.GetNetname()
-    fpname = {fp.GetReference(): fp.GetFPIDAsString().split(":")[-1] for fp in b.GetFootprints()}
-    N = lambda ref, pin: net.get((ref, pin), "?")
-    def other(ref, pin):                      # the net on a 2-pin part's other pad
-        return N(ref, "2" if pin == "1" else "1")
-    A = lambda ok, text: rep.add("electrical", ok, text)
-    # clamp diodes: pad 1 = cathode on both diode footprints
-    A(N("D1", "1") == "+33V5" and N("D1", "2") == "PA_OUT", f"D1 clamps the output to V+: cathode {N('D1', '1')}, anode {N('D1', '2')}")
-    A(N("D2", "1") == "PA_OUT" and N("D2", "2") == "PGND", f"D2 clamps the output to power ground: cathode {N('D2', '1')}, anode {N('D2', '2')}")
-    A(DC[N("D1", "1")] > DC[N("D1", "2")] and DC[N("D2", "1")] > DC[N("D2", "2")], "both clamp diodes are reverse-biased at the DC operating point")
-    A({N("LED_rate", "1"), N("LED_rate", "2")} == {N("LED_lim", "1"), N("LED_lim", "2")} and N("LED_rate", "1") == N("LED_lim", "2"),
-      "LFO limiter LEDs are antiparallel")
-    # rectifier: a centre tap on GND and the bridge '-' on GND short each half winding
-    ct, neg = N("T1", "2"), N("BR1", "4")
-    A(ct == "PGND" and neg not in ("GND", "PGND", "SPK_N"), f"rectifier: T1 centre tap on {ct}, bridge '-' on {neg} (not both hard-wired to ground)")
-    A({N("JP_BR", "1"), N("JP_BR", "2")} == {neg, "PGND"}, "JP_BR is the only path from the bridge '-' pin to power ground")
-    A(N("BR1", "1") == "VRAW" and {N("BR1", "2"), N("BR1", "3")} == {"AC1", "AC2"}, "bridge: + on VRAW, ~ on the two secondary ends")
-    # electrolytics against the DC operating point
-    bad, n = [], 0
-    for ref, name in fpname.items():
-        if not name.startswith("CP_Radial"): continue
-        p, m = N(ref, "1"), N(ref, "2"); n += 1
-        if p not in DC or m not in DC: bad.append(f"{ref}: no DC value for {p}/{m}")
-        elif DC[p] <= DC[m]: bad.append(f"{ref}: + on {p} ({DC[p]} V), - on {m} ({DC[m]} V)")
-    A(not bad and n > 0, f"{n} electrolytics: '+' pad on the more positive net" + ("" if not bad else " -- " + "; ".join(bad)))
-    # supplies
-    sup = [("IC1", "8", "+17V"), ("IC1", "4", "GND"), ("IC2", "8", "+17V"), ("IC2", "4", "GND"), ("IC3", "4", "+17V"), ("IC3", "11", "GND"),
-           ("IC_PA", "5", "+33V5"), ("IC_PA", "3", "PGND"), ("U1", "3", "VREG_IN"), ("U1", "2", "+17V"), ("U1", "1", "ADJ17")]
-    wrong = [f"{r}.{p}={N(r, p)} (want {w})" for r, p, w in sup if N(r, p) != w]
-    A(not wrong, "IC supply pins" + ("" if not wrong else ": " + ", ".join(wrong)))
-    # JFET stages: drain through its load to the decoupled rail, source through its resistor to GND, gate never on a rail
-    jf = [("Q1", "R_d1", "R_s1"), ("Q2", "R_d2", "R_s2"), ("Q_rec", "R_rec1", "R_rec2")]
-    wrong = []
-    for q, rd, rs in jf:
-        d, s_, gt = N(q, "1"), N(q, "2"), N(q, "3")
-        if not ({N(rd, "1"), N(rd, "2")} == {d, "+17V_PRE"} and {N(rs, "1"), N(rs, "2")} == {s_, "GND"} and gt not in DC):
-            wrong.append(q)
-    A(not wrong, "JFETs: pad 1 drain -> load -> +17V_PRE, pad 2 source -> Rs -> GND, pad 3 gate" + ("" if not wrong else f": {wrong}"))
-    A(N("Q_trem", "2") == "FS_TREM" and N("Q_trem", "1") == other("R_e", "1" if N("R_e", "1") == "GND" else "2") and N("VTL1", "1") == N("Q_trem", "3"),
-      "tremolo driver: base on FS_TREM, emitter on R_e, collector on the vactrol LED cathode")
-    A(N("VTL1", "2") == other("R_c", "1" if N("R_c", "1") == "+17V" else "2") and "+17V" in (N("R_c", "1"), N("R_c", "2")),
-      "vactrol LED anode (pad 2) is fed from +17V through R_c")
-    # pots: lug 3 is the clockwise end -> clockwise = more
-    pots = {"POT_VOL": ("VOLTOP", "TONE_OUT", "GND"), "POT_REV": ("FS_REV", "WET", "GND"), "POT_DPT": ("LFO_OUT", "DPT_W", "VBIAS_T"),
-            "POT_BASS": ("JA", "JWB", "JB"), "POT_TREB": ("JTA", "JWT", "JTB")}
-    wrong = [r for r, (cw, w, ccw) in pots.items() if (N(r, "3"), N(r, "2"), N(r, "1")) != (cw, w, ccw)]
-    wrong += [r for r in ("POT_SPD_A", "POT_SPD_B") if N(r, "1") != N(r, "2") or N(r, "3") == N(r, "2")]
-    A(not wrong, "pots: clockwise lug (pad 3) on the 'more' end, speed gangs fall in resistance clockwise" + ("" if not wrong else f": {wrong}"))
-    # footswitch
-    A((N("FS1", "1"), N("FS1", "2"), N("FS1", "3")) == ("FS_REV", "FS_TREM", "FS_MRB") and {N("FS1", "4"), N("FS1", "5"), N("FS1", "6")} == {"GND"},
-      "footswitch pads: REV, TRM, MRB, then three grounds")
-    A(N("L1", "2") == "FS_MRB" and N("C_mrb_600", "2") == "FS_MRB" and "GND" not in (N("L1", "1"), N("L1", "2")),
-      "MRB tank returns through the footswitch line (out of circuit when the pedal is open)")
-    A(N("POT_REV", "3") == "FS_REV" and N("Q_trem", "2") == "FS_TREM", "reverb and tremolo are defeated by grounding their footswitch lines")
-
-def check_ground(rep, pcbnew, b, pcb, profile):
-    """The star ground (errata #32) and the LM1875's surroundings (errata #35)."""
-    import ground_audit
-    A = lambda ok, text: rep.add("grounding", ok, text)
-    net = {}
-    for fp in b.GetFootprints():
-        for p in fp.Pads(): net.setdefault(fp.GetReference(), {})[p.GetNumber()] = p.GetNetname()
-    G = {"GND", "PGND", "SPK_N"}
-    bridges = sorted(r for r, d in net.items() if len(set(d.values()) & G) > 1)
-    ends = lambda r: set(net.get(r, {}).values())
-    A(bridges == ["R_gnd", "R_spk_rtn"] and ends("R_spk_rtn") == {"SPK_N", "PGND"} and ends("R_gnd") == {"SPK_N", "GND"},
-      f"signal ground, speaker return and power ground are three nets joined only by R_spk_rtn (SPK_N-PGND) and R_gnd (SPK_N-GND); parts bridging them: {bridges}")
-    want = [("T1", "2"), ("C_main", "2"), ("IC_PA", "3"), ("C_byp1", "2"), ("C_byp2", "2"), ("C_zobel", "2"), ("D2", "2"), ("C103", "2"), ("C104", "2")]
-    wrong = [f"{r}.{p}={net.get(r, {}).get(p)}" for r, p in want if net.get(r, {}).get(p) != "PGND"]
-    A(not wrong, "the heavy returns are on power ground: transformer centre tap, reservoir, LM1875 pin 3 with its decoupling, Zobel and clamp" + ("" if not wrong else ": " + ", ".join(wrong)))
-    zones = sorted({z.GetNetname() for z in b.Zones() if not z.GetIsRuleArea()})
-    A(zones == ["GND"], f"the planes and the pour are signal ground only (zones on: {', '.join(zones)})")
-    if profile == "smd":
-        A(net.get("REV1", {}).get("2") == "TANK_G" and ends("R_tg") == {"TANK_G", "GND"},
-          "reverb tank: the input-cable shield returns through R_tg (10 ohm), the output shield straight to ground -- the two shields do not close a loop")
-    fb = sorted(r for r, d in net.items() if set(d.values()) == {"PA_INV", "PA_OUT"})
-    A(fb == ["R_fb"] and ends("R_lp") == {"PA_LP", "PA_BIAS"} and ends("C_lp") == {"PA_BIAS", "GND"},
-      f"LM1875 feedback is resistive (parts across PA_INV / PA_OUT: {fb}): noise gain 23 at every frequency; the 7.5 kHz roll-off is R_lp / C_lp at the + input")
-    R = ground_audit.audit(pcb)
-    for name, limit in (("charge-CT", 100.0), ("charge-BR", 100.0)):
-        h = R["loops"][name]
-        A(not h.get("missing") and h["hum"]["speaker_uV_rms"] <= limit and h["hum_hot"]["speaker_uV_rms"] <= 4 * limit,
-          f"{name}: ground-return hum at the speaker at idle {h['hum']['speaker_uV_rms']} uV rms "
-          f"({h['hum']['pulses_uV_rms']} uV from the charging pulses + {h['hum']['prefilter_uV_rms']} uV from the pre-filter's ripple current; "
-          f"{h['hum_hot']['speaker_uV_rms']} uV with the source bypass caps fitted) -- limit {limit:g} uV")
-    worst = max(R["loops"][n]["feedback_hot"]["loop_gain_dB"] for n in ("speaker", "speaker-IC"))
-    A(worst <= -80.0, "loudspeaker return: " + ("no speaker current in the planes" if worst < -200 else f"loop gain through the ground copper {worst} dB at most") + " (limit -80 dB), "
-      f"{max(R['loops'][n]['series_mohm'] for n in ('speaker', 'speaker-IC'))} mohm in series with the speaker")
-    d = R["pa_support"]; lim = 26.0 if profile == "smd" else 32.0
-    far = {k: v for k, v in d.items() if k.startswith(("C_byp1", "C_byp2", "R_zobel", "C_zobel")) and (v is None or v > lim)}
-    A(not far, f"LM1875 decoupling and Zobel within {lim:g} mm of its pins (C_byp1 {d['C_byp1 (100 nF) to pin 5']}, C_byp2 {d['C_byp2 (10 uF) to pin 5']}, "
-      f"R_zobel {d['R_zobel to pin 4']}, C_zobel {d['C_zobel ground to pin 3']} mm)" if not far else f"too far from the LM1875: {far}")
-    json.dump(R, open(os.path.join(ROOT, "kicad", "reports", f"ground-{profile}.json"), "w"), indent=1)
-    open(os.path.join(ROOT, "kicad", "reports", f"ground-{profile}.md"), "w").write(ground_audit.report(R))
-
-def check_loops(rep, pcbnew, b, pcb, profile):
-    """Ground loops (errata #40, #41): on the board, through the hardware, through the wiring."""
-    import loop_audit
-    R = loop_audit.audit(pcb); A = lambda ok, text: rep.add("ground loops", ok, text)
-    A(not R["rings"], f"no closed loop in the routed copper of any of the {R['nets_checked']} routed nets" if not R["rings"]
-      else "closed copper loops: " + ", ".join(f"{n} {a} mm2" for n, a, _ in R["rings"][:6]))
-    hc = R["hole_copper_mm"]; outer = min(hc.get("F.Cu", 99.0), hc.get("B.Cu", 99.0))
-    A(outer >= loop_audit.LAND_MIN, f"mounting holes: ground copper on the outer layers stays {outer:g} mm from each hole centre "
-      f"(>= {loop_audit.LAND_MIN}: clear of a 7 mm washer -- no accidental chassis bond through the solder mask)")
-    hv = [h for h in R["heavy"] if not h.get("missing")]
-    chg = max((h["area_cm2"] for h in hv if h["name"].startswith("reservoir")), default=99.0)
-    fld = max((h.get("field_uT_10cm", 9.0) for h in hv if h["name"].startswith("reservoir")), default=9.0)
-    spk = max((h["area_cm2"] for h in hv if h["name"].startswith("loudspeaker")), default=99.0)
-    A(len(hv) == len(R["heavy"]) and chg <= 30.0 and fld <= 0.2,
-      f"current loops traced through the copper: reservoir charging loop {chg:g} cm2 = {fld:g} uT at 10 cm at idle (limit 0.2; the transformer itself makes 1 uT and up), loudspeaker loop {spk:g} cm2")
-    st = R.get("pgnd_star")
-    A(st is not None and st["worst_mohm"] <= loop_audit.STAR_MAX,
-      f"power ground is a star at the reservoir: the charging pulses share at most {st['worst_mohm']:g} mohm of copper with the LM1875's return, its decoupling "
-      f"or the star link (limit {loop_audit.STAR_MAX:g}; their own run from the centre tap is {st['run_mohm']:g} mohm) -- errata #43" if st else "power-ground star not measured")
-    ab = R["as_built"]; worst = min(m["hum_hot_uV"] for m in R["mistakes"][:3])
-    fbs = lambda v: "none" if v < -200 else f"{v:g} dB"
-    A(ab["hum_hot_uV"] < worst and ab["feedback_hot_dB"] < -200,
-      "wiring mistakes simulated against the board as built (hum with the hot preamp / speaker feedback): "
-      + "; ".join(f"{m['name']} {m['hum_hot_uV']:.0f} uV / {fbs(m['feedback_hot_dB'])}" for m in R["mistakes"][:3])
-      + f" -- as built {ab['hum_hot_uV']:.0f} uV / {fbs(ab['feedback_hot_dB'])}")
-    tank = next((e for e in R["external"] if "tank" in e["name"] and not e.get("missing")), None)
-    if profile == "smd":
-        A(tank is not None and tank["ref_uV"] <= 50.0,
-          f"reverb-tank shield loop: {tank['loop_mohm'] / 1e3:.1f} ohm round the loop (R_tg), {tank['ref_uV']:g} uV at the speaker for the reference field (limit 50)"
-          if tank else "reverb-tank shield loop not found")
-    else:
-        A(tank is not None, f"reverb-tank shield loop, IF both shields are soldered: {tank['ref_uV']:g} uV at the speaker for the reference field -- "
-          "this board has no room for the loop breaker: solder the OUTPUT cable's shield only (docs/03)" if tank else "reverb-tank shield loop not found")
-    jack = next((e for e in R["external"] if "input-jack" in e["name"] and not e.get("missing")), None)
-    A(jack is not None, f"input-jack sleeve loop, IF closed: {jack['ref_uV']:g} uV ({jack['ref_hot_uV']:g} hot) at the speaker for the reference field -- one sleeve wire with a metal panel (docs/03)"
-      if jack else "input-jack loop not found")
-    json.dump(R, open(os.path.join(ROOT, "kicad", "reports", f"loops-{profile}.json"), "w"), indent=1)
-    open(os.path.join(ROOT, "kicad", "reports", f"loops-{profile}.md"), "w").write(loop_audit.report(R))
-
-def check_offsets(rep, pcbnew, b, pcb, profile):
-    """Offsets (errata #37-#39 and the tidy pass): millimetres and millivolts."""
-    import offset_audit
-    R = offset_audit.audit(profile, pcb); A = lambda ok, text: rep.add("offsets", ok, text)
-    te = R["track_ends"]
-    A(te["pad"]["off_centre"] == 0 and te["via"]["off_centre"] == 0,
-      f"every track end that lands in a pad or via lands on its centre ({te['pad']['ends']} pad ends, {te['via']['ends']} via ends)"
-      if te["pad"]["off_centre"] == 0 and te["via"]["off_centre"] == 0 else
-      f"off-centre: {te['pad']['off_centre']} pad ends (max {te['pad']['max_off']} mm, worst {te['pad']['worst'][:3]}), {te['via']['off_centre']} via ends (max {te['via']['max_off']} mm)")
-    A(te["track"]["off_centre"] == 0, f"every track-to-track joint is on the centre line ({te['track']['ends']} ends)"
-      if te["track"]["off_centre"] == 0 else f"{te['track']['off_centre']} joints off the centre line, max {te['track']['max_off']} mm")
-    p = R["placement"]
-    if p["parts"]:
-        A(p["max_offset_mm"] <= 0.01 and not p["off_axis"], f"placement file: all {p['parts']} SMD footprint origins are the centre of their pads (max {p['max_offset_mm']:g} mm), every part at a multiple of 90 degrees")
-    d = R["dc"]
-    A(not d["unexplained"], (f"every one of the {d['nets']} nets has a DC path on the board" if not d["floating"] else
-      f"{d['nets']} nets; {len(d['floating'])} get their DC return off the board (this board is full): " + "; ".join(f"{n} -- {how}" for n, how in d["offboard_return"].items()))
-      if not d["unexplained"] else f"nets without a DC path: {d['unexplained']}")
-    worst17 = max((l["mV"] for r in R["rails"] if r["rail"] == "+17V" for l in r["loads"] if not l.get("missing")), default=99.0)
-    pa = [l["mohm"] for r in R["rails"] if r["rail"] in ("+33V5", "PGND") for l in r["loads"] if l["pad"].startswith("IC_PA") and not l.get("missing")]
-    A(worst17 <= 25.0 and pa and max(pa) <= 80.0, f"supply-trace drops at the operating point: +17 V rail at most {worst17:g} mV down at any consumer; "
-      f"reservoir to the LM1875 {' / '.join(f'{x:g}' for x in pa)} mohm (supply / return)")
-    json.dump(R, open(os.path.join(ROOT, "kicad", "reports", f"offsets-{profile}.json"), "w"), indent=1)
-    open(os.path.join(ROOT, "kicad", "reports", f"offsets-{profile}.md"), "w").write(offset_audit.report(R))
-
-def check_silk(rep, pcbnew, b):
-    missing, small = [], []
-    for fp in b.GetFootprints():
-        ref = fp.GetReference()
-        if ref.startswith(("FID", "H")) and not ref.startswith("HS"): continue
-        t = fp.Value() if ref.startswith("TP_") else fp.Reference()
-        if not t.IsVisible() or t.GetLayer() != pcbnew.F_SilkS: missing.append(ref)
-        elif pcbnew.ToMM(t.GetTextSize().y) < 1.0 - 1e-6 or pcbnew.ToMM(t.GetTextThickness()) < 0.15 - 1e-6: small.append(ref)
-    rep.add("silkscreen", not missing, f"every part labelled on the front silk" if not missing else f"no silk label: {missing[:10]}")
-    rep.add("silkscreen", not small, "labels >= 1.0 mm high, >= 0.15 mm stroke (JLCPCB legend minimum)" if not small else f"too small: {small[:10]}")
-    marks = [d.GetText() for d in b.GetDrawings() if d.GetClass() == "PCB_TEXT"]
-    rep.add("silkscreen", any("CAMBRIDGE" in m for m in marks) and any("JLCJLCJLCJLC" in m for m in marks), "board identity and JLCPCB order-number spot present")
-
-def check_package(rep, pcbnew, b):
-    import jlc_parts, fab_jlcpcb
-    out = os.path.join(ROOT, "production", "smd")
-    bom = list(csv.DictReader(open(os.path.join(out, "bom-jlcpcb.csv"))))
-    cpl = list(csv.DictReader(open(os.path.join(out, "cambridge_reverb_smd-cpl.csv"))))
-    bom_refs = [r for row in bom for r in row["Designator"].split(",")]
-    placed = {}
-    for fp in b.GetFootprints():
-        ref = fp.GetReference()
-        smd = any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in fp.Pads())
-        if smd and not ref.startswith("FID") and not (fp.GetAttributes() & pcbnew.FP_DNP):
-            placed[ref] = fp
-    rep.add("order package", len(bom_refs) == len(set(bom_refs)) and set(bom_refs) == set(placed),
-            f"BOM lists exactly the {len(placed)} placed SMD parts ({len(bom)} lines)" if set(bom_refs) == set(placed)
-            else f"BOM vs board: only BOM {sorted(set(bom_refs) - set(placed))[:6]}, only board {sorted(set(placed) - set(bom_refs))[:6]}")
-    rep.add("order package", {r["Designator"] for r in cpl} == set(placed), f"CPL lists the same {len(cpl)} parts")
-    known = {p["lcsc"]: p for p in jlc_parts.PARTS.values()}
-    bad = [row["Comment"] for row in bom if row["LCSC Part #"] not in known or known[row["LCSC Part #"]]["mpn"] != row["MPN"]]
-    rep.add("order package", not bad, "every BOM line carries an LCSC number from the verified parts table" if not bad else f"unknown part on: {bad}")
-    # CPL coordinates / rotation follow the board
-    off = []
-    for r in cpl:
-        fp = placed.get(r["Designator"])
-        if fp is None: continue
-        x, y = float(r["Mid X"][:-2]), -float(r["Mid Y"][:-2])
-        bb = fp.GetBoundingBox(False, False)
-        if not (pcbnew.ToMM(bb.GetLeft()) - 0.01 <= x <= pcbnew.ToMM(bb.GetRight()) + 0.01 and pcbnew.ToMM(bb.GetTop()) - 0.01 <= y <= pcbnew.ToMM(bb.GetBottom()) + 0.01):
-            off.append(r["Designator"])
-        want = (fp.GetOrientationDegrees() + fab_jlcpcb.rotation_fix(fp.GetFPIDAsString().split(":")[-1])) % 360
-        if abs(float(r["Rotation"]) - want) > 0.01: off.append(r["Designator"] + " rot")
-    rep.add("order package", not off, "CPL positions lie on their footprints, rotations = board angle + JLCPCB package offset" if not off else f"CPL off: {off[:8]}")
-    # one LCSC part per (value, footprint) group and the right package family
-    pk = [row["Comment"] for row in bom if row["Footprint"] not in row["Comment"] and row["Footprint"] not in ("SMA", "SOT-23")]
-    rep.add("order package", not pk, "BOM footprint column agrees with each part's package" if not pk else f"package mismatch: {pk}")
-    z = os.path.join(out, "cambridge_reverb_smd-gerbers.zip")
-    names = zipfile.ZipFile(z).namelist() if os.path.exists(z) else []
-    need = ["F_Cu.gtl", "In1_Cu.g2", "In2_Cu.g3", "B_Cu.gbl", "F_Paste.gtp", "F_Silkscreen.gto", "B_Silkscreen.gbo", "F_Mask.gts", "B_Mask.gbs", "Edge_Cuts.gm1", "PTH.drl", "NPTH.drl"]
-    miss = [n for n in need if not any(x.endswith(n) for x in names)]
-    rep.add("order package", not miss, f"Gerber zip has the 4 copper layers, mask, paste, silk, outline and both drill files ({len(names)} files)" if not miss else f"zip is missing {miss}")
-    if names:
-        zf = zipfile.ZipFile(z)
-        drl = zf.read(next(n for n in names if n.endswith("-PTH.drl"))).decode(errors="replace")
-        hits = len(re.findall(r"^X-?[\d.]+Y-?[\d.]+", drl, re.M))
-        pth = sum(1 for fp in b.GetFootprints() for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH)
-        vias = sum(1 for t in b.GetTracks() if t.GetClass() == "PCB_VIA")
-        rep.add("order package", hits == pth + vias, f"plated drill file: {hits} holes = {pth} pads + {vias} vias on the board (the zip was made from THIS board)")
-        fid = sum(1 for fp in b.GetFootprints() if fp.GetReference().startswith("FID"))
-        rep.add("order package", fid >= 3, f"{fid} fiducials on the assembled side")
-    summ = os.path.join(out, "cambridge_reverb_smd-fab-summary.json")
-    if os.path.exists(summ):
-        s = json.load(open(summ))
-        rep.add("order package", s["unconnected"] == 0 and s["drc_errors"] == 0, "package was exported from a fully routed, DRC-clean board")
-
-# JLCPCB's published limits (jlcpcb.com/capabilities/pcb-capabilities, multilayer, 1 oz, read
+# ---- JLCPCB's published limits (jlcpcb.com/capabilities/pcb-capabilities, multilayer, 1 oz, read
 # 2026-11-11) against the constraint the project enforces in DRC: (project key, JLCPCB, note)
 JLC_LIMITS = [
     ("min_track_width", 0.09, "track width / spacing 0.09 mm"), ("min_clearance", 0.09, "spacing"),
@@ -428,163 +142,370 @@ JLC_LIMITS = [
     ("solder_mask_min_width", 0.10, "mask dam 0.10 (green)"),
     ("min_text_height", 1.0, "legend height 1.0"), ("min_text_thickness", 0.15, "legend stroke 0.15"),
 ]
-def check_jlc(rep, pcb):
-    pro = json.load(open(os.path.splitext(pcb)[0] + ".kicad_pro")); r = pro["board"]["design_settings"]["rules"]
+# ---- words that must stand on the board beside a part, because the mistake they prevent is dangerous or expensive
+WARNINGS = {"F1": ("T1.6A",), "IC_PA": ("TAB = PGND", "MICA"), "U1": ("TAB = +17V",), "JP_BR": ("ONLY WITHOUT", "CENTRE TAP"), "D1": ("K",), "D2": ("K",)}
+
+# ================================================================= checks
+def some(items, n=6):
+    """The first few items of a list, and how many more there are."""
+    items = [str(x) for x in items]; return "; ".join(items[:n]) + (f"; and {len(items) - n} more" if len(items) > n else "")
+
+def erc(sch):
+    with tempfile.TemporaryDirectory() as d:
+        r = sh(["kicad-cli", "sch", "erc", "--severity-all", "--exit-code-violations", "-o", os.path.join(d, "erc.rpt"), sch])
+        text = open(os.path.join(d, "erc.rpt")).read()
+    kinds = collections.Counter(re.findall(r"^\[(\w+)\]", text, re.M))
+    return r.returncode == 0 and not kinds, f"{sum(kinds.values())} violations" + (f" {dict(kinds)}" if kinds else "")
+
+def drc(pcb, *options):
+    with tempfile.TemporaryDirectory() as d:
+        r = sh(["kicad-cli", "pcb", "drc", "--severity-all", *options, "--format", "json", "-o", os.path.join(d, "drc.json"), pcb])
+        if not os.path.exists(os.path.join(d, "drc.json")): raise RuntimeError(f"no DRC report: {r.stdout.strip()[-200:]}")
+        return json.load(open(os.path.join(d, "drc.json")))
+
+def check_erc(rep, ctx):
+    ok, text = erc(ctx.sch); rep.add("ERC", ok, f"this board's schematic: {text}")
+    ok, text = erc(os.path.join(ROOT, "kicad", "power_amp_classa.kicad_sch")); rep.add("ERC", ok, f"Class-A sheet (exploration only): {text}")
+    n = ctx.net; twice = sorted({r for r, _ in n.twice})
+    rep.add("ERC", n.pins and not twice, f"{len(n.fps)} references, none of them used twice" if not twice else f"used by two symbols: {some(twice)}")
+    # A net's last name part is what the board knows it by. "/Preamp/Q2D" (a label that stays on its sheet) and "Q2D" (one that
+    # does not) are two nets with one name: an open connection that no comparison by short name can see
+    full = collections.defaultdict(set)
+    for name in n.full.values(): full[name.split("/")[-1]].add(name)
+    clash = [" / ".join(sorted(v)) for v in full.values() if len(v) > 1]
+    rep.add("ERC", not clash, f"{len(full)} net names, none of them stands for two nets" if not clash else f"one name, two nets: {some(clash)}")
+
+# The generators' own lists of what is wrong with their drawings (rows only when they offer such a list)
+def check_drawings(rep, ctx):
+    import gen_kicad
+    gen_kicad.set_profile(ctx.profile); gen_kicad.COMPONENTS.clear(); gen_kicad.build()
+    for f, good in (("layout_problems", "sheets: no text or symbol over another or outside the frame"), ("net_problems", "sheets: no net ends on a single pin")):
+        if hasattr(gen_kicad, f): bad = getattr(gen_kicad, f)(); rep.add("ERC", not bad, good if not bad else f"sheets: {len(bad)} problems: {some(bad)}")
+
+def check_labels(rep, ctx):
+    import gen_pcb
+    if hasattr(gen_pcb, "label_problems"):
+        if hasattr(gen_pcb, "configure"): gen_pcb.configure(ctx.profile)
+        bad = gen_pcb.label_problems(ctx.board); rep.add("silkscreen", not bad, "every reference stands nearer to its own part than to any other" if not bad else f"{len(bad)} references: {some(bad)}")
+
+def check_drc(rep, ctx):
+    d = drc(ctx.pcb, "--schematic-parity")
+    c = collections.Counter((v["type"], v["severity"]) for v in d.get("violations", []))
+    errs = {k[0]: n for k, n in c.items() if k[1] == "error"}; warns = {k[0]: n for k, n in c.items() if k[1] != "error"}
+    un = len(d.get("unconnected_items", []))
+    rep.add("DRC", un == 0, f"{un} unconnected")
+    rep.add("DRC", not errs, f"{sum(errs.values())} errors {errs or ''}".strip())
+    silk = {k: n for k, n in warns.items() if k.startswith("silk") or "text" in k}
+    rep.add("DRC", not silk, f"{sum(silk.values())} silkscreen / text warnings {silk or ''}".strip())
+    other = {k: n for k, n in warns.items() if k not in silk}
+    rep.add("DRC", not other, f"{sum(other.values())} other warnings {other or ''}".strip())
+    par = d.get("schematic_parity", []); kinds = dict(collections.Counter(v["type"] for v in par))
+    rep.add("parity", "schematic_parity" in d and not par, f"KiCad's own comparison of schematic and board: {len(par)} differences {kinds or ''}".strip()
+            + (f", e.g. {par[0]['description']}" if par else ""))
+    pro = json.load(open(os.path.splitext(ctx.pcb)[0] + ".kicad_pro")); ds = pro["board"]["design_settings"]
+    off = {k: {t for t, s in sev.items() if s == "ignore"} for k, sev in (("DRC", ds["rule_severities"]), ("ERC", pro["erc"]["rule_severities"]))}
+    bad = [f"{k}: {t}" for k in off for t in sorted(off[k] - set(OFF[k].split()))]
+    cls = {str(name): net.GetNetClassName() for name, net in ctx.board.GetNetsByName().items()}
+    lost = [f"{n} is {cls.get(n, 'not on the board')}, not {c}" for c, ns in CLASSES.items() for n in ns.split() if cls.get(n) != c]
+    rep.add("DRC", not lost, "net classes: " + ", ".join(f"{len(ns.split())} nets {c}" for c, ns in CLASSES.items()) + ", as typed by hand" if not lost else f"net classes: {some(lost)}")
+    exc = len(ds.get("drc_exclusions", [])) + len(pro["erc"].get("erc_exclusions", []))
+    rep.add("DRC", not bad and not exc, f"no finding excluded; {sum(map(len, off.values()))} tests left out, none but those that verify.py allows" if not bad and not exc
+            else f"{exc} findings excluded; tests that must not be switched off: {some(bad) or '-'}")
+
+def check_rules(rep, ctx):
+    """The custom DRC rules are alive. KiCad drops a rule file with a syntax error without a word, and a rule whose
+    condition names a net class that does not exist never applies: "0 errors" then means nothing. So: the same board
+    with limits four times as strict must break every one of the rules. (How often is not told: KiCad tests in several
+    threads, and on the same files it finds a few more or fewer from run to run.)"""
+    base = os.path.splitext(ctx.pcb)[0]; dru = open(base + ".kicad_dru", encoding="utf-8").read(); rules = list(golden.custom_rules(base + ".kicad_dru"))
+    def strict(text): return re.sub(r"\((min|max) ([\d.]+)mm\)", lambda m: f"({m[1]} {float(m[2]) * (4 if m[1] == 'min' else 0.25):g}mm)", text)
+    def findings(text):
+        with tempfile.TemporaryDirectory() as d:
+            c = ctx.copy(d); open(os.path.splitext(c.pcb)[0] + ".kicad_dru", "w").write(text); return [v["description"] for v in drc(c.pcb)["violations"]]
+    said = findings(strict(dru)); dead = []                             # ("rule 'hc_to_signal' clearance 1.6 mm; ...")
+    mute = [r for r in rules if not any(re.search(rf"\b{re.escape(r)}\b", t) for t in said)]; usual = len(findings(dru)) if mute else 0
+    for r in mute:      # KiCad lists 199 findings of a kind at most, and those about track widths do not name the rule. So this one alone strict: whatever is found more than usual is its doing
+        start = re.search(rf'\(rule "?{re.escape(r)}"?\s', dru).start(); depth = 0
+        for end in range(start, len(dru)):
+            depth += {"(": 1, ")": -1}.get(dru[end], 0)
+            if depth == 0: break
+        if len(findings(dru[:start] + strict(dru[start:end + 1]) + dru[end + 1:])) <= usual: dead.append(r)
+    rep.add("DRC", rules and not dead, f"{len(rules)} custom rules at work: with limits 4 x as strict each of them reports violations ({', '.join(rules)})"
+            if rules and not dead else f"rules that never apply: {some(dead) or 'the rule file has none'}")
+
+def check_left_out(rep, ctx):
+    """The tests in OFF, switched on in a copy. lib_footprint_mismatch is off because of one thing only: the copper that a
+    through-hole pad has no use for on the inner layers is removed on the board (rf_audit.py), not in the libraries. So the
+    copy gets that copper back. Stock footprints are compared with the library installed here, which another version of
+    KiCad may have changed: that is told, not judged (golden/<profile>.json holds their pads)."""
+    with tempfile.TemporaryDirectory() as d:
+        c = ctx.copy(d); f = os.path.splitext(c.pcb)[0] + ".kicad_pro"; pro = json.load(open(f)); n = {}
+        for k, sev in (("DRC", pro["board"]["design_settings"]["rule_severities"]), ("ERC", pro["erc"]["rule_severities"])):
+            n[k] = [t for t, s in sev.items() if s == "ignore"]; sev.update({t: "warning" for t in n[k]})
+        json.dump(pro, open(f, "w")); pcbnew, b = c.pcbnew, c.board
+        for fp in b.GetFootprints():
+            for p in fp.Pads():
+                if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH: p.SetRemoveUnconnected(False)
+        pcbnew.SaveBoard(c.pcb, b, True); found = [v for v in drc(c.pcb)["violations"] if v["type"] in n["DRC"]]
+        own = [v for v in found if v["type"] != "lib_footprint_mismatch" or "'cambridge_reverb'" in v["description"]]
+        text = erc(c.sch)[1]; hidden = list(dict.fromkeys(f"{v['type']}: {v['description']}" for v in own)) + [f"ERC: {t}" for t in n["ERC"] if f"'{t}'" in text]
+        rep.add("DRC", not hidden, f"the {sum(map(len, n.values()))} tests that the project leaves out find nothing when switched on in a copy" + (" (KiCad 8 has only the first of them)" if pcbnew.GetMajorMinorVersion() == "8.0" else "")
+                + "; every footprint equals its library's" + (f" except {len(found)} stock ones (another version of KiCad?)" if found else "") if not hidden else f"hidden by tests that are left out: {some(hidden)}")
+
+def check_golden(rep, ctx):
+    want = golden.load(ctx.profile); name = f"golden/{ctx.profile}.json"
+    for what, state in (("schematic", golden.schematic_state), ("board", golden.board_state), ("project settings", golden.project_state)):
+        got = state(ctx); bad = golden.differences(want, got)
+        lost = [s for s in got if s not in want]
+        rep.add("golden", not bad and not lost, f"{what} = {name}: " + ", ".join(f"{len(got[s])} {s}" for s in got) if not bad and not lost
+                else f"{what}: {len(bad) + len(lost)} differences from {name}: {some(bad + [s + ' has no reference' for s in lost])}")
+
+def board_nets(ctx):
+    """{(ref, pad number): net} of the board; a number whose pads are on different nets gets both names."""
+    out = collections.defaultdict(set)
+    for fp in ctx.board.GetFootprints():
+        if not golden.bare(fp):
+            for p in fp.Pads(): out[fp.GetReference(), p.GetNumber()].add(p.GetNetname() or "nothing")
+    return {k: " and ".join(sorted(v)) for k, v in out.items()}
+
+def check_by_hand(rep, ctx):
+    table = golden.hand_table(ctx.profile); n = sum(map(len, table.values()))
+    for what, nets, refs in (("schematic", ctx.pins, ctx.fps), ("board", board_nets(ctx), None)):
+        bad = golden.hand_problems(table, nets, refs)
+        rep.add("by hand", not bad, f"{what}: all {n} terminals of {len(table)} parts on the net typed in golden/by_hand.txt" if not bad
+                else f"{what}: {len(bad)} terminals against golden/by_hand.txt: {some(bad)}")
+    said = golden.pad_words(ctx.pcbnew, ctx.board)
+    bad = [f"{r}.{p} says '{said.get(f'{r}.{p}', 'nothing')}', must say '{f}'" for r, e in table.items() if isinstance(e, dict) and WIRED.fullmatch(ctx.fps.get(r, "").split(":")[-1])
+           for p, (f, _) in e.items() if said.get(f"{r}.{p}") != f]
+    rep.add("by hand", said and not bad, f"the words beside {len(said)} wiring pads and test points name what is under them" if not bad else some(bad))
+
+def check_parity(rep, ctx):
+    n, b = ctx.net, ctx.board; fps = [f for f in b.GetFootprints() if not golden.bare(f)]; ref = lambda f: f.GetReference()
+    on = {ref(f): f for f in fps}; twice = [r for r, k in collections.Counter(map(ref, fps)).items() if k > 1]
+    bad = [f"only in the schematic: {r}" for r in sorted(set(n.fps) - set(on))] + [f"only on the board: {r}" for r in sorted(set(on) - set(n.fps))] + [f"twice on the board: {r}" for r in twice]
+    rep.add("parity", n.fps and not bad, f"{len(n.fps)} parts in the schematic, {len(fps)} on the board" + (f"; {some(bad)}" if bad else ", the same ones"))
+    both = [r for r in n.fps if r in on]
+    bad = [f"{r}: footprint {on[r].GetFPIDAsString()}, schematic {n.fps[r]}" for r in both if on[r].GetFPIDAsString() != n.fps[r]]
+    bad += [f"{r}: value {on[r].GetValue()}, schematic {n.vals[r]}" for r in both if on[r].GetValue() != n.vals[r]]
+    bad += [f"{r}: {'not fitted' if on[r].IsDNP() else 'fitted'} on the board only" for r in both if on[r].IsDNP() != (r in n.dnp)]
+    rep.add("parity", not bad, f"same footprint, value and 'not fitted' mark ({len(n.dnp)}) on every part" if not bad else some(bad))
+    bp = board_nets(ctx); diff = [f"{r}.{p}: board {bp.get((r, p), 'no pad')}, schematic {n.pins.get((r, p), 'no net')}" for r, p in sorted(set(bp) | set(n.pins)) if bp.get((r, p)) != n.pins.get((r, p))]
+    rep.add("parity", bp and not diff, f"{len(n.pins)} terminals in {len(set(n.pins.values()))} nets, the same on the board" if not diff else f"{len(diff)} terminals differ: {some(diff)}")
+    links = [r for r in both if on[r].GetPath().AsString() != n.path[r]]
+    rep.add("parity", not links, "every footprint is linked to its schematic symbol (\"Update PCB from Schematic\" keeps it)" if not links
+            else f"{len(links)} footprints not linked to their schematic symbol: {some(links)}")
+
+def fit(want, got):
+    """Shift and turn (no mirror image) that brings the points `want` best onto `got`: (that mapping, the largest miss)."""
+    n = len(want); mean = lambda pts, i: sum(p[i] for p in pts) / n
+    wx, wy, gx, gy = mean(want, 0), mean(want, 1), mean(got, 0), mean(got, 1)
+    a = sum((w[0] - wx) * (g[0] - gx) + (w[1] - wy) * (g[1] - gy) for w, g in zip(want, got))
+    b = sum((w[0] - wx) * (g[1] - gy) - (w[1] - wy) * (g[0] - gx) for w, g in zip(want, got)); r = math.hypot(a, b) or 1.0
+    place = lambda p: (gx + (a * (p[0] - wx) - b * (p[1] - wy)) / r, gy + (b * (p[0] - wx) + a * (p[1] - wy)) / r)
+    return place, max(math.dist(place(w), g) for w, g in zip(want, got))
+
+def mark_problem(ctx, fp, mark, place, pads):
+    """"" when the polarity mark is where it belongs, else what is wrong. `pads` = {number: centre in mm}."""
+    pcbnew = ctx.pcbnew; mm = lambda p: (pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)); mid = lambda p, q: ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+    silk = [g for g in fp.GraphicalItems() if g.GetLayer() == pcbnew.F_SilkS]
+    if mark[0] in ("line", "arc"):
+        at = place(mark[1:]); kind = mark[0].capitalize()
+        found = [mm(g.GetArcMid()) if kind == "Arc" else mid(mm(g.GetStart()), mm(g.GetEnd())) for g in silk if g.GetClass() == "PCB_SHAPE" and g.ShowShape() == kind]
+        return "" if any(math.dist(f, at) <= 0.4 for f in found) else f"no {mark[0]} drawn at its marked end"
+    if mark[0] == "word": found = [mm(g.GetBoundingBox().Centre()) for g in silk if g.GetClass() == "PCB_TEXT" and g.IsVisible() and g.GetText() == mark[1]]
+    else:                                                               # a plus sign: the word "+", or two short strokes that cross in their middles
+        found = [mm(g.GetBoundingBox().Centre()) for g in silk if g.GetClass() == "PCB_TEXT" and g.IsVisible() and g.GetText() == "+"]
+        s = [(mm(g.GetStart()), mm(g.GetEnd())) for g in silk if g.GetClass() == "PCB_SHAPE" and g.ShowShape() == "Line"]
+        s = [(mid(p, q), abs(p[0] - q[0]) < 0.01, math.dist(p, q)) for p, q in s if 0.4 <= math.dist(p, q) <= 2.5]
+        found += [m for m, up, l in s if up and any(not u2 and abs(l - l2) < 0.05 and math.dist(m, m2) < 0.05 for m2, u2, l2 in s)]
+    near = {min(pads, key=lambda n: math.dist(pads[n], f)) for f in found}
+    return "" if near == {mark[-1]} else f"its '{mark[1] if mark[0] == 'word' else '+'}' stands at {'pad ' + ', '.join(sorted(near)) if near else 'no pad'}, not at pad {mark[-1]}"
+
+def check_packages(rep, ctx):
+    pcbnew, n = ctx.pcbnew, ctx.net; mm = pcbnew.ToMM
+    func, place_, holes, marks, unknown, worst, tight, kinds, parts = [], [], [], [], [], (0, ""), (9, ""), set(), 0
+    for fp in ctx.board.GetFootprints():
+        if golden.bare(fp): continue
+        ref, name = fp.GetReference(), fp.GetFPIDAsString().split(":")[-1]; pads = {p.GetNumber(): p for p in fp.Pads()}
+        names = {p: n.pinname.get((ref, p), "") for p in pads}; sym = n.lib.get(ref, "")
+        k = PACKAGES.get(name) or PACKAGES.get((name, sym))
+        if name.startswith("CP_Radial"): k = P({"1": ("+", 0, 0), "2": ("-", float(re.search(r"_P([\d.]+)mm", name)[1]), 0)}, 0.1, None, ("plus", "1"))
+        if k is None:
+            # a two-pad part without named terminals may lie either way round; everything else must be in one of the tables
+            if not WIRED.fullmatch(name) and not (PLAIN.fullmatch(name) and len(pads) == 2 and not any(names.values())): unknown.append(f"{ref} ({name})")
+            continue
+        parts += 1; kinds.add(name)
+        if set(pads) != set(k["pins"]): func.append(f"{ref} has pads {', '.join(sorted(pads))}, the part has {', '.join(k['pins'])}"); continue
+        for p, (f, _, _) in k["pins"].items():                         # (KiCad exports a pin called "~" without a name, and the "-" of an electrolytic has none)
+            if names[p] != f and not (names[p] == "" and (f == "~" or (f == "-" and sym == "CP"))): func.append(f"{ref}.{p} takes the lead {f}, the symbol's pin is {names[p] or 'unnamed'}")
+        at = {p: (mm(q.GetPosition().x), mm(q.GetPosition().y)) for p, q in pads.items()}; order = list(k["pins"])
+        place, miss = fit([k["pins"][p][1:] for p in order], [at[p] for p in order]); worst = max(worst, (miss, ref))
+        if miss > k["tol"]: place_.append(f"{ref}: a lead misses its pad by {miss:.2f} mm (limit {k['tol']}; mirrored or wrong footprint?)"); continue
+        if k["lead"]:
+            wide = math.hypot(*k["lead"]) if len(k["lead"]) == 2 else k["lead"][0]
+            for p, q in pads.items():
+                spare = mm(min(q.GetDrillSize().x, q.GetDrillSize().y)) - HOLE_MINUS - wide; tight = min(tight, (spare, f"{ref}: hole {mm(q.GetDrillSize().x):g} mm, lead {wide:.2f} mm"))
+                if spare < 0: holes.append(f"{ref}.{p}: hole {mm(q.GetDrillSize().x):g} - {HOLE_MINUS} mm, lead up to {wide:.2f} mm across")
+        if k["mark"]:
+            why = mark_problem(ctx, fp, k["mark"], place, at)
+            if why: marks.append(f"{ref}: {why}")
+    A = lambda ok, text: rep.add("packages", ok, text)
+    A(parts and not func, f"{parts} polarised or many-legged parts: each hole is wired as the lead that goes into it" if not func else some(func))
+    A(parts and not place_, f"their leads meet the pads as in the package drawings, none mirrored (largest miss {worst[0]:.2f} mm, {worst[1]})" if not place_ else some(place_))
+    A(parts and not holes, f"their holes at JLCPCB's lower tolerance still take the thickest lead (least room {tight[0]:.3f} mm, {tight[1]})" if not holes else some(holes))
+    A(parts and not marks, "their polarity marks (cathode bar, plus sign, notch, flat, tab) are at the right end" if not marks else some(marks))
+    A(not unknown, f"every footprint is known here ({len(kinds)} polarised kinds; the rest may be turned round or is wired by its label)" if not unknown
+      else f"no drawing entered in verify.py for: {some(unknown)}")
+
+def check_openings(rep, ctx):
+    pcbnew, b = ctx.pcbnew, ctx.board; mm = pcbnew.ToMM; A = lambda ok, text: rep.add("packages", ok, text); bad, smd, tht = [], 0, 0
+    for fp in b.GetFootprints():
+        if fp.IsFlipped(): bad.append(f"{fp.GetReference()} is on the bottom side")
+        for p in fp.Pads():
+            on = lambda *ls: all(p.IsOnLayer(l) for l in ls); at = f"{fp.GetReference()}.{p.GetNumber()}"
+            if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
+                smd += 1
+                if not on(pcbnew.F_Mask): bad.append(f"{at}: solder mask over the pad")
+                if not golden.bare(fp) and not on(pcbnew.F_Paste): bad.append(f"{at}: no solder paste")
+            elif p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+                tht += 1
+                if not on(pcbnew.F_Mask, pcbnew.B_Mask): bad.append(f"{at}: solder mask over the pad")
+                if not on(pcbnew.F_Cu, pcbnew.B_Cu): bad.append(f"{at}: no copper on one side")
+            if (p.GetLocalSolderMaskMargin() or 0) < 0: bad.append(f"{at}: mask opening smaller than the pad")
+    A(smd + tht and not bad, f"all parts on the component side; {tht} plated holes open in the mask on both sides" + (f", {smd} surface pads open in mask" + " and (fiducials apart) paste" if smd else "") if not bad else some(bad))
+    # the outline is a plain rectangle and an M3 hole stands 5.0 mm in from each corner: standoffs and lid are drilled to that
+    e = [d for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]; pts = [(mm(q.x), mm(q.y)) for d in e for q in (d.GetStart(), d.GetEnd())]
+    x0, x1, y0, y1 = (f(p[i] for p in pts) for i in (0, 1) for f in (min, max)) if pts else (0, 0, 0, 0)
+    want = {(round(x, 2), round(y, 2)) for x in (x0 + 5, x1 - 5) for y in (y0 + 5, y1 - 5)}
+    holes = [(round(mm(p.GetPosition().x), 2), round(mm(p.GetPosition().y), 2), mm(p.GetDrillSize().x)) for fp in b.GetFootprints() for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+    ok = len(e) == 4 and {h[:2] for h in holes} == want and len(holes) == 4 and all(abs(h[2] - 3.2) < 0.01 for h in holes)
+    A(ok, f"board {x1 - x0:g} x {y1 - y0:g} mm, four 3.2 mm mounting holes 5.0 mm in from its corners" if ok
+      else f"board {x1 - x0:g} x {y1 - y0:g} mm ({len(e)} outline pieces), unplated holes at {some(sorted(holes)) or 'no place'}; wanted four of 3.2 mm at {some(sorted(want))}")
+
+def check_values(rep, ctx):
+    v = collections.defaultdict(lambda: float("nan"), {r: quantity(t) for r, t in ctx.vals.items()}); A = lambda ok, text: rep.add("values", ok, text)
+    def between(lo, x, hi, text): A(lo <= x <= hi, text)
+    r2 = v["R_reg2"] + (v["R_reg2b"] if "R_reg2b" in ctx.vals else 0.0)
+    u = 1.25 * (1 + r2 / v["R_reg1"]) + 50e-6 * r2                      # TI SLVS044Z: 1.25 V reference, 50 uA adjust current (typical)
+    between(16.5, u, 17.5, f"LM317 output {u:.2f} V from {v['R_reg1']:g} and {r2:g} ohm (16.5 .. 17.5)")
+    g = 1 + v["R_fb"] / v["R_gain"]
+    between(22.5, g, 23.5, f"power amplifier gain 1 + R_fb / R_gain = {g:.1f} (22.5 .. 23.5; the LM1875 is stable from 10 up)")
+    halves = [("R_bias1", "R_bias2"), ("R_vbr1", "R_vbr2"), ("R_vbt1", "R_vbt2"), ("R_vb31", "R_vb32")]
+    ratio = lambda hs: ", ".join(f"{a} / {b} = {v[a] / v[b]:.3g}" for a, b in hs) + " (each must be 1)"
+    A(all(v[a] == v[b] for a, b in halves), "dividers that make half a supply: " + ratio(halves))
+    # each follower's + input sees half of the signal before it: beyond about 4 V from mid-rail a TL07x turns the signal over (errata #46)
+    halves = [("R_ina", "R_inb"), ("R_drvser", "R_drvbias"), ("R_rf3", "R_obuf_b")]
+    A(all(v[a] == v[b] for a, b in halves), "dividers that halve the signal in front of an op-amp: " + ratio(halves))
+    g = 1 + v["R_mk1"] / v["R_mk2"]; between(3.9, g, 4.1, f"tone make-up gain 1 + R_mk1 / R_mk2 = {g:.2f} (3.9 .. 4.1)")
+    g = 1 + v["R_lfo_fb1"] / v["R_lfo_fb2"]; between(3.3, g, 4.0, f"tremolo oscillator gain 1 + R_lfo_fb1 / R_lfo_fb2 = {g:.2f} (3.3 .. 4; it starts from 3 up, errata #48)")
+    c = sum(v[r] for r in ctx.vals if r.startswith("C_mrb_600")); f = 1 / (2 * math.pi * math.sqrt(v["L1"] * c)) if v["L1"] * c > 0 else float("nan")
+    between(580, f, 660, f"MRB resonance {f:.0f} Hz from L1 {v['L1']:g} H and {c * 1e9:.3g} nF (580 .. 660)")
+
+def check_electrolytics(rep, ctx):
+    net = board_nets(ctx); A = lambda ok, text: rep.add("values", ok, text); wrong, weak, least, n = [], [], (9, ""), 0
+    for ref, sym in ctx.net.lib.items():
+        if sym != "CP" and not ctx.fps[ref].split(":")[-1].startswith("CP_"): continue
+        p, m = net.get((ref, "1"), "nothing"), net.get((ref, "2"), "nothing"); n += 1
+        if p not in DC or m not in DC: wrong.append(f"{ref}: no voltage entered in verify.py for {p if p not in DC else m}"); continue
+        if DC[p][0] <= DC[m][0] + 0.5: wrong.append(f"{ref}: + on {p} ({DC[p][0]} V), - on {m} ({DC[m][0]} V)")
+        rated = re.search(r"/(\d+(?:\.\d+)?)V", ctx.vals[ref]); rated = float(rated[1]) if rated else 0.0; high = DC[p][1]
+        if high: least = min(least, (rated / high, f"{ref}: {rated:g} V part, {high:g} V"))
+        if rated < RESERVE * high: weak.append(f"{ref} on {p}: {f'rated {rated:g} V' if rated else 'no rated voltage in its value'}, up to {high:g} V")
+    A(n and not wrong, f"{n} electrolytics: + on the more positive net" if not wrong else some(wrong))
+    A(n and not weak, f"their rated voltage is at least {RESERVE} x the highest at 132 V mains without load (least {least[0]:.2f} x, {least[1]})" if not weak else some(weak))
+    d = [("D1", "+33V5", "PA_OUT"), ("D2", "PA_OUT", "PGND")]          # an output clamp that conducts at idle is a short across the supply
+    bad = [f"{r}: cathode {net.get((r, '1'))}, anode {net.get((r, '2'))}" for r, _, _ in d if not DC.get(net.get((r, "1")), (0, 0))[0] - DC.get(net.get((r, "2")), (0, 0))[0] >= 10]
+    A(not bad, "output clamps D1 and D2 block at idle: " + ", ".join(f"{DC[k][0] - DC[a][0]:.1f} V across {r}" for r, k, a in d) if not bad else some(bad))
+
+def check_voltages(rep, ctx):
+    """The table DC against the simulation of the whole amplifier (spice/full_amp.py), so that the two cannot drift apart."""
+    sim = [(c, n, float(v)) for c, n, v in re.findall(r"^dc\.(\w+)\.(\S+) = (-?[\d.]+) V$", result("full_amp.txt"), re.M) if n in DC]
+    idle = {n: v for c, n, v in sim if c == "120V"}; lost = [n for n in DC if n not in idle and n != "GND"]
+    far, net = max(((abs(v - DC[n][0]), n) for n, v in idle.items()), default=(float("nan"), "-")); high = [f"{n} {v} V ({c}), entered {DC[n][1]} V" for c, n, v in sim if v > DC[n][1] + 0.3]
+    rep.add("values", far <= 0.6 and not high and not lost, f"the voltages used here are those of spice/results/full_amp.txt: at most {far:.2f} V apart ({net}; limit 0.6), none simulated higher than its worst case here"
+            if far <= 0.6 and not high and not lost else f"voltages typed in verify.py against spice/results/full_amp.txt: {some(([f'{net} is {far:.2f} V off'] if far > 0.6 else []) + high + ['no simulated value for ' + n for n in lost])}")
+
+def check_silk(rep, ctx):
+    pcbnew, b = ctx.pcbnew, ctx.board; missing, small = [], []
+    for fp in b.GetFootprints():
+        ref = fp.GetReference()
+        if golden.bare(fp): continue
+        t = fp.Value() if ref.startswith("TP_") else fp.Reference()
+        if not t.IsVisible() or t.GetLayer() != pcbnew.F_SilkS: missing.append(ref)
+        elif pcbnew.ToMM(t.GetTextSize().y) < 1.0 - 1e-6 or pcbnew.ToMM(t.GetTextThickness()) < 0.15 - 1e-6: small.append(ref)
+    rep.add("silkscreen", not missing, "every part labelled on the front silk" if not missing else f"no silk label: {some(missing, 10)}")
+    rep.add("silkscreen", not small, "labels >= 1.0 mm high, >= 0.15 mm stroke (JLCPCB legend minimum)" if not small else f"too small: {some(small, 10)}")
+    marks = [d.GetText() for d in b.GetDrawings() if d.GetClass() == "PCB_TEXT" and d.GetLayer() == pcbnew.F_SilkS]
+    said = {fp.GetReference(): " ".join(t for t, _ in golden.words(pcbnew, fp)) for fp in b.GetFootprints()}
+    bad = [f"{r}: '{w}'" for r, ws in WARNINGS.items() for w in ws if w not in said.get(r, "")] + ([] if any("CAMBRIDGE" in m for m in marks) else ["the board's name"])
+    rep.add("silkscreen", not bad, f"board name, fuse rating, live tabs, cathodes and the no-centre-tap link are marked ({sum(map(len, WARNINGS.values()))} words)" if not bad else f"missing on the silk: {some(bad)}")
+
+def check_jlc(rep, ctx):
+    pro = json.load(open(os.path.splitext(ctx.pcb)[0] + ".kicad_pro")); r = pro["board"]["design_settings"]["rules"]
     low = [f"{k} = {r.get(k)} (JLCPCB: {v}, {note})" for k, v, note in JLC_LIMITS if r.get(k, 0) < v - 1e-9]
-    rep.add("JLCPCB limits", not low, f"all {len(JLC_LIMITS)} board constraints at or above JLCPCB's published limits (DRC enforces them)" if not low else "; ".join(low))
-    dru = open(os.path.splitext(pcb)[0] + ".kicad_dru").read()
-    rep.add("JLCPCB limits", "silk_to_pad" in dru and "0.15mm" in dru, "silkscreen text 0.15 mm off every pad (rule silk_to_pad)")
+    rep.add("JLCPCB limits", not low, f"all {len(JLC_LIMITS)} board constraints at or above JLCPCB's published limits (DRC enforces them)" if not low else some(low))
+    gap = re.search(r"silk_clearance \(min ([\d.]+)mm\)", golden.custom_rules(os.path.splitext(ctx.pcb)[0] + ".kicad_dru").get("silk_to_pad", ""))
+    rep.add("JLCPCB limits", gap and float(gap[1]) >= 0.15, f"silkscreen text at least {gap[1] if gap else 'no'} mm off every pad (rule silk_to_pad; JLCPCB 0.15)")
 
-def check_rf(rep, pcbnew, b, pcb, profile):
-    import rf_audit
-    R = rf_audit.audit(pcb); A = lambda ok, text: rep.add("RF rules", ok, text)
-    roles = [(l, role) for l, role, _ in R["stack"]]
-    A(roles == [("F.Cu", "signal"), ("In1.Cu", "GND plane"), ("In2.Cu", "signal"), ("B.Cu", "GND plane")] and R["tracks_on_planes"] == 0,
-      "stack is signal / GND / signal / GND and nothing is routed on a plane: " + ", ".join(f"{l} {r}" for l, r in roles))
-    lim = {"In1.Cu": (12.0, 6), "B.Cu": (16.0, 16)}
-    for name, d in R["planes"].items():
-        longest = d["longest"][0] if d["longest"] else (0, 0, "-")
-        mx, cnt = lim.get(name, (16.0, 16))
-        A(d["pieces"] == 1 and longest[0] <= mx and d["over5"] <= cnt,
-          f"{name} plane: one piece, {d['coverage']} % copper, {d['over5']} openings over 5 mm, longest {longest[0]:g} mm at {longest[2]} (limit {mx:g} mm, {cnt})")
-    e = min(R["edge"].values())
-    A(e >= 0.45, f"copper to board edge >= 0.5 mm on every layer (measured " + ", ".join(f"{l} {v:g}" for l, v in R["edge"].items()) + ")")
-    g = R.get("pour_gap", {})
-    A(bool(g) and g["any"] >= 0.38 and (g["hiz"] is None or g["hiz"] >= 0.85),
-      f"top pour keeps {g.get('any')} mm from the nearest trace and {g.get('hiz')} mm from HiZ traces (rules 0.5 / 1.0 mm; DRC is the exact check)")
-    f = R["fence"]
-    A(f["vias"] >= 60 and f["median"] <= 5.5 and f["largest"] <= 30, f"perimeter fence: {f['vias']} ground vias, median pitch {f['median']:g} mm, largest gap {f['largest']:g} mm")
-    st = R["stitch"]
-    A(st["furthest"] <= 16.0 and st["mean"] <= 5.0, f"stitching: {st['gnd_vias']} ground vias, no point further than {st['furthest']:g} mm from one (mean {st['mean']:g} mm)")
-    sg = R["smd_gnd"]
-    A(not sg["lonely"], f"{sg['pads']} SMD ground pads, each with a via to the planes" if not sg["lonely"] else f"SMD ground pads without a via: {sg['lonely']}")
-    par = [r for r in R["parasitics"] if r[1] != "SUMJ"]
-    low = [f"{r[1]} {r[0] / 1e3:.0f} kHz" for r in par if r[0] < 80e3]
-    A(not low, f"stray capacitance: lowest corner {par[0][1]} {par[0][2]:.0f} pF -> {par[0][0] / 1e3:.0f} kHz; all {len(par)} sensitive nets above 80 kHz (< 0.3 dB at 20 kHz)" if not low else "corners in the audio band: " + ", ".join(low))
-    net = {(fp.GetReference(), p.GetNumber()): p.GetNetname() for fp in b.GetFootprints() for p in fp.Pads()}
-    A({net.get(("C_mixfb", "1")), net.get(("C_mixfb", "2"))} == {"SUMJ", "BLEND"},
-      f"summing node SUMJ ({R['c_sumj']:.0f} pF of copper) is compensated: C_mixfb across R_mixfb")
-    vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
-    blind = sum(1 for v in vias if v.GetViaType() != pcbnew.VIATYPE_THROUGH or v.TopLayer() != pcbnew.F_Cu or v.BottomLayer() != pcbnew.B_Cu)
-    A(blind == 0, f"all {len(vias)} vias are through vias (no blind or buried vias: the standard 4-layer process)" if blind == 0 else f"{blind} blind / buried vias")
-    nfp_ = sum(1 for fp in b.GetFootprints() for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and not p.GetRemoveUnconnected())
-    A(nfp_ == 0, "unused inner-layer pad copper removed on every through-hole pad (plane openings follow the holes)" if nfp_ == 0 else f"{nfp_} PTH pads still carry unused inner copper")
+CHECKS = (("ERC", check_erc), ("ERC", check_drawings), ("DRC", check_drc), ("DRC", check_rules), ("DRC", check_left_out), ("golden", check_golden), ("by hand", check_by_hand), ("parity", check_parity),
+          ("packages", check_packages), ("packages", check_openings), ("values", check_values), ("values", check_electrolytics), ("values", check_voltages), ("silkscreen", check_silk), ("silkscreen", check_labels), ("JLCPCB limits", check_jlc))
+MODULES = (("layout", layout_checks), ("order package", order_checks), ("SPICE", spice_checks))
 
-def spice_value(s):
-    m = re.match(r"^(\d+(?:\.\d+)?)(meg|[kmunpf]?)", s.lower())
-    return None if not m else float(m.group(1)) * {"": 1, "k": 1e3, "meg": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15}[m.group(2)]
-# netlist elements that share a NAME with a schematic part but are something else, or a documented trim value
-SPICE_EXEMPT = {("ac_hum_psrr.cir", "R_s1"): "trimmed 1.2 k (errata #15)", ("ac_hum_psrr.cir", "R_s2"): "trimmed 1.2 k (errata #15)",
-                ("noise_frontend.cir", "R_s1"): "trimmed 1.2 k (errata #15)", ("noise_frontend.cir", "R_s2"): "trimmed 1.2 k (errata #15)",
-                ("ac_power_amp_lm1875.cir", "R_e"): "speaker model element, not the tremolo R_e",
-                ("ac_power_amp_lm1875.cir", "C_res"): "speaker model element, not the tone C_res",
-                ("sweep_pa_headroom.cir", "R_b1"): "local name for the PA bias divider", ("sweep_pa_headroom.cir", "R_b2"): "local name for the PA bias divider",
-                ("ac_mrb.cir", "C_mrb_600"): "SMD board: 3 x 22 nF; THT board: one 68 nF film capacitor (within 3 %)",
-                ("ac_tonestack.cir", "R_tb"): "treble pot, lower half -- not the tremolo bleeder", ("noise_frontend.cir", "R_tb"): "treble pot, lower half",
-                ("sweep_tonestack.cir", "R_tb"): "treble pot, lower half"}
-def check_spice(rep, vals, run):
-    sch = {}
-    for ref, v in vals.items():
-        m = re.match(r"^(\d+(?:\.\d+)?)\s*(pF|nF|uF|R|k|M|H)", v)
-        if m and ref[0] in "RCL":
-            sch[ref.lower()] = (ref, float(m.group(1)) * {"pF": 1e-12, "nF": 1e-9, "uF": 1e-6, "R": 1, "k": 1e3, "M": 1e6, "H": 1}[m.group(2)])
-    mism, seen = [], set()
-    for f in sorted(glob.glob(os.path.join(ROOT, "spice", "*.cir"))):
-        for line in open(f):
-            t = line.split()
-            if len(t) < 4 or t[0][0] in "*.+" or t[0].lower() not in sch or "{" in t[3]: continue
-            v = spice_value(t[3]); ref, want = sch[t[0].lower()]
-            if v is None: continue
-            seen.add(ref)
-            if abs(v - want) / want > 0.011 and (os.path.basename(f), ref) not in SPICE_EXEMPT:
-                mism.append(f"{os.path.basename(f)}: {ref} = {t[3]}, schematic {vals[ref]}")
-    rep.add("SPICE", not mism and len(seen) >= 60, f"{len(seen)} schematic parts appear by name in the netlists with the schematic's value"
-            + (f" ({len(SPICE_EXEMPT)} documented exceptions)" if not mism else ": " + "; ".join(mism[:6])))
-    if not run:
-        return
-    r = sh(["bash", os.path.join(ROOT, "spice", "run_all.sh")])
-    rep.add("SPICE", r.returncode == 0 and "FAILED" not in r.stdout, "spice/run_all.sh: every netlist ran")
-    res = lambda name: open(os.path.join(ROOT, "spice", "results", name)).read()
-    def num(text, pat):
-        m = re.search(pat, text); return float(m.group(1)) if m else float("nan")
-    lim = []
-    t = res("tran_tremolo_depth.txt")
-    d1 = num(t, r"cfg=1 .*DEPTH=([-\d.eE+]+)"); d2 = num(t, r"cfg=2 .*DEPTH=([-\d.eE+]+)")
-    lim.append((d1 >= 12, f"tremolo depth {d1:.1f} dB (>= 12)")); lim.append((d2 <= 0.5, f"footswitch closed: depth {d2:.2f} dB (<= 0.5)"))
-    t = res("ac_mrb.txt")
-    on100 = num(t, r"fs=1 .*100 Hz=([-\d.]+)"); onpk = num(t, r"fs=1 peak=([-\d.]+)")
-    off = [num(t, rf"fs=0 .*{k}=([-\d.]+)") for k in ("100 Hz", "600 Hz", "1 kHz", "5 kHz")]
-    lim.append((onpk - on100 >= 20, f"MRB engaged: {onpk - on100:.0f} dB between the peak and 100 Hz (>= 20)"))
-    lim.append((max(off) - min(off) <= 1.5 and min(off) >= -2.5, f"MRB bypassed: {min(off):.1f} .. {max(off):.1f} dB, 100 Hz - 5 kHz (flat within 1.5)"))
-    t = res("tran_preamp_headroom.txt")
-    thd = {}
-    for m in re.finditer(r"ROW opt=(\d) vin_pk=([\d.]+)[^\n]*\n(?:[^\n]*\n)?[^\n]*THD: ([\d.]+) %", t): thd[(m.group(1), m.group(2))] = float(m.group(3))
-    lim.append((thd.get(("2", "0.1"), 99) < 1.0 and thd.get(("2", "0.2"), 99) < 2.0, f"preamp as built (no source bypass): {thd.get(('2', '0.1'))} % THD at 0.1 V pk, {thd.get(('2', '0.2'))} % at 0.2 V"))
-    lim.append((thd.get(("0", "0.1"), 0) > 20, f"...and the reason the bypass caps are optional: {thd.get(('0', '0.1'))} % at 0.1 V with both fitted"))
-    t = res("ac_summer_stability.txt")
-    pk0 = num(t, r"cfb=0 cs=10p \| peaking=([-\d.eE+]+)"); pk1 = max(num(t, rf"cfb=33p cs={c} \| peaking=([-\d.eE+]+)") for c in ("5p", "10p", "15p", "25p"))
-    d20 = num(t, r"cfb=33p cs=10p .*20 kHz=([-\d.eE+]+)")
-    lim.append((pk1 <= 0.1 and d20 >= -1.0, f"reverb summer with C_mixfb: {pk1:.2f} dB of peaking for 5-25 pF on the summing node, {d20:.1f} dB at 20 kHz (without it: {pk0:.1f} dB at 10 pF)"))
-    t = res("dc_preamp_jfet.txt"); vd = num(t, r"v\(d\) = ([\d.eE+-]+)")
-    lim.append((6 <= vd <= 14, f"JFET drain bias {vd:.1f} V (6 .. 14; trim R_s for 8-9)"))
-    t = res("sweep_pa_headroom.txt"); m = re.search(r"^33\.5 (\S+) (\S+) (\S+) (\S+) (\S+)", t, re.M)
-    pw = float(m.group(5)) if m else float("nan")
-    lim.append((pw >= 11, f"power amp at the nominal rail: {pw:.1f} W into 8 ohm (>= 11)"))
-    t = res("ac_power_amp_lm1875.txt"); fhi = num(t, r"fhi\s*=\s*([\d.eE+-]+)"); g300 = num(t, r"g_300\s*=\s*([\d.eE+-]+)")
-    lim.append((6.5e3 <= fhi <= 8.5e3 and 26.0 <= g300 <= 27.5, f"power amp: {g300:.1f} dB, HF -3 dB at {fhi / 1e3:.1f} kHz from the input low-pass (6.5 .. 8.5)"))
-    t = res("ac_pa_stability.txt")
-    pm = {(m, c): num(t, rf"m={m} cfg={c} .*PHASE MARGIN=([-\d.eE+]+)") for m in "12" for c in "012"}
-    lim.append((min(pm[("1", "2")], pm[("2", "2")]) >= 60, f"LM1875 phase margin with resistive feedback: {pm[('1', '2')]:.0f} / {pm[('2', '2')]:.0f} deg "
-                f"(amplifier modelled with 45 / 60 deg at the data sheet's minimum gain of 10); >= 60"))
-    lim.append((max(pm[("1", "1")], pm[("2", "1")]) < 20, f"...and why the 1 nF across R_fb had to go: {pm[('1', '1')]:.0f} / {pm[('2', '1')]:.0f} deg with it"))
-    t = res("tran_tremolo_thump.txt")
-    def tt(c, key): return [float(x) for x in re.findall(rf"cfg={c} running [^\n]*{key}=([-\d.eE+]+)", t)]
-    eng = {c: num(t, rf"cfg={c} engage [^\n]*thump=([-\d.eE+]+)") for c in "01"}
-    lim.append((max(tt(1, "LFO at the speaker")) <= 0.02 and max(tt(1, "thump")) <= 0.02 and eng["1"] <= 0.1,
-                f"tremolo with no signal: LFO at the speaker {max(tt(1, 'LFO at the speaker')) * 1e3:.1f} mV pp, footswitch thump {max(tt(1, 'thump')) * 1e3:.1f} mV pp, "
-                f"thump on engaging after a long pause {eng['1'] * 1e3:.0f} mV pp (limits 20 / 20 / 100)"))
-    lim.append((max(tt(0, "LFO at the speaker")) > 0.1 and eng["0"] > 1.0,
-                f"...as drawn until errata #37 / #38: {max(tt(0, 'LFO at the speaker')):.2f} V pp of LFO, {max(tt(0, 'thump')):.1f} V pp footswitch thump, {eng['0']:.1f} V pp on engaging"))
-    for ok, text in lim: rep.add("SPICE", ok, text)
+# ================================================================= the run
+def guarded(rep, module, group):
+    """A check module's run(), with each of its check_... functions caught on its own: one that crashes costs one failed
+    row, and the ones after it still run."""
+    plain = {k: f for k, f in vars(module).items() if k.startswith("check_") and callable(f)}
+    try:
+        for k, f in plain.items(): setattr(module, k, lambda *a, _f=f, **kw: rep.guard(group, _f, *a, **kw))
+        rep.guard(group, module.run, rep, rep.ctx)
+    finally:
+        for k, f in plain.items(): setattr(module, k, f)
+
+def files(ctx):
+    """What this report is about: board, schematic sheets, and the package that gets uploaded. The zip is still
+    called ...-NOT-VERIFIED while build.sh runs this script; its contents do not change with the name."""
+    out = [ctx.pcb] + sorted(f for f in glob.glob(os.path.join(ROOT, "production", ctx.profile, "*")) if f.endswith((".zip", ".csv")))
+    out = [f"{os.path.relpath(f, ROOT).replace('-NOT-VERIFIED', '')}  sha256 {sha256(f)}" for f in out if os.path.exists(f)]
+    sheets = sorted(glob.glob(os.path.join(os.path.dirname(ctx.sch), "*.kicad_sch")))
+    out.insert(1, f"{os.path.relpath(os.path.dirname(ctx.sch), ROOT)}/*.kicad_sch  ({len(sheets)} sheets, `cat` in this order)  sha256 " + hashlib.sha256(b"".join(open(f, "rb").read() for f in sheets)).hexdigest())
+    return out
+
+def tools(ctx):
+    first = lambda cmd, pat: (re.search(pat, sh(cmd).stdout) or ["", "?"])[1] if shutil.which(cmd[0]) else "missing"
+    return f"KiCad {first(['kicad-cli', 'version'], r'([\d.]+)')}, pcbnew {ctx.pcbnew.GetBuildVersion()}, ngspice {first(['ngspice', '--version'], r'ngspice-([\d.]+)')}"
+
+def check_rows(rep, ctx, accept):
+    """A check that did not run leaves no failed row behind, so the number of rows per group is part of the reference."""
+    want = json.load(open(ROWS)) if os.path.exists(ROWS) else {}; mode = "full" if ctx.spice else "no-spice"; n = rep.counts()
+    old = want.get(ctx.profile, {}).get(mode, {}); diff = [f"{g}: {n.get(g, 0)} rows, expected {old.get(g, 0)}" for g in {**old, **n} if n.get(g, 0) != old.get(g, 0)]
+    if accept:
+        print("\n".join("  accepted: " + d for d in diff) or "  no change in the number of rows")
+        want.setdefault(ctx.profile, {})[mode] = n
+        write_atomic(ROWS, "{\n" + ",\n".join(f' "{p}": {{\n' + ",\n".join(f'  "{m}": {json.dumps(want[p][m])}' for m in ("full", "no-spice") if m in want[p]) + "\n }" for p in ("smd", "tht") if p in want) + "\n}\n")
+        return []
+    return diff
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("profile", nargs="?", default="smd", choices=("smd", "tht"))
-    ap.add_argument("--no-spice", action="store_true")
-    a = ap.parse_args()
-    P = PROF[a.profile]; sch = os.path.join(ROOT, P["dir"], P["sch"]); pcb = os.path.join(ROOT, P["dir"], P["pcb"])
-    import gen_kicad as g
-    g.set_profile(a.profile); g.COMPONENTS.clear(); g.build()
-    rep = Report()
-    print(f"verify [{a.profile}]  {os.path.relpath(pcb, ROOT)}")
-    check_erc(rep, sch)
-    pins, fps, vals, pinname = read_netlist(sch)
-    pcbnew, b = read_board(pcb)
-    check_drc(rep, pcb)
-    check_parity(rep, pins, fps, pcbnew, b)
-    check_pinmap(rep, pins, fps, pinname, pcbnew, b)
-    check_electrical(rep, pcbnew, b)
-    check_silk(rep, pcbnew, b)
-    check_jlc(rep, pcb)
-    check_ground(rep, pcbnew, b, pcb, a.profile)
-    check_loops(rep, pcbnew, b, pcb, a.profile)
-    check_offsets(rep, pcbnew, b, pcb, a.profile)
-    check_rf(rep, pcbnew, b, pcb, a.profile)
-    if a.profile == "smd":
-        check_package(rep, pcbnew, b)
-    check_spice(rep, vals, not a.no_spice)
-    n = len(rep.rows)
-    line = f"{n - rep.fail} of {n} checks passed" + ("" if not rep.fail else f" -- {rep.fail} FAILED")
-    print(line)
-    os.makedirs(os.path.join(ROOT, "kicad", "reports"), exist_ok=True)
-    if a.no_spice:              # a partial run must not replace the committed (complete) report
-        print("(--no-spice: kicad/reports/verify-%s.txt left as it is)" % a.profile)
-        sys.exit(1 if rep.fail else 0)
-    with open(os.path.join(ROOT, "kicad", "reports", f"verify-{a.profile}.txt"), "w") as f:
-        f.write(f"verify [{a.profile}]  {os.path.relpath(pcb, ROOT)}  (kicad/gen/verify.py)\n")
-        for group, ok, text in rep.rows: f.write(f"[{'ok' if ok else 'FAIL'}] {group:13s} {text}\n")
-        f.write(line + "\n")
-    sys.exit(1 if rep.fail else 0)
+    ap.add_argument("--no-spice", action="store_true", help="skip the simulations; the report file stays as it is")
+    ap.add_argument("--accept-rows", action="store_true", help="make this run's number of rows per group the expected one")
+    a = ap.parse_args(); ctx = Context(a.profile, spice=not a.no_spice)
+    head = [f"verify [{a.profile}]  (kicad/gen/verify.py)", *files(ctx), tools(ctx)]
+    # a run without the simulations is not a complete one: it must not replace the committed report
+    rep = Report(None if a.no_spice else os.path.join(REPORTS, f"verify-{a.profile}.txt"), head); rep.ctx = ctx
+    print("\n".join(head), flush=True)
+    for group, check in CHECKS: rep.guard(group, check, rep, ctx)
+    for group, module in MODULES: guarded(rep, module, group)
+    lost = check_rows(rep, ctx, a.accept_rows)
+    if lost: rep.add("complete", False, f"the run is not the expected one: {some(lost, 12)}  (changed on purpose? verify.py {a.profile}{' --no-spice' if a.no_spice else ''} --accept-rows)")
+    rep.finish(); print(rep.verdict())
+    if a.no_spice:
+        print(f"(--no-spice: kicad/reports/verify-{a.profile}.txt left as it is)")
+        old = os.path.join(REPORTS, f"verify-{a.profile}.txt")
+        if os.path.exists(old) and head[1] not in open(old).read(): print("(that report belongs to ANOTHER state of the board file)")
+    sys.exit(1 if rep.fail or lost else 0)
 
 if __name__ == "__main__":
     main()
