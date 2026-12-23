@@ -1,45 +1,134 @@
-JFET preamp bias SWEEP: drain voltage vs R_s across the 2N5457 device spread (errata #15)
-* The recovered R_s = 2.2k biases a nominal device cold (Vd ~12 V vs the 8-9 V
-* target). Real 2N5457/MMBF5457 parts spread IDSS 1.0-5.0 mA and VGS(off) -0.5 to
-* -6.0 V (onsemi datasheet, committed in datasheets/), so the trim value is per
-* device. Three model corners (Beta = IDSS / Vto^2):
-*   LO  : IDSS 1.0 mA, Vto -0.8 V (Beta 1.5625m)   -- a low-current part
-*   TYP : IDSS 3.0 mA, Vto -1.8 V (Beta 0.926m)    -- the project model
-*   HI  : IDSS 5.0 mA, Vto -3.0 V (Beta 0.556m)    -- a high-current part
-* Same stage as dc_preamp_jfet.cir (R_d 10k on +17 V). Output: Vd for each corner
-* at each R_s -- pick the R_s that lands 8-9 V for the corner your part is closest
-* to (measure IDSS once: drain to +17 V through 10k, gate and source to ground).
+PREAMP SWEEP: what the spread of the JFETs and the source resistors do to drain voltage, gain and distortion
+* The whole preamp, default build (no source-bypass capacitors), both stages with the same JFET and the same R_s. Errata #52:
+* the instruction "trim R_s until the drains read 8 to 9 V" was wrong, because here R_s sets the gain too. Trimmed that way the
+* preamp goes from 21 dB and less than 2 % distortion at 0.3 V to 32 dB (typical JFET, R_s = 1k) or 50 dB (weak JFET, 100 ohm)
+* and distorts at normal playing level.
+*   leave 2.2k. A drain anywhere between 8.5 and 14 V is a good one; 14 to 15 V works too, but clips a little earlier.
+*   below 8.5 V: raise R_s to 3.3k or 4.7k, or use another JFET.   Above 15 V: another JFET; a lower R_s is no cure.
+*
+* JFETs, from the MMBF5457 sheet (IDSS 1.0 to 5.0 mA, VGS(off) -0.5 to -6.0 V). The two go together: figure 6 of the sheet
+* has 1 mA at about -0.8 V, 3 mA at -1.6 to -1.8 V, 5 mA at about -2.2 V. Those are "weak", "typical", "strong". The rows
+* "limit_..." combine limits of the table that figure 6 does not combine; they bound the worst part one could be sold.
+* J113 (the through-hole substitute): VGS(off) -0.5 to -3.0 V, IDSS at least 2 mA; its IDSS follows about 5 mA x VGS(off)^2.
+* SPICE: Vto = VGS(off), Beta = IDSS / Vto^2.
+* Gain: small signal at 1 kHz, jack to preamp output. THD there for a sine of 0.1 / 0.2 / 0.3 V peak at the jack.
 
 .include models/jfet_2n5457.lib
-
-V_dd  VDD 0 17
-R_g   G  0 1meg
-J1    D  G S 2N5457
-R_d   VDD D 10k
-R_s   S  0 2.2k
+V_17 P17 0 17
+R_pre P17 VPRE 100
+C_pre VPRE 0 220u
+V_in GUITAR_IN 0 DC 0 AC 1 SIN(0 0.1 1000)
+C_in_pre GUITAR_IN RF1 100n
+R_jb GUITAR_IN 0 2.2meg
+R_rf1 RF1 Q1G 1k
+C_rf1 Q1G 0 100p
+R_g1 Q1G 0 2.2meg
+JQ1 Q1D Q1G Q1S 2N5457
+R_d1 VPRE Q1D 10k
+R_s1 Q1S 0 2.2k
+C_cpl12 Q1D Q2G 100n
+R_g2 Q2G 0 1meg
+JQ2 Q2D Q2G Q2S 2N5457
+R_d2 VPRE Q2D 10k
+C_pres Q2D 0 100p
+R_s2 Q2S 0 2.2k
+C_cpl_out Q2D PREAMP_OUT 1u
+R_ina PREAMP_OUT BUFIN 100k
+R_inb BUFIN VBIAS_3 100k
+V_vb3 VBIAS_3 0 0                                     ; mid-rail is ground for the signal
+.options noinit
 
 .control
-echo "R_s(ohm)  Vd_LO(V)  Vd_TYP(V)  Vd_HI(V)   Id_TYP(mA)   [target Vd 8-9 V]"
-foreach rs 470 560 680 820 1000 1200 1500 1800 2200 2700
-  alter r_s $rs
-  altermod 2N5457 vto = -0.8
-  altermod 2N5457 beta = 1.5625m
-  op
-  let x = v(d)
-  set vdlo = $&x
-  altermod 2N5457 vto = -1.8
-  altermod 2N5457 beta = 0.926m
-  op
-  let x = v(d)
-  set vdtyp = $&x
-  let x = (17 - v(d)) / 10k * 1000
-  set idtyp = $&x
-  altermod 2N5457 vto = -3.0
-  altermod 2N5457 beta = 0.556m
-  op
-  let x = v(d)
-  set vdhi = $&x
-  echo $rs  $vdlo  $vdtyp  $vdhi  $idtyp
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+define thd(m) (100*sqrt(mean((m)*(m))*length(m) - (m)[0]*(m)[0] - (m)[1]*(m)[1])/(m)[1])
+set nfreqs=10
+set polydegree=2
+set fourgridsize=500
+setplot const
+let k = 0
+foreach dev weak typical strong limit_1ma_0v5 limit_5ma_3v limit_5ma_6v j113_low j113_mid j113_high
+  strcmp a $dev weak
+  if $a = 0
+    set vto = -0.8
+    set beta = 1.5625m
+    set list = ( 47 100 220 470 1000 1500 2200 4700 )
+  end
+  strcmp a $dev typical
+  if $a = 0
+    set vto = -1.8
+    set beta = 0.92m
+    set list = ( 47 220 470 1000 1200 1500 2200 3300 4700 )
+  end
+  strcmp a $dev strong
+  if $a = 0
+    set vto = -2.2
+    set beta = 1.0331m
+    set list = ( 470 1000 1500 2200 3300 4700 )
+  end
+  strcmp a $dev limit_1ma_0v5
+  if $a = 0
+    set vto = -0.5
+    set beta = 4m
+    set list = ( 47 2200 )
+  end
+  strcmp a $dev limit_5ma_3v
+  if $a = 0
+    set vto = -3
+    set beta = 0.55556m
+    set list = ( 2200 3300 )
+  end
+  strcmp a $dev limit_5ma_6v
+  if $a = 0
+    set vto = -6
+    set beta = 0.13889m
+    set list = ( 2200 4700 )
+  end
+  strcmp a $dev j113_low
+  if $a = 0
+    set vto = -0.65
+    set beta = 5m
+    set list = ( 2200 )
+  end
+  strcmp a $dev j113_mid
+  if $a = 0
+    set vto = -1.5
+    set beta = 5m
+    set list = ( 2200 )
+  end
+  strcmp a $dev j113_high
+  if $a = 0
+    set vto = -3
+    set beta = 5m
+    set list = ( 2200 3300 4700 )
+  end
+  altermod 2N5457 vto = $vto
+  altermod 2N5457 beta = $beta
+  foreach rs $list
+    alter r_s1 = $rs
+    alter r_s2 = $rs
+    op
+    let vd = r1(v(Q1D))
+    let vds = r1(v(Q1D)-v(Q1S))
+    set svd = "$&vd"
+    set svds = "$&vds"
+    ac lin 1 1000 1000
+    let g = r1(vdb(PREAMP_OUT))
+    set sg = "$&g"
+    set st = ""
+    foreach vi 0.1 0.2 0.3
+      alter @v_in[sin] = [ 0 $vi 1000 ]
+      tran 5u 30m 20m 5u
+      fourier 1000 v(PREAMP_OUT) > /dev/null
+      let const.k = const.k + 1
+      set n = $&const.k
+      let mg = fourier{$n}1[1]
+      let d = r2(thd(mg))
+      set st = "$st $&d"
+    end
+    echo "jfet=$dev R_s=$rs | drain=$svd V, drain-source=$svds V | gain=$sg dB | THD=$st %"
+    destroy all
+  end
 end
 .endc
 .end

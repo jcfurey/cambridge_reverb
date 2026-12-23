@@ -1,29 +1,86 @@
-JFET preamp common-source stage -- ngspice .op bias + AC gain
-* Self-biased JFET common-source on the regulated +17 V rail.
-* Bias target (Part 2 / Part 3 troubleshooting): drain Vd ~ 8-9 V.
-* Source bypassed by C_s, so midband gain ~ gm * R_d.
+PREAMP AT REST: drain voltages, gain, bandwidth and input impedance of the default build
+* Both JFET stages of the preamp sheet with R_s1 = R_s2 = 2.2k and NO source-bypass capacitors (errata #28), fed from the
+* decoupled +17V_PRE rail and loaded with the 2:1 divider in front of IC3 (errata #46). JFET = models/jfet_2n5457.lib, a
+* 3 mA / -1.8 V part; the spread between parts is in sweep_preamp_bias.cir.
+* 12 V on the drains is right for this build. The old target of 8 to 9 V (errata #52) would need R_s = 1k, which raises the
+* gain by 11 dB: without the bypass capacitors R_s sets the gain as well as the bias.
+* The second row has both capacitors fitted (the "hot" voicing).
+* C_esd is the 20 pF of the ESD diode D_in (SMD board only, errata #55).
 
 .include models/jfet_2n5457.lib
-
-V_dd  VDD 0 17
-V_in  IN  0 AC 1 DC 0
-
-C_in  IN G 47n
-R_g   G  0 1meg
-J1    D  G S 2N5457
-R_d   VDD D 10k
-R_s   S  0 2.2k
-C_s   S  0 10u
+.include models/opamp_rail.sub
+V_17 P17 0 17
+R_pre P17 VPRE 100
+C_pre VPRE 0 220u
+V_in GUITAR_IN 0 DC 0 AC 1
+C_in_pre GUITAR_IN RF1 100n
+R_jb GUITAR_IN 0 2.2meg
+C_esd RF1 0 20p
+R_rf1 RF1 Q1G 1k
+C_rf1 Q1G 0 100p
+R_g1 Q1G 0 2.2meg
+JQ1 Q1D Q1G Q1S 2N5457
+R_d1 VPRE Q1D 10k
+R_s1 Q1S 0 2.2k
+C_s1 Q1S 0 10u
+C_cpl12 Q1D Q2G 100n
+R_g2 Q2G 0 1meg
+JQ2 Q2D Q2G Q2S 2N5457
+R_d2 VPRE Q2D 10k
+C_pres Q2D 0 100p
+R_s2 Q2S 0 2.2k
+C_s2 Q2S 0 10u
+C_cpl_out Q2D PREAMP_OUT 1u
+R_ina PREAMP_OUT BUFIN 100k
+R_inb BUFIN VBIAS_3 100k
+R_vb31 P17 VBIAS_3 4.7k
+R_vb32 VBIAS_3 0 4.7k
+C_vb3 VBIAS_3 0 47u
+XIC3A BUFIN BUF BUF P17 0 OPAMP_RAIL
 
 .control
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
 op
-print v(d)
-print v(s)
-print v(g)
-let vds = v(d) - v(s)
-print vds
-ac dec 100 10 100k
-meas ac av_1k FIND vdb(d) AT=1000
-print av_1k
+let vp = r2(v(VPRE))
+let d1 = r2(v(Q1D))
+let s1 = r2(v(Q1S))
+let d2 = r2(v(Q2D))
+let s2 = r2(v(Q2S))
+let id = r2(v(Q1S)/2.2)
+let vb = r2(v(BUFIN))
+echo "DC | rail +17V_PRE=$&vp V | Q1 drain=$&d1 source=$&s1 V | Q2 drain=$&d2 source=$&s2 V | $&id mA per stage | IC3 input=$&vb V"
+foreach caps none both
+  strcmp none $caps none
+  if $none = 0
+    alter c_s1 = 1f
+    alter c_s2 = 1f
+  else
+    alter c_s1 = 10u
+    alter c_s2 = 10u
+  end
+  ac dec 100 1 1meg
+  let g = vdb(PREAMP_OUT)
+  meas ac g1 FIND vdb(Q1D) AT=1000 > /dev/null
+  meas ac gall FIND g AT=1000 > /dev/null
+  meas ac gb FIND vdb(BUFIN) AT=1000 > /dev/null
+  let gn = g - gall
+  meas ac flo WHEN gn=-3 RISE=1 > /dev/null
+  meas ac fhi WHEN gn=-3 FALL=1 > /dev/null
+  let zi = mag(v(GUITAR_IN)/i(V_in))/1e3
+  meas ac z1 FIND zi AT=100 > /dev/null
+  meas ac z2 FIND zi AT=1000 > /dev/null
+  meas ac z3 FIND zi AT=5000 > /dev/null
+  let g1a = r1(g1)
+  let g2a = r1(gall-g1)
+  let gta = r1(gall)
+  let gba = r1(gb)
+  let fl = r1(flo)
+  let fh = r1(fhi/1e3)
+  let z1a = floor(z1+0.5)
+  let z2a = floor(z2+0.5)
+  let z3a = floor(z3+0.5)
+  echo "gain bypass_caps=$caps | Q1=$&g1a dB Q2=$&g2a dB | preamp=$&gta dB, at IC3 $&gba dB | -3 dB at $&fl Hz and $&fh kHz | input impedance at 100 Hz=$&z1a k, 1 kHz=$&z2a k, 5 kHz=$&z3a k"
+end
 .endc
 .end

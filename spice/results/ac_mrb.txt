@@ -1,14 +1,25 @@
-fpk                 =  5.902418e+02 with=  -6.677441e-01
-g_100               =  -2.917770e+01
-g_600               =  -7.078500e-01
-g_1k                =  -9.423283e+00
-g_5k                =  -2.623120e+01
-g_10k               =  -3.232950e+01
-fs=1 peak=-0.667744 dB at 590.242 Hz | 100 Hz=-29.1777 dB | 600 Hz=-0.70785 dB | 1 kHz=-9.42328 dB | 5 kHz=-26.2312 dB | 10 kHz=-32.3295 dB
-fpk                 =  6.180591e+02 with=  -9.028413e-01
-g_100               =  -1.509884e+00
-g_600               =  -1.149797e+00
-g_1k                =  -1.066643e+00
-g_5k                =  -1.365840e+00
-g_10k               =  -2.192847e+00
-fs=0 peak=-0.902841 dB at 618.059 Hz | 100 Hz=-1.50988 dB | 600 Hz=-1.1498 dB | 1 kHz=-1.06664 dB | 5 kHz=-1.36584 dB | 10 kHz=-2.19285 dB
+# MRB ("mid resonance boost"): what the pedal does to the level, from the summer's output to the power amplifier
+smd | closed: peak=-3.4 dB at 613 Hz, 100 Hz=-32.1 600 Hz=-3.5 1 kHz=-14.8 5 kHz=-32.5 dB
+smd | open: 100 Hz=-1.7 600 Hz=-1.7 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.4 dB
+smd | closed - open: best=-1.7 dB at 612 Hz, 100 Hz=-30.4 600 Hz=-1.8 1 kHz=-13.2 5 kHz=-29.7 dB | chord 1/n=-12.6 dB, -9.6 dB(A); 1/n^1.5=-15 dB, -9.8 dB(A)
+tht | closed: peak=-3.4 dB at 604 Hz, 100 Hz=-32.1 600 Hz=-3.5 1 kHz=-15.2 5 kHz=-32.8 dB
+tht | open: 100 Hz=-1.7 600 Hz=-1.7 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.4 dB
+tht | closed - open: best=-1.7 dB at 603 Hz, 100 Hz=-30.3 600 Hz=-1.7 1 kHz=-13.6 5 kHz=-30 dB | chord 1/n=-12.7 dB, -9.8 dB(A); 1/n^1.5=-15.1 dB, -10 dB(A)
+fasel_pair | closed: peak=-2.7 dB at 576 Hz, 100 Hz=-31.1 600 Hz=-3.1 1 kHz=-15.4 5 kHz=-32.6 dB
+fasel_pair | open: 100 Hz=-1.7 600 Hz=-1.6 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.4 dB
+fasel_pair | closed - open: best=-0.9 dB at 575 Hz, 100 Hz=-29.3 600 Hz=-1.5 1 kHz=-13.7 5 kHz=-29.7 dB | chord 1/n=-12.2 dB, -9.6 dB(A); 1/n^1.5=-14.4 dB, -9.7 dB(A)
+cable_300pf | closed: peak=-3.4 dB at 613 Hz, 100 Hz=-32.1 600 Hz=-3.5 1 kHz=-14.8 5 kHz=-32.5 dB
+cable_300pf | open: 100 Hz=-1.7 600 Hz=-1.5 1 kHz=-1.5 5 kHz=-1.8 10 kHz=-2.5 dB
+cable_300pf | closed - open: best=-1.9 dB at 613 Hz, 100 Hz=-30.4 600 Hz=-2 1 kHz=-13.3 5 kHz=-30.8 dB | chord 1/n=-12.6 dB, -9.8 dB(A); 1/n^1.5=-15 dB, -9.9 dB(A)
+position_450 | closed: peak=-4 dB at 455 Hz, 100 Hz=-31.9 600 Hz=-12.6 1 kHz=-21.9 5 kHz=-37.8 dB
+position_450 | open: 100 Hz=-1.7 600 Hz=-1.6 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.4 dB
+position_450 | closed - open: best=-2.4 dB at 454 Hz, 100 Hz=-30.2 600 Hz=-11 1 kHz=-20.2 5 kHz=-35 dB | chord 1/n=-13.5 dB, -12.3 dB(A); 1/n^1.5=-15 dB, -11.6 dB(A)
+position_750 | closed: peak=-3.2 dB at 727 Hz, 100 Hz=-32.1 600 Hz=-7 1 kHz=-10.1 5 kHz=-29.5 dB
+position_750 | open: 100 Hz=-1.7 600 Hz=-1.6 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.3 dB
+position_750 | closed - open: best=-1.4 dB at 723 Hz, 100 Hz=-30.4 600 Hz=-5.4 1 kHz=-8.5 5 kHz=-26.7 dB | chord 1/n=-12.3 dB, -8.8 dB(A); 1/n^1.5=-15.2 dB, -9.5 dB(A)
+option_rser_1k | closed: peak=-2 dB at 595 Hz, 100 Hz=-29.5 600 Hz=-2 1 kHz=-10.3 5 kHz=-27.2 dB
+option_rser_1k | open: 100 Hz=-1.2 600 Hz=-1.2 1 kHz=-1.1 5 kHz=-1.6 10 kHz=-2.9 dB
+option_rser_1k | closed - open: best=-0.9 dB at 598 Hz, 100 Hz=-28.3 600 Hz=-0.9 1 kHz=-9.2 5 kHz=-25.6 dB | chord 1/n=-10 dB, -7.4 dB(A); 1/n^1.5=-12.1 dB, -7.5 dB(A)
+option_wire_10k | closed: peak=-3.2 dB at 617 Hz, 100 Hz=-11.2 600 Hz=-3.4 1 kHz=-9.5 5 kHz=-10.4 dB
+option_wire_10k | open: 100 Hz=-1.7 600 Hz=-1.7 1 kHz=-1.6 5 kHz=-2.8 10 kHz=-5.4 dB
+option_wire_10k | closed - open: best=-1.5 dB at 614 Hz, 100 Hz=-9.5 600 Hz=-1.7 1 kHz=-7.9 5 kHz=-7.6 dB | chord 1/n=-7.8 dB, -6.7 dB(A); 1/n^1.5=-8.3 dB, -6.9 dB(A)

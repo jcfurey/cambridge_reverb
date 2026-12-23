@@ -1,0 +1,132 @@
+* LM1875T power amplifier on transistor level. Pin order = pin numbers of the TO-220-5: 1 IN+  2 IN-  3 V-  4 OUT  5 V+
+*
+* Copied from the "Schematic Diagram" of the data sheet (TI SNAS524A, page 6): every
+*   resistor, capacitor and area ratio as printed. It is what the switch-on, clipping and output-short runs need,
+*   because the mute circuit (Q12-Q14, Z1), the output saturation and the current limit are in it.
+*   What is NOT in the drawing and was chosen here:
+*     - the junction parameters: generic for the process, not TI's;
+*     - two missing junction dots: Z2/Z3 meet at Q30's base line, Q10's emitter drives Q11's base;
+*     - R33: 26 ohm is printed; with these junctions the output stage then idles at almost nothing, 8 ohm wakes it;
+*     - Bq: even so the supply current is 23 mA below figure 6 of the sheet, the same amount from +-10 to +-30 V.
+*       Bq draws that difference as soon as the reference is up, because the supply voltage depends on it;
+*     - Rx: without it the output gets nearer to the supply than the real part, 11.1 W instead of the 9.9 W of figure 5
+*       at +-15 V and 8 ohm. With 0.45 ohm the power is right at +-15 V, 7 % low at +-10 V and 9 % high at +-20 V;
+*     - R8 sets the supply voltage at which the mute lets go. 1.7k is printed; 1.2k and 0.85k let go earlier and
+*       are run as variants, because the real threshold depends on junctions the sheet does not describe;
+*   and what was left out: the thermal-shutdown latch (Q15-Q20, Q31, Q40), so the junction is taken to be below
+*   the 170 C at which the real part switches itself off.
+*   The run "model" of spice/full_amp.py compares it with the graphs of the data sheet (results/full_amp.txt, model.*).
+.subckt LM1875T INP INN VM OUT VP PARAMS: r8=1.7k r33=8 rx=0.45
+.model QN1 NPN(Is=2e-16 Bf=150 Vaf=120 Ikf=2m Rb=200 Rc=60 Re=2 Cje=0.6p Cjc=0.4p Tf=0.5n Tr=50n)
+.model QNS NPN(Is=2e-16 Bf=120 Vaf=120 Ikf=9m Rb=150 Rc=70 Re=1.5 Cje=0.6p Cjc=0.35p Tf=1.2n Tr=100n)
+.model QP1 PNP(Is=2e-16 Bf=60 Vaf=70 Ikf=0.6m Rb=100 Rc=60 Re=2 Cje=0.6p Cjc=0.6p Tf=20n Tr=200n)
+.model QPS PNP(Is=2e-16 Bf=50 Vaf=70 Ikf=1.5m Rb=100 Rc=60 Re=2 Cje=0.6p Cjc=0.6p Tf=15n Tr=200n)
+.model DZ D(Is=1e-15 Bv=6.8 Ibv=100u Rs=60 Cjo=2p)
+.model JEPI NJF(Vto=-3 Beta=8u Lambda=5m)
+.model DPROT D(Is=1e-13 N=1.2 Rs=0.15 Cjo=60p)
+* input stage
+R1 VP n1 1.2k
+Q1 ntail nb12 n1 QP1
+Q2 nb12 nb12 VP QP1
+R18 nb12 NA 2.7k
+R2 ntail n4e 3.3k
+R3 ntail n5e 3.3k
+Q4 n7 INN n4e QP1
+Q5 n5c INP n5e QP1
+Q3 INN INN NB QP1
+Q29 NB NB n29e QN1
+Q6 INP INP n29e QP1
+Q47 VM VP INP QP1
+Q48 VM VP INN QP1
+Q7 n7 n7 n7e QN1
+R4 n7e VM 6.8k
+Q8 n5c n7 n8e QN1
+R5 n8e VM 6.2k
+C3 n7 n39e 4p
+Q9 VM VAS n5c QP1
+C1 n5c VAS 4p
+Q10 n14e n5c n11b QN1
+R7 n11b VM 15k
+R6 n7 n11b 50k
+Q11 VAS n11b VM QN1
+* start-up / mute and reference
+R8 VP n8 {r8}
+Q13 njf n8 VP QP1
+Q12a n14b njf n8 QP1 3
+Q12b nz2 njf n8 QP1 1
+J1 njf VM VM JEPI
+Dz1 VM n14b DZ
+Q14 VP n14b n14e QN1
+R9 n14e n20x 4.9k
+R14 n20x VM 395
+Rth n14e VM 5k
+Dz2 NB nz2 DZ
+Dz3 VM NB DZ
+R24 NB VM 80k
+Q30 NA NB n30e QN1
+R25 n30e n32 1.2k
+Q32 n32 n32 n32e QN1
+R26 n32 n32e 40k
+R27 n32e VM 450
+Q33 nDL n32 n33e QNS 3
+R28 n33e VM 150
+R23 VP NA 20k
+R21 VP n21 30
+Q23 NA nb23 n21 QP1
+Q21 VM NA nb23 QP1
+R20 VP n20 370
+R19 nb23 n20 5k
+Q22 VAS nb23 n20 QP1
+R22 VP n22 30
+Q24 nUP nb23 n22 QP1
+* bias spreader and predriver
+Q41 nb25 nb25 VAS QP1
+Q42 VP nDL nb25 QN1
+Q25 VP nb25 nDL QNS 3
+Q28 nUP nUP n28e QN1 10
+R33 nUP nTOP {r33}
+Q27 nTOP n28e nMID QNS 10
+R29 n28e nMID 3k
+Q26 nDL nDL nMID QP1 3
+R30 nDL n38b 200
+* upper output transistor with its current / safe-area limiter
+Q34 VP nTOP n35b QNS 40
+R31 n35b OX 75
+Q35a VP n35b n35e QNS 500
+R32 n35e OX 0.25
+Q35b VP n35b n35x QNS 3
+R32A n35x n32s 20
+R32B n32s OX 20
+R38 VP nz4 20k
+Dz4 n43c nz4 DZ
+Dz5 n36b n43c DZ
+Q43 n43c n36b n32s QN1 3
+R36 n36b n32s 510
+Q36 n44b n36b n36e QNS
+R37 n36e OX 400
+Q44a OX n44b nTOP QP1 2.75
+Q44b n44b n44b nTOP QP1 0.25
+* lower output transistor with its limiter
+Q38 n39b n38b OX QPS 40
+R34 n39b VM 75
+Q39a OX n39b n39e QNS 500
+R35 n39e VM 0.25
+Q39b OX n39b n39x QNS 3
+R35A n39x n35s 20
+R35B n35s VM 20
+R41 OX nz6 20k
+Dz6 n45c nz6 DZ
+Dz7 n37b n45c DZ
+Q45 n45c n37b n35s QNS 3
+R39 n37b n35s 510
+Q37 n46b n37b n37e QNS 3
+R40 n37e VM 40
+Q46a nDL n46b OX QP1 2
+Q46b n46b n46b OX QP1 1
+Rx OX OUT {rx}
+* missing idle current, see above
+Bq VP VM I = 23m*min(1, max(0, v(NB)-v(VM))/5.5)
+* the clamp diodes of the output to both supply pins
+Dp1 OUT VP DPROT
+Dp2 VM OUT DPROT
+.ends LM1875T

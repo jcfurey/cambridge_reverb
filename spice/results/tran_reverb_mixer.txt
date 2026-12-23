@@ -1,3 +1,8 @@
-v(out) = 8.499957e+00
-gain_1k             =  -1.367219e-04
-Warning from checkvalid: vector gain_1k is not available or has zero length.
+# REVERB SUMMER (IC1-B) ON ITS REAL RAIL: working point, gain of the dry and the wet path, clipping
+DC | BLEND=8.5 V, SUMJ=8.5 V, DRVP=8.5 V
+gain | dry (TONE_OUT to BLEND)=5.1 dB, wet (WET to BLEND)=15.56 dB
+dry=0.5 V pk at TONE_OUT | BLEND 7.6 .. 9.4 V
+dry=1 V pk at TONE_OUT | BLEND 6.7 .. 10.3 V
+dry=2 V pk at TONE_OUT | BLEND 4.9 .. 12.1 V
+dry=4 V pk at TONE_OUT | BLEND 1.5 .. 15.49 V
+dry=8 V pk at TONE_OUT | BLEND 1.5 .. 15.49 V

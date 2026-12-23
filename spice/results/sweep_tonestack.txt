@@ -1,112 +1,47 @@
---- BASS pot (treble centred, mid OFF): gain dB at 60 / 100 / 200 / 400 / 1k / 3k / 5k / 10k Hz
-g60                 =  -1.126749e+01
-g100                =  -7.462962e+00
-g200                =  -3.216053e+00
-g400                =  -9.700158e-01
-g1k                 =  -3.013119e-01
-g3k                 =  -2.491998e-01
-g5k                 =  -2.472219e-01
-g10k                =  -2.466111e-01
-bass=0 -11.2675 -7.46296 -3.21605 -0.970016 -0.301312 -0.2492 -0.247222 -0.246611
-g60                 =  -1.833280e+00
-g100                =  -6.653536e-01
-g200                =  5.530117e-04
-g400                =  4.892852e-03
-g1k                 =  -1.626157e-01
-g3k                 =  -2.344325e-01
-g5k                 =  -2.420292e-01
-g10k                =  -2.454641e-01
-bass=0.25 -1.83328 -0.665354 0.000553012 0.00489285 -0.162616 -0.234433 -0.242029 -0.245464
-g60                 =  -2.566082e-01
-g100                =  -2.500987e-01
-g200                =  -2.473507e-01
-g400                =  -2.466641e-01
-g1k                 =  -2.464729e-01
-g3k                 =  -2.464526e-01
-g5k                 =  -2.464744e-01
-g10k                =  -2.465880e-01
-bass=0.5 -0.256608 -0.250099 -0.247351 -0.246664 -0.246473 -0.246453 -0.246474 -0.246588
-g60                 =  1.596639e+00
-g100                =  5.805006e-01
-g200                =  -3.691556e-01
-g400                =  -4.909279e-01
-g1k                 =  -3.308821e-01
-g3k                 =  -2.584887e-01
-g5k                 =  -2.509219e-01
-g10k                =  -2.477120e-01
-bass=0.75 1.59664 0.580501 -0.369156 -0.490928 -0.330882 -0.258489 -0.250922 -0.247712
-g60                 =  5.212579e+00
-g100                =  4.858960e+00
-g200                =  3.619913e+00
-g400                =  1.572768e+00
-g1k                 =  5.757259e-02
-g3k                 =  -2.162314e-01
-g5k                 =  -2.358630e-01
-g10k                =  -2.441034e-01
-bass=1 5.21258 4.85896 3.61991 1.57277 0.0575726 -0.216231 -0.235863 -0.244103
---- TREBLE pot (bass centred, mid OFF)
-e switchable mid cut (tone sheet, errata #20)
-g60                 =  -1.409002e-01
-g100                =  -3.227598e-02
-g200                =  1.777456e-01
-g400                =  2.122581e-01
-g1k                 =  -1.096920e+00
-g3k                 =  -6.798449e+00
-g5k                 =  -1.071100e+01
-g10k                =  -1.646882e+01
-treble=0 -0.1409 -0.032276 0.177746 0.212258 -1.09692 -6.79845 -10.711 -16.4688
-g60                 =  -1.983854e-01
-g100                =  -1.406265e-01
-g200                =  -5.130209e-02
-g400                =  -2.297791e-01
-g1k                 =  -1.576040e+00
-g3k                 =  -3.022940e+00
-g5k                 =  -3.236381e+00
-g10k                =  -3.334963e+00
-treble=0.25 -0.198385 -0.140626 -0.0513021 -0.229779 -1.57604 -3.02294 -3.23638 -3.33496
-g60                 =  -2.566082e-01
-g100                =  -2.500987e-01
-g200                =  -2.473507e-01
-g400                =  -2.466641e-01
-g1k                 =  -2.464729e-01
-g3k                 =  -2.464526e-01
-g5k                 =  -2.464744e-01
-g10k                =  -2.465880e-01
-treble=0.5 -0.256608 -0.250099 -0.247351 -0.246664 -0.246473 -0.246453 -0.246474 -0.246588
-g60                 =  -3.149928e-01
-g100                =  -3.592506e-01
-g200                =  -4.272918e-01
-g400                =  -1.296387e-01
-g1k                 =  1.142181e+00
-g3k                 =  1.911492e+00
-g5k                 =  1.995903e+00
-g10k                =  2.032835e+00
-treble=0.75 -0.314993 -0.359251 -0.427292 -0.129639 1.14218 1.91149 1.9959 2.03283
-g60                 =  -3.729663e-01
-g100                =  -4.669032e-01
-g200                =  -6.193218e-01
-g400                =  -2.129388e-01
-g1k                 =  2.351746e+00
-g3k                 =  5.038421e+00
-g5k                 =  5.453188e+00
-g10k                =  5.647395e+00
-treble=1 -0.372966 -0.466903 -0.619322 -0.212939 2.35175 5.03842 5.45319 5.64739
---- MID CUT switch (both pots centred): gain dB at 200 / 400 / 600 / 800 / 1k / 1.5k / 2k / 4k Hz, notch
-g200                =  -2.473507e-01
-g400                =  -2.466640e-01
-g600                =  -2.465371e-01
-g800                =  -2.464930e-01
-g1k                 =  -2.464729e-01
-g15                 =  -2.464545e-01
-g2k                 =  -2.464500e-01
- =  -2.464615e-01
-mid_rsw=1e9 -0.247351 -0.246664 -0.246537 -0.246493 -0.246473 -0.246455 -0.24645 -0.246462 min -0.25008 dB (rsw 1e9 = switch OFF, 1e-3 = ON)
-g200                =  -9.148184e-01
-g400                =  -3.150780e+00
-g600                =  -7.085337e+00
-g800                =  -9.586030e+00
-g1k                 =  -7.639056e+00
-g15                 =  -3.694224e+00
-g2k                 =  -2.317587e+00
-g4k                 =  -1.090594e+00
-mid_rsw=1e-3 -0.914818 -3.15078 -7.08534 -9.58603 -7.63906 -3.69422 -2.31759 -1.09059 min -9.59514 dB (rsw 1e9 = switch OFF, 1e-3 = ON)
+# TONE STACK SWEEP: what the bass, treble, mid-cut and volume controls do
+--- BASS pot (treble at noon, mid cut off)
+bass=0 | 60 Hz=-11.54 100 Hz=-7.73 200 Hz=-3.48 400 Hz=-1.23 1 kHz=-0.57 3 kHz=-0.51 5 kHz=-0.51 10 kHz=-0.52 dB
+bass=0.25 | 60 Hz=-2.1 100 Hz=-0.93 200 Hz=-0.26 400 Hz=-0.26 1 kHz=-0.43 3 kHz=-0.5 5 kHz=-0.51 10 kHz=-0.52 dB
+bass=0.5 | 60 Hz=-0.53 100 Hz=-0.52 200 Hz=-0.51 400 Hz=-0.51 1 kHz=-0.51 3 kHz=-0.51 5 kHz=-0.51 10 kHz=-0.52 dB
+bass=0.75 | 60 Hz=1.33 100 Hz=0.31 200 Hz=-0.63 400 Hz=-0.75 1 kHz=-0.59 3 kHz=-0.52 5 kHz=-0.52 10 kHz=-0.52 dB
+bass=1 | 60 Hz=4.94 100 Hz=4.59 200 Hz=3.36 400 Hz=1.31 1 kHz=-0.21 3 kHz=-0.48 5 kHz=-0.5 10 kHz=-0.52 dB
+--- TREBLE pot (bass at noon, mid cut off)
+treble=0 | 60 Hz=-0.41 100 Hz=-0.3 200 Hz=-0.09 400 Hz=-0.05 1 kHz=-1.36 3 kHz=-7.06 5 kHz=-10.98 10 kHz=-16.74 dB
+treble=0.25 | 60 Hz=-0.47 100 Hz=-0.41 200 Hz=-0.32 400 Hz=-0.49 1 kHz=-1.84 3 kHz=-3.29 5 kHz=-3.5 10 kHz=-3.61 dB
+treble=0.5 | 60 Hz=-0.53 100 Hz=-0.52 200 Hz=-0.51 400 Hz=-0.51 1 kHz=-0.51 3 kHz=-0.51 5 kHz=-0.51 10 kHz=-0.52 dB
+treble=0.75 | 60 Hz=-0.59 100 Hz=-0.63 200 Hz=-0.69 400 Hz=-0.39 1 kHz=0.88 3 kHz=1.65 5 kHz=1.73 10 kHz=1.76 dB
+treble=1 | 60 Hz=-0.64 100 Hz=-0.73 200 Hz=-0.88 400 Hz=-0.48 1 kHz=2.09 3 kHz=4.77 5 kHz=5.19 10 kHz=5.37 dB
+--- MID CUT (bass and treble at noon)
+mid_cut=off | 100 Hz=-0.52 200 Hz=-0.51 400 Hz=-0.51 600 Hz=-0.51 800 Hz=-0.51 1 kHz=-0.51 2 kHz=-0.51 4 kHz=-0.51 dB
+mid_cut=on | 100 Hz=-0.59 200 Hz=-1.09 400 Hz=-3.33 600 Hz=-7.26 800 Hz=-9.77 1 kHz=-7.82 2 kHz=-2.5 4 kHz=-1.27 dB
+--- VOLUME pot (bass and treble at noon): level at 1 kHz relative to full up; treble = 5 kHz against 100 Hz
+volume pot=250k rotation=1 | level=0 dB | treble=0 dB
+volume pot=250k rotation=0.9 | level=-4.7 dB | treble=0.9 dB
+volume pot=250k rotation=0.8 | level=-7.9 dB | treble=3.2 dB
+volume pot=250k rotation=0.7 | level=-10.6 dB | treble=5.5 dB
+volume pot=250k rotation=0.6 | level=-13.4 dB | treble=7.7 dB
+volume pot=250k rotation=0.5 | level=-17.9 dB | treble=9.9 dB
+volume pot=250k rotation=0.4 | level=-19.3 dB | treble=10.2 dB
+volume pot=250k rotation=0.3 | level=-21.3 dB | treble=10.6 dB
+volume pot=250k rotation=0.2 | level=-24.1 dB | treble=11 dB
+volume pot=250k rotation=0.1 | level=-29.4 dB | treble=11.3 dB
+volume pot=100k rotation=1 | level=0 dB | treble=0 dB
+volume pot=100k rotation=0.9 | level=-3 dB | treble=0.1 dB
+volume pot=100k rotation=0.8 | level=-5.7 dB | treble=0.7 dB
+volume pot=100k rotation=0.7 | level=-8.4 dB | treble=1.6 dB
+volume pot=100k rotation=0.6 | level=-11.8 dB | treble=2.8 dB
+volume pot=100k rotation=0.5 | level=-17.5 dB | treble=4 dB
+volume pot=100k rotation=0.4 | level=-19.2 dB | treble=4.2 dB
+volume pot=100k rotation=0.3 | level=-21.4 dB | treble=4.4 dB
+volume pot=100k rotation=0.2 | level=-24.7 dB | treble=4.6 dB
+volume pot=100k rotation=0.1 | level=-30.4 dB | treble=4.8 dB
+volume pot=1meg rotation=1 | level=0 dB | treble=0 dB
+volume pot=1meg rotation=0.9 | level=-9.5 dB | treble=6.6 dB
+volume pot=1meg rotation=0.8 | level=-12.2 dB | treble=11.6 dB
+volume pot=1meg rotation=0.7 | level=-13.4 dB | treble=14.9 dB
+volume pot=1meg rotation=0.6 | level=-14.3 dB | treble=17.4 dB
+volume pot=1meg rotation=0.5 | level=-16.1 dB | treble=19.9 dB
+volume pot=1meg rotation=0.4 | level=-16.8 dB | treble=20.4 dB
+volume pot=1meg rotation=0.3 | level=-17.9 dB | treble=20.9 dB
+volume pot=1meg rotation=0.2 | level=-19.7 dB | treble=21.6 dB
+volume pot=1meg rotation=0.1 | level=-23.5 dB | treble=22.4 dB

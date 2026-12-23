@@ -1,11 +1,35 @@
-R_s(ohm)  Vd_LO(V)  Vd_TYP(V)  Vd_HI(V)   Id_TYP(mA)   [target Vd 8-9 V]
-470 11.9326 3.91664 1.46637 1.30834
-560 12.3353 5.05213 1.65232 1.19479
-680 12.7733 6.26817 1.91349 1.07318
-820 13.182 7.38554 2.25511 0.961446
-1000 13.5956 8.49933 2.91923 0.850067
-1200 13.9541 9.45118 4.47283 0.754882
-1500 14.3613 10.517 6.23182 0.648298
-1800 14.6665 11.305 7.53488 0.569501
-2200 14.9728 12.0867 8.82963 0.491328
-2700 15.2536 12.7951 10.0044 0.420495
+# PREAMP SWEEP: what the spread of the JFETs and the source resistors do to drain voltage, gain and distortion
+jfet=weak R_s=47 | drain=7.7 V, drain-source=7.7 V | gain=52.5 dB | THD= 60.51 80.86 88.2 %
+jfet=weak R_s=100 | drain=8.6 V, drain-source=8.5 V | gain=50 dB | THD= 52.41 74.92 83.6 %
+jfet=weak R_s=220 | drain=10.1 V, drain-source=9.9 V | gain=45.4 dB | THD= 35.94 61.99 73.35 %
+jfet=weak R_s=470 | drain=11.8 V, drain-source=11.6 V | gain=38.9 dB | THD= 17.83 38.44 53.2 %
+jfet=weak R_s=1000 | drain=13.5 V, drain-source=13.2 V | gain=30.4 dB | THD= 5.36 19.89 27.59 %
+jfet=weak R_s=1500 | drain=14.3 V, drain-source=13.9 V | gain=25.2 dB | THD= 2.68 10.63 20.8 %
+jfet=weak R_s=2200 | drain=14.9 V, drain-source=14.5 V | gain=19.9 dB | THD= 1.36 3.77 12.17 %
+jfet=weak R_s=4700 | drain=15.8 V, drain-source=15.3 V | gain=8.7 dB | THD= 0.26 0.61 1.14 %
+jfet=typical R_s=47 | drain=0.7 V, drain-source=0.6 V | gain=-11.4 dB | THD= 2.61 5.43 8.79 %
+jfet=typical R_s=220 | drain=1.1 V, drain-source=0.8 V | gain=1 dB | THD= 1.08 9.26 48.45 %
+jfet=typical R_s=470 | drain=3.7 V, drain-source=3.1 V | gain=40.5 dB | THD= 29.32 26.42 41.27 %
+jfet=typical R_s=1000 | drain=8.4 V, drain-source=7.5 V | gain=31.6 dB | THD= 1.77 6.86 16.04 %
+jfet=typical R_s=1200 | drain=9.3 V, drain-source=8.4 V | gain=29.2 dB | THD= 1.35 3.09 7.89 %
+jfet=typical R_s=1500 | drain=10.4 V, drain-source=9.4 V | gain=26.2 dB | THD= 0.95 2.1 3.84 %
+jfet=typical R_s=2200 | drain=12 V, drain-source=10.9 V | gain=20.7 dB | THD= 0.5 1.07 1.78 %
+jfet=typical R_s=3300 | drain=13.3 V, drain-source=12.2 V | gain=14.7 dB | THD= 0.23 0.48 0.77 %
+jfet=typical R_s=4700 | drain=14.3 V, drain-source=13 V | gain=9.2 dB | THD= 0.1 0.21 0.33 %
+jfet=strong R_s=470 | drain=1.4 V, drain-source=0.6 V | gain=-7.1 dB | THD= 2.49 5.55 11.77 %
+jfet=strong R_s=1000 | drain=5.3 V, drain-source=4.1 V | gain=32.8 dB | THD= 10.15 23.07 27.31 %
+jfet=strong R_s=1500 | drain=8.2 V, drain-source=6.9 V | gain=27.1 dB | THD= 0.69 1.48 6.83 %
+jfet=strong R_s=2200 | drain=10.4 V, drain-source=9 V | gain=21.5 dB | THD= 0.36 0.75 1.22 %
+jfet=strong R_s=3300 | drain=12.2 V, drain-source=10.7 V | gain=15.3 dB | THD= 0.17 0.35 0.54 %
+jfet=strong R_s=4700 | drain=13.5 V, drain-source=11.8 V | gain=9.8 dB | THD= 0.07 0.15 0.24 %
+jfet=limit_1ma_0v5 R_s=47 | drain=8.2 V, drain-source=8.2 V | gain=59.2 dB | THD= 77.46 90.37 92.24 %
+jfet=limit_1ma_0v5 R_s=2200 | drain=15.5 V, drain-source=15.2 V | gain=21.3 dB | THD= 2.27 14.94 23.6 %
+jfet=limit_5ma_3v R_s=2200 | drain=8.7 V, drain-source=6.9 V | gain=20.7 dB | THD= 0.29 0.59 0.92 %
+jfet=limit_5ma_3v R_s=3300 | drain=10.9 V, drain-source=8.9 V | gain=14.6 dB | THD= 0.14 0.28 0.42 %
+jfet=limit_5ma_6v R_s=2200 | drain=4.5 V, drain-source=1.8 V | gain=-6.2 dB | THD= 0.92 1.86 2.86 %
+jfet=limit_5ma_6v R_s=4700 | drain=9.1 V, drain-source=5.4 V | gain=7.6 dB | THD= 0.03 0.07 0.1 %
+jfet=j113_low R_s=2200 | drain=14.9 V, drain-source=14.5 V | gain=22.3 dB | THD= 1.29 8.23 18.99 %
+jfet=j113_mid R_s=2200 | drain=11.5 V, drain-source=10.4 V | gain=23.5 dB | THD= 0.33 0.74 1.42 %
+jfet=j113_high R_s=2200 | drain=5.3 V, drain-source=2.8 V | gain=24.2 dB | THD= 0.11 12.84 21.4 %
+jfet=j113_high R_s=3300 | drain=8.9 V, drain-source=6.3 V | gain=17.4 dB | THD= 0.05 0.11 0.17 %
+jfet=j113_high R_s=4700 | drain=11.2 V, drain-source=8.5 V | gain=11.5 dB | THD= 0.02 0.05 0.08 %

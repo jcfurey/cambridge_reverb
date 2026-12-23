@@ -1,23 +1,91 @@
-Reverb driver (TL072 non-inverting) -- ngspice AC analysis
-* Drives the high-Z Accutronics 4FB2A1C pan directly (no transformer T3).
-* Non-inverting gain = 1 + R_drv1/R_drv2 = 1 + 100k/10k = 11x = 20.83 dB.
-* (netlist-notes.txt sheet 4.)
+REVERB DRIVER (IC1-A) into the pan: the pan's input is a COIL
+* The 4FB2A1C has 1475 ohm only at 1 kHz; it is 200 ohm of wire and 0.233 H (models/coils.lib). Taken for a 1475 ohm resistor,
+* as this deck did until errata #47, everything looks flat. In fact C_rev1 and the coil are a series resonance at 330 Hz, and
+* with the 10 ohm that R_drv3 used to be nothing damped it: 16 dB of peak, more current than a TL072 gives (26 mA), no treble. With
+* R_drv3 = 1k the peak is 3 dB. The CURRENT in the coil moves the springs, so that is what the rows show.
+*   "response"   small signal: coil current for 1 V at TONE_OUT, and against frequency relative to 1 kHz
+*   "2 mA rms"   the drive the pan is rated for (at most 6 mA peak), and how much signal at TONE_OUT gives it
+*   "drive"      loud playing, with the op-amp's rails: 0.8 V peak at TONE_OUT is about full output power. The driver clips
+*                then; R_drv3 keeps the coil near its rated peak all the same.
+* R_drvser / R_drvbias pass half the signal, so that DRVP stays inside the op-amp's input range (errata #46); R_drv1 / R_drv2
+* give it back. The rows R_drv3=10 are the circuit before errata #47, for comparison; it is NOT built.
 
-.include models/opamp1p.sub
-
-V_in IN 0 AC 1
-* TL072 half (aol=200k, GBW=3MHz)
-X1 IN FB OUT OPAMP1P PARAMS: aol=2e5 gbw=3e6
-R_drv1 OUT FB 100k
-R_drv2 FB 0 10k
-* tank-drive coupling (pan input ~1475 ohm modeled as resistive load)
-C_rev1 OUT N1 1u
-R_drv3 N1 TANK 10
-R_pan  TANK 0 1475
+.include models/opamp_rail.sub
+.include models/coils.lib
+V_17 P17 0 17
+R_vbr1 P17 VBIAS_R 4.7k
+R_vbr2 VBIAS_R 0 4.7k
+C_vbr VBIAS_R 0 47u
+V_tone TONE_OUT 0 DC 0 AC 1 SIN(0 0 1000)
+C_drymix TONE_OUT DRMX 1u
+R_drymix DRMX SUMJ 100k
+V_sumj SUMJ 0 8.5                                     ; the summing node: IC1-B holds it at mid-rail
+R_drvser DRMX DRVP 220k
+R_drvbias DRVP VBIAS_R 220k
+XIC1A DRVP R_INV R_DRVO P17 0 OPAMP_RAIL
+R_drv1 R_INV R_DRVO 100k
+R_drv2 R_INV VBIAS_R 4.7k
+C_rev1 R_DRVO TKDRV 1u
+R_drv3 TKDRV TANK_IN 1k
+XREV1 TANK_IN TANK_G TANK_OUT 0 0 TANK4FB
+R_tg TANK_G 0 10
+R_load TANK_OUT 0 1meg                                ; the recovery stage; the springs stand still in this deck
+.options noinit
 
 .control
-ac dec 100 10 100k
-meas ac gain_1k FIND vdb(out) AT=1000     ; expect ~20.8 dB (11x)
-print gain_1k
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+op
+let a = r2(v(DRVP))
+let b = r2(v(R_DRVO))
+let c = r2(v(TKDRV))
+echo "DC | DRVP=$&a V, R_DRVO=$&b V, TKDRV=$&c V (C_rev1 blocks the 8.5 V)"
+foreach rd 1k 10
+  alter r_drv3 = $rd
+  ac dec 500 20 10k
+  let i = mag(v(TANK_G))/10*1e3
+  meas ac g1 FIND vdb(R_DRVO) AT=1000 > /dev/null
+  meas ac i1 FIND i AT=1000 > /dev/null
+  meas ac a FIND i AT=100 > /dev/null
+  meas ac b FIND i AT=200 > /dev/null
+  meas ac c FIND i AT=330 > /dev/null
+  meas ac d FIND i AT=2000 > /dev/null
+  meas ac e FIND i AT=5000 > /dev/null
+  meas ac pk MAX i > /dev/null
+  meas ac fpk MAX_AT i > /dev/null
+  let ga = r1(g1)
+  let i1a = r2(i1)
+  let a1 = r1(db(a/i1))
+  let b1 = r1(db(b/i1))
+  let c1 = r1(db(c/i1))
+  let d1 = r1(db(d/i1))
+  let e1 = r1(db(e/i1))
+  let pk1 = r1(db(pk/i1))
+  let f1 = floor(fpk+0.5)
+  let v2 = floor(2/i1*1e3+0.5)
+  let v3 = floor(2/c*1e3+0.5)
+  echo "response R_drv3=$rd | TONE_OUT to R_DRVO=$&ga dB | coil=$&i1a mA per volt at 1 kHz | re 1 kHz: 100 Hz=$&a1 200 Hz=$&b1 330 Hz=$&c1 2 kHz=$&d1 5 kHz=$&e1 dB | peak=$&pk1 dB at $&f1 Hz"
+  echo "2 mA rms R_drv3=$rd | needs $&v2 mV rms at TONE_OUT at 1 kHz, $&v3 mV rms at 330 Hz"
+end
+foreach rd 1k 10
+  alter r_drv3 = $rd
+  foreach f 330 1000
+    foreach a 0.4 0.8 1.6
+      alter @v_tone[sin] = [ 0 $a $f ]
+      tran 5u 160m 100m 5u
+      let i = v(TANK_G)/10*1e3
+      meas tran ip MAX i > /dev/null
+      meas tran ir RMS i > /dev/null
+      meas tran vo PP v(R_DRVO) > /dev/null
+      meas tran vm MIN v(DRVP) > /dev/null
+      let ip1 = r1(ip)
+      let ir1 = r1(ir)
+      let vo1 = r1(vo)
+      let vm1 = r1(vm)
+      echo "drive R_drv3=$rd $f Hz, $a V pk at TONE_OUT | coil=$&ip1 mA pk, $&ir1 mA rms | R_DRVO=$&vo1 V pp | DRVP down to $&vm1 V"
+      destroy all
+    end
+  end
+end
 .endc
 .end

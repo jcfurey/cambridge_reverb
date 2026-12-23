@@ -1,0 +1,135 @@
+REVERB RECOVERY: from the pan's output coil through Q_rec and the REVERB pot to the summer's output
+* The pan's output is a coil as well: 2250 ohm at 1 kHz, 200 ohm of wire, 0.357 H (models/coils.lib). V_spr is the voltage the
+* springs induce in it; nobody publishes it for a given drive, a few mV is the usual order (assumed). Q_rec is the only
+* JFET stage with its source bypassed by default (C_rec_byp), so its gain follows the JFET, not a resistor ratio.
+* POT_REV is the old amplifier's pot and its value is not known: 100k is ASSUMED, the rows with 10k and 250k show what it
+* does. The wet signal enters the summer through 30k (R_wetmix), which gives back what R_drv3 takes away (errata #47). Those
+* 30k load the wiper and bend the law of a large pot; the second table has the level against rotation, audio taper as in
+* sweep_tonestack.cir. 25k to 100k is best, 250k will do, with 1M nearly everything happens in the last tenth of the travel.
+* JFETs "weak" and "strong" as in sweep_preamp_bias.cir (figure 6 of the MMBF5457 sheet). THD at the summer's output.
+
+.include models/jfet_2n5457.lib
+.include models/opamp_rail.sub
+.include models/coils.lib
+.param POT_REV=100k
+.param lv=1
+V_17 P17 0 17
+R_pre P17 VPRE 100
+C_pre VPRE 0 220u
+R_vbr1 P17 VBIAS_R 4.7k
+R_vbr2 VBIAS_R 0 4.7k
+C_vbr VBIAS_R 0 47u
+V_spr SPR 0 DC 0 AC 1 SIN(0 20m 1000)
+XREV1 TANK_IN TANK_G TANK_OUT 0 SPR TANK4FB
+R_quiet TANK_IN 0 1k                                  ; the driver is silent
+R_tg TANK_G 0 10
+C_rev2 TANK_OUT RF2 22n
+R_rf2 RF2 QRG 1k
+C_rf2 QRG 0 100p
+R_rec_bias QRG 0 1meg
+JQ_rec QRD QRG QRS 2N5457
+R_rec1 VPRE QRD 10k
+R_rec2 QRS 0 2.2k
+C_rec_byp QRS 0 10u
+C_rev4 QRD FS_REV 100n
+RPOT_REV_32 FS_REV WET {POT_REV*(1-lv)+1}
+RPOT_REV_21 WET 0 {POT_REV*lv+1}
+C_wetmix WET WMX 1u
+R_wetmix WMX SUMJ 30k
+V_dry TONE_OUT 0 0                                    ; no dry signal
+C_drymix TONE_OUT DRMX 1u
+R_drymix DRMX SUMJ 100k
+R_mixfb SUMJ BLEND 180k
+C_mixfb SUMJ BLEND 33p
+XIC1B VBIAS_R SUMJ BLEND P17 0 OPAMP_RAIL
+R_load BLEND 0 40k                                    ; what R_trem1 and everything behind it draw, roughly
+.options noinit
+
+.control
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+define thd(m) (100*sqrt(mean((m)*(m))*length(m) - (m)[0]*(m)[0] - (m)[1]*(m)[1])/(m)[1])
+set nfreqs=10
+set polydegree=2
+set fourgridsize=500
+setplot const
+let k = 0
+foreach case typical weak strong pot_10k pot_250k
+  strcmp a $case weak
+  strcmp b $case strong
+  strcmp c $case pot_10k
+  strcmp d $case pot_250k
+  alterparam POT_REV = 100k
+  if $c = 0
+    alterparam POT_REV = 10k
+  end
+  if $d = 0
+    alterparam POT_REV = 250k
+  end
+  reset
+  altermod 2N5457 vto = -1.8
+  altermod 2N5457 beta = 0.92m
+  if $a = 0
+    altermod 2N5457 vto = -0.8
+    altermod 2N5457 beta = 1.5625m
+  end
+  if $b = 0
+    altermod 2N5457 vto = -2.2
+    altermod 2N5457 beta = 1.0331m
+  end
+  op
+  let vd = r1(v(QRD))
+  let vb = r1(v(BLEND))
+  set svd = "$&vd"
+  set svb = "$&vb"
+  ac dec 100 10 100k
+  let g = vdb(BLEND)
+  meas ac gd FIND vdb(QRD) AT=1000 > /dev/null
+  meas ac g1 FIND g AT=1000 > /dev/null
+  meas ac a1 FIND g AT=100 > /dev/null
+  meas ac a2 FIND g AT=300 > /dev/null
+  meas ac a3 FIND g AT=3000 > /dev/null
+  meas ac a4 FIND g AT=6000 > /dev/null
+  let gd1 = r1(gd)
+  let g11 = r1(g1)
+  let b1 = r1(a1-g1)
+  let b2 = r1(a2-g1)
+  let b3 = r1(a3-g1)
+  let b4 = r1(a4-g1)
+  set s1 = "$&gd1"
+  set s2 = "$&g11"
+  set s3 = "$&b1"
+  set s4 = "$&b2"
+  set s5 = "$&b3"
+  set s6 = "$&b4"
+  tran 5u 160m 140m 5u
+  fourier 1000 v(BLEND) > /dev/null
+  let const.k = const.k + 1
+  set n = $&const.k
+  let mg = fourier{$n}1[1]
+  let th = r2(thd(mg))
+  echo "$case | drain=$svd V, BLEND=$svb V | springs to drain=$s1 dB, to BLEND=$s2 dB at 1 kHz | re 1 kHz: 100 Hz=$s3 300 Hz=$s4 3 kHz=$s5 6 kHz=$s6 dB | THD=$&th % at 20 mV pk"
+  destroy all
+end
+echo "--- REVERB pot: level at 1 kHz relative to full up"
+let full = 0
+foreach pot 25k 100k 250k 1meg
+  alterparam POT_REV = $pot
+  foreach p 1 0.9 0.8 0.7 0.5 0.3 0.1
+    let w = ($p gt 0.5) ? 0.15+1.7*($p - 0.5) : 0.3*$p
+    alterparam lv = $&w
+    reset
+    altermod 2N5457 vto = -1.8
+    altermod 2N5457 beta = 0.92m
+    ac lin 1 1000 1000
+    let b = vdb(BLEND)
+    if $p = 1
+      let const.full = b
+    end
+    let l = r1(b-const.full)
+    echo "reverb pot=$pot rotation=$p | level=$&l dB"
+    destroy all
+  end
+end
+.endc
+.end

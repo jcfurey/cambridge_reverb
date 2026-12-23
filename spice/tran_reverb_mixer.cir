@@ -1,43 +1,57 @@
-Reverb wet/dry active summer (IC1-B) -- single-supply, RAIL-AWARE (roast R3/R7)
-* The redesigned mixer: inverting summer on one TL072 half, referenced to
-* VBIAS_R (~8.5V on the +17V rail). Out = -(dry + wet) about VBIAS_R, low-Z.
-* Verifies what the rail-less model could NOT: correct mid-rail bias, unity sum,
-* and real headroom / clipping.
+REVERB SUMMER (IC1-B) ON ITS REAL RAIL: working point, gain of the dry and the wet path, clipping
+* Inverting summer around VBIAS_R, so that a single 17 V supply is enough. Dry gain R_mixfb / R_drymix = 1.8, wet gain
+* R_mixfb / R_wetmix = 6 from the wiper of the reverb pot. The dry gain is there to give back what the divider in front of
+* the output buffer takes (R_rf3 / R_obuf_b, errata #46): together they are 0.9.
+* What it shows: BLEND rests at mid-rail; both gains; that the stage clips at both rails alike, and at which input.
+* C_mixfb and stray capacitance: ac_summer_stability.cir.
 
 .include models/opamp_rail.sub
-
-Vcc   vcc 0 17
-Vbias vb  0 8.5                       ; VBIAS_R (ideal divider stand-in)
-
-* dry and wet program sources (AC-coupled in, like the real C_drymix/C_wetmix)
-Vdry  d 0 SIN(0 {amp} 1000) AC 1
-Vwet  w 0 SIN(0 {amp} 1000 0 0 90)   ; wet ~quadrature, same level
-
-.param amp=0.3                        ; per-source peak (V); override below
-
-Cdry  d  dm   1u
-Rdry  dm sumj 100k
-Cwet  w  wm   1u
-Rwet  wm sumj 100k
-Rfb   sumj out 100k                   ; unity inverting summer
-* (C_mixfb 33 pF across Rfb, errata #31, is left out here: it sets a 48 kHz corner and does
-*  nothing to bias, gain at 1 kHz or headroom -- spice/ac_summer_stability.cir is its sim)
-X1    vb sumj out vcc 0 OPAMP_RAIL
-Rload out 0 47k
+V_17 P17 0 17
+R_vbr1 P17 VBIAS_R 4.7k
+R_vbr2 VBIAS_R 0 4.7k
+C_vbr VBIAS_R 0 47u
+V_tone TONE_OUT 0 DC 0 AC 1 SIN(0 0 1000)
+C_drymix TONE_OUT DRMX 1u
+R_drymix DRMX SUMJ 100k
+R_drvser DRMX DRVP 220k
+R_drvbias DRVP VBIAS_R 220k
+V_wet WET 0 DC 0 AC 0 SIN(0 0 1000)
+C_wetmix WET WMX 1u
+R_wetmix WMX SUMJ 30k
+R_mixfb SUMJ BLEND 180k
+C_mixfb SUMJ BLEND 33p
+XIC1B VBIAS_R SUMJ BLEND P17 0 OPAMP_RAIL
+R_trem1 BLEND TREM_OUT 10k
+R_load TREM_OUT 0 153k                                ; what follows the tremolo node
+.options noinit
 
 .control
-* (1) DC operating point: output must sit at the mid-rail reference (~8.5 V)
+define r2(x) (floor((x)*100+0.5)/100)
 op
-print v(out)
-* (2) summing gain at 1 kHz -- expect ~0 dB (unity inverting summer)
+let a = r2(v(BLEND))
+let b = r2(v(SUMJ))
+let c = r2(v(DRVP))
+echo "DC | BLEND=$&a V, SUMJ=$&b V, DRVP=$&c V"
 ac dec 50 10 100k
-meas ac gain_1k FIND vdb(out) AT=1000
-* (3) headroom / clipping: heavy overdrive must clip at [vsat, Vcc-vsat] = [1.5, 15.5]
-alter @vdry[sin] = [ 0 6 1000 ]
-alter @vwet[sin] = [ 0 6 1000 0 0 90 ]
-tran 10u 60m                 ; long enough for the 1u/100k input caps to settle
-meas tran vmax_od MAX v(out) FROM=40m TO=60m
-meas tran vmin_od MIN v(out) FROM=40m TO=60m
-print gain_1k vmax_od vmin_od
+meas ac gd FIND vdb(BLEND) AT=1000 > /dev/null
+alter v_tone ac = 0
+alter v_wet ac = 1
+ac dec 50 10 100k
+meas ac gw FIND vdb(BLEND) AT=1000 > /dev/null
+let gw1 = r2(gw)
+setplot previous
+let gd1 = r2(gd)
+set sd = "$&gd1"
+setplot next
+echo "gain | dry (TONE_OUT to BLEND)=$sd dB, wet (WET to BLEND)=$&gw1 dB"
+foreach a 0.5 1 2 4 8
+  alter @v_tone[sin] = [ 0 $a 1000 ]
+  tran 5u 400m 380m 5u
+  meas tran hi MAX v(BLEND) > /dev/null
+  meas tran lo MIN v(BLEND) > /dev/null
+  let hi1 = r2(hi)
+  let lo1 = r2(lo)
+  echo "dry=$a V pk at TONE_OUT | BLEND $&lo1 .. $&hi1 V"
+end
 .endc
 .end

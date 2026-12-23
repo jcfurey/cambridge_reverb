@@ -1,10 +1,6 @@
-g_300               =  2.666248e+01
-fhi                 =  7.675220e+03
-flo                 =  1.093420e+01
-g_7p2k              =  2.393232e+01
-g_20k               =  1.765282e+01
-g_300 = 2.666248e+01
-flo = 1.093420e+01
-fhi = 7.675220e+03
-g_7p2k = 2.393232e+01
-g_20k = 1.765282e+01
+# POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
+DC | PA_OUT=16.5 V with 33 V of supply
+load=speaker | 1 kHz=26.62 dB | -3 dB at SPK_P=14 Hz and 7772 Hz, at PA_OUT=10.8 Hz | 5 kHz=-1.47 dB 20 kHz=-8.86 dB re 1 kHz
+load=8ohm | 1 kHz=26.6 dB | -3 dB at SPK_P=15.1 Hz and 7819 Hz, at PA_OUT=10.8 Hz | 5 kHz=-1.45 dB 20 kHz=-8.83 dB re 1 kHz
+load=4ohm | 1 kHz=26.59 dB | -3 dB at SPK_P=22.1 Hz and 7821 Hz, at PA_OUT=10.8 Hz | 5 kHz=-1.45 dB 20 kHz=-8.83 dB re 1 kHz
+load=aged | 1 kHz=26.6 dB | -3 dB at SPK_P=17.8 Hz and 7820 Hz, at PA_OUT=12.2 Hz | 5 kHz=-1.45 dB 20 kHz=-8.83 dB re 1 kHz

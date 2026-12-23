@@ -1,88 +1,158 @@
-LM1875 stage -- phase margin with the HF roll-off in the FEEDBACK (old) vs at the INPUT (new)
-* The LM1875 is not unity-gain stable: "designed to be stable when operated at a closed-loop
-* gain of 10 or greater" (data sheet, Application Hints / Stability). What has to stay >= 10
-* is the NOISE gain 1 + Zf/Zg at the frequencies where the loop gain crosses unity.
+POWER AMP, stability: phase margin of the LM1875 stage as built, with stray capacitance and awkward loads
+* The LM1875 is not unity-gain stable: "designed to be stable when operated at a closed-loop gain of 10 or greater" (data
+* sheet, Application Hints / Stability). What has to stay above 10 is the noise gain, 1 + Zf/Zg, at the frequency where the
+* loop gain falls through 1. So nothing may shunt R_fb: the 1 nF of the first version took the noise gain down to 1 at high
+* frequencies (net=old_1nf, errata #35), and the roll-off for the guitar sits in front of the + input instead (R_lp / C_lp).
+* R_fb / R_gain are 220k / 10k, ten times the first version's (the sheet's single-supply circuit, figure 2, has 200k / 10k),
+* so that C_gain can be a small one (errata #50). The price is a pole with the capacitance at pin 2 (pin, pad and track, 5 to
+* 12 pF): 5 to 11 degrees.
+* The data sheet's Zobel network is 1 ohm + 220 nF (net=sheet_zobel). Here it is 10 ohm + 100 nF, which loads the amplifier
+* less at the frequency that counts and keeps more margin, the more so the higher the output resistance is.
 *
-*   old: C_fb_hf 1 nF across R_fb 22k. Above 16 kHz the noise gain is below 10, above
-*        ~160 kHz it is 1: the loop then closes at the amplifier's unity-gain frequency.
-*   new: feedback purely resistive (noise gain 23 at every frequency); the 7.5 kHz guitar
-*        roll-off is R_lp / C_lp in front of the + input (errata #35).
-*
-* The data sheet gives GBW = 5.5 MHz and the gain >= 10 rule, not the non-dominant poles,
-* so the amplifier is modelled twice (models/opamp3p.sub):
-*   m=1  as marginal as the rule allows: 45 deg of phase margin at a noise gain of 10
-*   m=2  generous: 60 deg at a noise gain of 10
-* cfg=0 is the calibration (a plain gain-of-10 stage), cfg=1 the old circuit, cfg=2 the new.
-* Loop gain T = A.beta, measured by driving the feedback network from a source in place of
-* the output (the output node carries the real load: Zobel + loudspeaker).
+*   amp    sheet   gain and phase as in figure 12 of the data sheet (models/opamp3p.sub)
+*          worst   as marginal as the rule above allows: 45 degrees of phase left at a gain of 10
+*   load   speaker, or none (only R_spk_bl); speaker_10nf = with 10 nF across the terminals (a very long cable, a filter)
+*   rout   open-loop output resistance of the amplifier: not in the data sheet, figure 12 includes it for 8 ohm
+* The loop is not opened: with only the + input driven, loop gain T = v(PA_INV) / (v(PA_BIAS) - v(PA_INV)).
+* 60 degrees and more is quiet, below about 30 a stage rings, at 0 it oscillates. Resonance = highest |T/(1+T)|: what the
+* loop adds to a transient; without a meaning for the old network, where nothing settles.
 
 .include models/opamp3p.sub
-.param cfg = 2
-.param m = 1
-.param p2 = {m==1 ? 800k : 1.5e6}
-.param p3 = {m==1 ? 2.2e6 : 3.0e6}
-.param rfb  = {cfg==0 ? 9k : 22k}
-.param cfb  = {cfg==1 ? 1n : 1e-18}
+.include models/amp_parts.lib
+.param gbw=6.9e6 p2=2.2e6 p3=10e6 rout=0.1
 
-* ---- loop-gain fixture
-Vt   OUTF 0 AC 1
-R_fb OUTF INV {rfb}
-Cfb  OUTF INV {cfb}
-R_gain INV G 1k
-C_gain G 0 22u
-* + input as the loop sees it: the source is an AC ground behind R_lp (new) or directly (old)
-R_lp PA_LP A 1k
-C_lp A 0 22n
-R_bias3 A 0 22k
-Vz PA_LP 0 0
-X1 A INV OUT OPAMP3P PARAMS: aol=31623 gbw=5.5e6 p2={p2} p3={p3} rout=0.1
-R_zobel OUT Z 10
-C_zobel Z 0 100n
-C_out OUT SPK 2200u
-R_vc SPK S1 8
-L_vc S1 S2 0.5m
-R_mres S2 0 56
-L_mres S2 0 22m
-C_mres S2 0 104u
-
-* ---- the same stage closed, for its frequency response (cfg 2: -3 dB of the input filter)
-Vin IN 0 AC 1
-C_in_pa IN LPc 1u
-Rlpc LPc Ac {cfg==2 ? 1k : 1e-3}
-Clpc Ac 0 {cfg==2 ? 22n : 1e-18}
-Rb3c Ac 0 22k
-X2 Ac INVc OUTc OPAMP3P PARAMS: aol=31623 gbw=5.5e6 p2={p2} p3={p3} rout=0.1
-Rfbc OUTc INVc {rfb}
-Cfbc OUTc INVc {cfb}
-Rgc INVc Gc 1k
-Cgc Gc 0 22u
-Rzc OUTc Zc 10
-Czc Zc 0 100n
-Rldc OUTc 0 8
+V_33   P33 0 33
+V_in   PA_IN 0 DC 0 AC 1
+C_in_pa PA_IN PA_LP 1u
+R_lp   PA_LP PA_BIAS 1k
+C_lp   PA_BIAS 0 22n
+R_bias1 P33 PA_BREF 22k
+R_bias2 PA_BREF 0 22k
+C_bref PA_BREF 0 100u
+R_bias3 PA_BREF PA_BIAS 22k
+XIC_PA PA_BIAS PA_INV PA_OUT OPAMP3P PARAMS: gbw={gbw} p2={p2} p3={p3} rout={rout}
+R_fb   PA_OUT PA_INV 220k
+R_gain PA_INV PA_GAIN 10k
+C_gain PA_GAIN 0 2.2u
+C_shunt PA_OUT PA_INV 1e-18                           ; the 1 nF of the first version
+C_pin2 PA_INV 0 1e-18                                 ; stray capacitance
+R_zobel PA_OUT ZOB 10
+C_zobel ZOB 0 100n
+DD1    PA_OUT P33 D4007
+DD2    0 PA_OUT D4007
+C_out  PA_OUT SPK_P 2200u
+R_spk_bl SPK_P 0 1k
+X_spk  SPK_P 0 SPK_10IN
+C_cable SPK_P 0 1e-18
 
 .control
-foreach mm 1 2
-  foreach c 0 1 2
-    alterparam m = $mm
-    alterparam cfg = $c
-    reset
-    ac dec 200 100 20meg
-    let t = -v(out)/v(outf)
-    let tdb = db(t)
-    let tph = 180/PI*cph(t)
-    meas ac fc WHEN tdb=0 FALL=1
-    meas ac ph FIND tph AT=fc
-    let pm = 180 + ph
-    let g = db(v(outc))
-    meas ac g1k FIND g AT=1000
-    let gn = g - g1k
-    meas ac pk MAX gn
-    meas ac fpk MAX_AT gn
-    meas ac f3 WHEN gn=-3 FALL=1
-    let ngc = db(1/abs(v(inv)/v(outf)))
-    meas ac ng FIND ngc AT=fc
-    echo "m=$mm cfg=$c | loop crosses unity at $&fc Hz, noise gain there $&ng dB | PHASE MARGIN=$&pm deg | closed loop: peaking=$&pk dB at $&fpk Hz, -3 dB at $&f3 Hz"
+define r1(x) (floor((x)*10+0.5)/10)
+foreach case 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+  set amp = sheet
+  set net = built
+  set stray = 12
+  set load = speaker
+  set rout = 0.1
+  if $case = 1
+    set stray = 0
   end
+  if $case = 2
+    set stray = 5
+  end
+  if $case = 4
+    set load = none
+  end
+  if $case = 5
+    set load = speaker_10nf
+  end
+  if $case = 6
+    set rout = 2
+  end
+  if $case = 7
+    set rout = 5
+    set load = speaker_10nf
+  end
+  if $case = 8
+    set amp = worst
+  end
+  if $case = 9
+    set amp = worst
+    set rout = 2
+    set load = speaker_10nf
+  end
+  if $case = 10
+    set net = gain_of_10
+    set stray = 0
+  end
+  if $case = 11
+    set net = old_1nf
+    set stray = 0
+  end
+  if $case = 12
+    set net = old_1nf
+    set stray = 0
+    set amp = worst
+  end
+  if $case = 13
+    set net = sheet_zobel
+    set rout = 2
+  end
+  if $case = 14
+    set net = sheet_zobel
+    set rout = 5
+    set load = speaker_10nf
+  end
+  alterparam gbw = 6.9e6
+  alterparam p2 = 2.2e6
+  alterparam p3 = 10e6
+  alterparam rout = $rout
+  strcmp a $amp worst
+  if $a = 0
+    alterparam gbw = 5.5e6
+    alterparam p2 = 800k
+    alterparam p3 = 2.2e6
+  end
+  reset
+  let cs = ($stray + 0.001)*1e-12
+  alter c_pin2 = cs
+  strcmp a $load none
+  if $a = 0
+    alter r.x_spk.r1 = 1e9
+  end
+  strcmp a $load speaker_10nf
+  if $a = 0
+    alter c_cable = 10n
+  end
+  strcmp a $net gain_of_10
+  if $a = 0
+    alter r_fb = 9k
+    alter r_gain = 1k
+    alter c_gain = 22u
+  end
+  strcmp a $net old_1nf
+  if $a = 0
+    alter r_fb = 22k
+    alter r_gain = 1k
+    alter c_gain = 22u
+    alter c_shunt = 1n
+  end
+  strcmp a $net sheet_zobel
+  if $a = 0
+    alter r_zobel = 1
+    alter c_zobel = 220n
+  end
+  ac dec 200 1k 20meg
+  let t = v(PA_INV)/(v(PA_BIAS)-v(PA_INV))
+  let m = db(t)
+  let ph = 180/PI*cph(t)
+  let h = db(t/(1+t))
+  meas ac fc WHEN m=0 FALL=LAST > /dev/null
+  meas ac p FIND ph WHEN m=0 FALL=LAST > /dev/null
+  meas ac hp MAX h > /dev/null
+  let fk = floor(fc/1000+0.5)
+  let pm = floor(180+p+0.5)
+  let pk = r1(hp)
+  echo "amp=$amp net=$net stray=$stray pF load=$load rout=$rout | loop gain 1 at $&fk kHz | phase margin=$&pm deg | resonance=$&pk dB"
 end
 .endc
 .end

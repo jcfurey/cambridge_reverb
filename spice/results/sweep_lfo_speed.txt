@@ -1,19 +1,31 @@
-pot(ohm)  R_arm(ohm)  f0_theory(Hz)  Vpp_out(V)  f_measured(Hz)
-ta                  =  1.599319e+00
-tb                  =  1.693815e+00
-0 15000 10.6103 0.959599 10.5825
-ta                  =  2.752020e+00
-tb                  =  3.003931e+00
-25k 40000 3.97887 0.95955 3.96966
-ta                  =  3.653197e+00
-tb                  =  4.062537e+00
-50k 65000 2.44854 0.959549 2.44296
-ta                  =  5.739043e+00
-tb                  =  6.463250e+00
-100k 115000 1.38396 0.959547 1.38082
-ta                  =  8.234245e+00
-tb                  =  9.273321e+00
-150k 165000 0.964575 0.959547 0.962394
-ta                  =  1.155585e+01
-tb                  =  1.322466e+01
-250k 265000 0.600585 0.959547 0.599229
+# TREMOLO LFO SWEEP: rate against the position of the SPEED pot, and does it run everywhere
+--- 250k_lin
+250k_lin rotation=0 | rate=0.57 Hz | against GND: LFO=5.26 V pp, VB_T=0.9 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.25 | rate=0.75 Hz | against GND: LFO=5.18 V pp, VB_T=0.86 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.5 | rate=1.09 Hz | against GND: LFO=5.03 V pp, VB_T=0.77 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.625 | rate=1.4 Hz | against GND: LFO=4.91 V pp, VB_T=0.7 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.75 | rate=1.97 Hz | against GND: LFO=4.75 V pp, VB_T=0.59 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.85 | rate=2.9 Hz | against GND: LFO=4.6 V pp, VB_T=0.46 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.9 | rate=3.81 Hz | against GND: LFO=4.53 V pp, VB_T=0.38 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=0.95 | rate=5.54 Hz | against GND: LFO=4.48 V pp, VB_T=0.28 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_lin rotation=1 | rate=10.15 Hz | against GND: LFO=4.45 V pp, VB_T=0.18 V pp | amplitude=2.21 then 2.21 V pk | runs
+--- 100k_lin
+100k_lin rotation=0 | rate=1.32 Hz | against GND: LFO=4.94 V pp, VB_T=0.71 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.25 | rate=1.69 Hz | against GND: LFO=4.82 V pp, VB_T=0.64 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.5 | rate=2.34 Hz | against GND: LFO=4.68 V pp, VB_T=0.53 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.625 | rate=2.9 Hz | against GND: LFO=4.6 V pp, VB_T=0.46 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.75 | rate=3.81 Hz | against GND: LFO=4.53 V pp, VB_T=0.38 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.85 | rate=5.08 Hz | against GND: LFO=4.49 V pp, VB_T=0.3 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.9 | rate=6.09 Hz | against GND: LFO=4.47 V pp, VB_T=0.26 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=0.95 | rate=7.61 Hz | against GND: LFO=4.46 V pp, VB_T=0.22 V pp | amplitude=2.21 then 2.21 V pk | runs
+100k_lin rotation=1 | rate=10.15 Hz | against GND: LFO=4.45 V pp, VB_T=0.18 V pp | amplitude=2.21 then 2.21 V pk | runs
+--- 250k_revlog
+250k_revlog rotation=0 | rate=0.57 Hz | against GND: LFO=5.26 V pp, VB_T=0.9 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.25 | rate=0.96 Hz | against GND: LFO=5.09 V pp, VB_T=0.8 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.5 | rate=2.9 Hz | against GND: LFO=4.6 V pp, VB_T=0.46 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.625 | rate=3.53 Hz | against GND: LFO=4.55 V pp, VB_T=0.4 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.75 | rate=4.51 Hz | against GND: LFO=4.5 V pp, VB_T=0.33 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.85 | rate=5.8 Hz | against GND: LFO=4.47 V pp, VB_T=0.27 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.9 | rate=6.77 Hz | against GND: LFO=4.46 V pp, VB_T=0.24 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=0.95 | rate=8.12 Hz | against GND: LFO=4.45 V pp, VB_T=0.21 V pp | amplitude=2.21 then 2.21 V pk | runs
+250k_revlog rotation=1 | rate=10.15 Hz | against GND: LFO=4.45 V pp, VB_T=0.18 V pp | amplitude=2.21 then 2.21 V pk | runs

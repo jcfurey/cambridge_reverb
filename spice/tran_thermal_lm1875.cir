@@ -1,85 +1,80 @@
-LM1875 THERMAL: steady-state junction temperature vs heatsink, and the heatsink's time to saturate
-* Electro-thermal RC ladder (1 W = 1 A, 1 K = 1 V):
-*   junction --RthJC 2 K/W (TI app hint; 3 abs-max)-- case --RthCS-- sink --RthSA-- ambient
-*   Cth: die+tab 0.35 J/K (TO-220 copper tab ~1.5 g), heatsink m*0.9 J/(g K) (aluminium)
-* RthCS: greased mica 1.6 K/W (TI), or 1.0 K/W metal-to-metal (single supply: tab is at
-*   GND = V-, so the LM1875 CAN bolt straight to a grounded chassis/sink -- TI's note).
-* Dissipation on the 33.5 V single rail into 8 ohm, ideal class-B + quiescent
-*   (Pq = 33.5 V x 70 mA typ = 2.3 W):  Pd = Vcc*Vpk/(pi*RL) - Vpk^2/(2*RL) + Pq
-*   idle 2.3 W | worst-case sine Vpk = Vcc/pi = 10.7 V (7.1 W out): 9.4 W | at the 12 W
-*   clip point (Vpk 13.7): 8.8 W | loud music (crest factor ~4, peaks at clip): ~4.0 W avg
-* Runs: (1) steady state Tj for RthSA in {1.5, 2.5, 4, 6, 8, 10} at Ta = 25 / 40 / 55 C,
-*          for idle / worst-sine / music -- what heatsink is actually needed;
-*      (2) transient with the 40 g sink at RthSA 4 K/W: 10 min of "loud set" (worst-case
-*          sine 60 s on / music 60 s) from cold -> how long until the heatsink is saturated and
-*          whether Tj crosses the 150 C limit / ~170 C shutdown.
+HEAT: junction temperature of the LM1875 against the heatsink, steady and during a loud set
+* Temperatures as voltages, heat flow as current (1 K = 1 V, 1 W = 1 A):
+*   junction - R_jc 2 K/W (what the data sheet SNAS524A calculates with on page 8; its table of ratings has 3 K/W, which would
+*   make the junction hotter by 1 K for every watt) - case - R_cs - heatsink - R_sa - air
+*   R_cs 1.6 K/W = mica washer with grease (same page; dry 3.4). The tab is pin 3 and therefore PGND: it must be insulated from
+*   anything that is ground (errata #40). The 1.0 K/W of a bare tab is for a heatsink that touches nothing else.
+*   C_die 0.35 J/K: die and copper tab, about 1 g. C_sink 36 J/K: 40 g of aluminium.
+* Heat into the junction (ideal class B plus the idle current), on a rail that stays at 33.5 V:
+*   2.3 W   idle      9.4 W   the worst sine, 7 W into 8 ohm (not full power)      4.0 W   loud music, average
+* The real rail sags, so 9.4 W is on the safe side: the whole amplifier has 7.1 W at 120 V mains and 8.6 W at 132 V
+* (results/full_amp.txt, power.*.LM1875_dissipation_worst).
+*   steady     each heatsink, each heat, in air of 25 / 40 / 55 C. Limit 150 C; the chip switches itself off near 170 C.
+*   loud_set   40 g, 4 K/W, 40 C, from cold: a minute of the worst sine, a minute of music, ten minutes long
+*   continuous the same heatsink with the worst sine all the time
 
-.param rsa=2.5 rcs=1.6 rjc=2.0 c_die=0.35 m_sink=40 ta=40 pd=9.4
-.param c_sink={m_sink*0.9}
-
-* thermal network (node voltages = temperatures above 0 C)
+.param rsa=4 rcs=1.6 ta=40
 V_ta   TA 0 {ta}
-I_pd   0 TJ DC {pd}
-R_jc   TJ TC {rjc}
-C_die  TJ TA {c_die}
+I_pd   0 TJ DC 9.4 PWL(0 9.4 1e4 9.4)
+R_jc   TJ TC 2
+C_die  TJ TA 0.35
 R_cs   TC TS {rcs}
 R_sa   TS TA {rsa}
-C_sink TS TA {c_sink}
-.ic V(TJ)={ta} V(TC)={ta} V(TS)={ta}
+C_sink TS TA 36
+.ic V(TA)={ta} V(TJ)={ta} V(TC)={ta} V(TS)={ta}
 
 .control
-echo --- steady state Tj (C) with greased mica (RthCS 1.6): one line per RthSA / Pd, columns Ta = 25 / 40 / 55 C
-foreach r 1.5 2.5 4 6 8 10
-  foreach p 2.3 9.4 4.0
-    alterparam rsa = $r
-    alterparam pd = $p
-    alterparam ta = 25
+define r1(x) (floor((x)*10+0.5)/10)
+foreach mount mica bare
+  alterparam rcs = 1.6
+  strcmp m $mount bare
+  if $m = 0
+    alterparam rcs = 1.0
+  end
+  foreach sink 1.5 2.5 4 6 8 10
+    alterparam rsa = $sink
     reset
-    op
-    let tj25 = v(TJ)
-    set s25 = "$&tj25"
-    alterparam ta = 40
-    reset
-    op
-    let tj40 = v(TJ)
-    set s40 = "$&tj40"
-    alterparam ta = 55
-    reset
-    op
-    let tj55 = v(TJ)
-    set s55 = "$&tj55"
-    echo RthSA=$r Pd=$p Tj: $s25 $s40 $s55
+    foreach pd 2.3 4 9.4
+      if ($m <> 0) | ($pd > 9)
+        alter i_pd dc = $pd
+        op
+        let rise = v(TJ) - v(TA)
+        let a = r1(rise+25)
+        let b = r1(rise+40)
+        let c = r1(rise+55)
+        echo "steady tab=$mount sink=$sink K/W heat=$pd W | junction in air of 25 / 40 / 55 C=$&a / $&b / $&c C"
+      end
+    end
   end
 end
-echo --- same, LM1875 bolted directly to a grounded sink (RthCS 1.0), worst sine 9.4 W, Ta 40
-alterparam rcs = 1.0
-alterparam pd = 9.4
-alterparam ta = 40
-foreach r 1.5 2.5 4 6 8 10
-  alterparam rsa = $r
-  reset
-  op
-  let tj = v(TJ)
-  set stj = "$&tj"
-  echo RthSA=$r Tj=$stj
-end
 alterparam rcs = 1.6
-echo --- transient: 40 g sink, RthSA 4, Ta 40: 60 s worst-case sine / 60 s music, 10 minutes
 alterparam rsa = 4
-alterparam ta = 40
 reset
-alter I_pd PWL(0 2.3 1 9.4 60 9.4 61 4.0 120 4.0 121 9.4 180 9.4 181 4.0 240 4.0 241 9.4 300 9.4 301 4.0 360 4.0 361 9.4 420 9.4 421 4.0 480 4.0 481 9.4 540 9.4 541 4.0 600 4.0)
-* start from a cold amp (everything at Ta): uic + .ic, otherwise tran starts at the hot steady state
-tran 0.5 600 uic
-meas tran tj_max MAX v(TJ)
-meas tran ts_max MAX v(TS)
-meas tran tj_60 FIND v(TJ) AT=60
-meas tran tj_300 FIND v(TJ) AT=300
-meas tran tj_540 FIND v(TJ) AT=540
-echo --- continuous worst-case sine, RthSA 4, Ta 40: time for the sink to reach 63 % of its rise
-alter I_pd DC 9.4
-tran 1 900 uic
-meas tran ts_ss FIND v(TS) AT=900
-meas tran tj_ss FIND v(TJ) AT=900
+alter @i_pd[pwl] = [ 0 9.4 60 9.4 61 4 120 4 121 9.4 180 9.4 181 4 240 4 241 9.4 300 9.4 301 4 360 4 361 9.4 420 9.4 421 4 480 4 481 9.4 540 9.4 541 4 600 4 ]
+tran 0.5 600 0 0.5 uic
+meas tran m0 FIND v(TJ) AT=0.01 > /dev/null
+meas tran m1 FIND v(TJ) AT=60 > /dev/null
+meas tran m2 FIND v(TJ) AT=300 > /dev/null
+meas tran m3 FIND v(TJ) AT=540 > /dev/null
+meas tran m4 MAX v(TJ) > /dev/null
+meas tran m5 MAX v(TS) > /dev/null
+let a0 = r1(m0)
+let a1 = r1(m1)
+let a2 = r1(m2)
+let a3 = r1(m3)
+let a4 = r1(m4)
+let a5 = r1(m5)
+echo "loud_set sink=4 K/W 40 g | junction starts at=$&a0 C, after 60 s=$&a1 C 300 s=$&a2 C 540 s=$&a3 C, highest=$&a4 C | heatsink highest=$&a5 C"
+alter @i_pd[pwl] = [ 0 9.4 1e4 9.4 ]
+tran 0.5 900 0 0.5 uic
+let sinkrise = v(TS) - v(TA)
+let lim = 0.632*sinkrise[length(sinkrise)-1]
+meas tran m1 WHEN sinkrise=lim RISE=1 > /dev/null
+meas tran m2 FIND v(TJ) AT=900 > /dev/null
+meas tran m3 FIND v(TS) AT=900 > /dev/null
+let a1 = floor(m1+0.5)
+let a2 = r1(m2)
+let a3 = r1(m3)
+echo "continuous sink=4 K/W 40 g | heatsink reaches 63 % of its rise after=$&a1 s | after 900 s heatsink=$&a3 C junction=$&a2 C"
 .endc
 .end

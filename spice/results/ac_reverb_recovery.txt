@@ -1,0 +1,35 @@
+# REVERB RECOVERY: from the pan's output coil through Q_rec and the REVERB pot to the summer's output
+typical | drain=12 V, BLEND=8.5 V | springs to drain=19.4 dB, to BLEND=35 dB at 1 kHz | re 1 kHz: 100 Hz=-1.4 300 Hz=-0.2 3 kHz=0.1 6 kHz=0.3 dB | THD=0.67 % at 20 mV pk
+weak | drain=15 V, BLEND=8.5 V | springs to drain=18 dB, to BLEND=33.5 dB at 1 kHz | re 1 kHz: 100 Hz=-1.3 300 Hz=-0.1 3 kHz=0.1 6 kHz=0.3 dB | THD=1.38 % at 20 mV pk
+strong | drain=10.5 V, BLEND=8.5 V | springs to drain=21.1 dB, to BLEND=36.6 dB at 1 kHz | re 1 kHz: 100 Hz=-1.5 300 Hz=-0.2 3 kHz=0.1 6 kHz=0.3 dB | THD=0.61 % at 20 mV pk
+pot_10k | drain=12 V, BLEND=8.5 V | springs to drain=15.4 dB, to BLEND=30.7 dB at 1 kHz | re 1 kHz: 100 Hz=-3 300 Hz=-0.4 3 kHz=0.1 6 kHz=0.3 dB | THD=0.68 % at 20 mV pk
+pot_250k | drain=12 V, BLEND=8.5 V | springs to drain=19.8 dB, to BLEND=35.3 dB at 1 kHz | re 1 kHz: 100 Hz=-1.2 300 Hz=-0.1 3 kHz=0.1 6 kHz=0.3 dB | THD=0.66 % at 20 mV pk
+--- REVERB pot: level at 1 kHz relative to full up
+reverb pot=25k rotation=1 | level=0 dB
+reverb pot=25k rotation=0.9 | level=-1.9 dB
+reverb pot=25k rotation=0.8 | level=-4 dB
+reverb pot=25k rotation=0.7 | level=-6.4 dB
+reverb pot=25k rotation=0.5 | level=-15.5 dB
+reverb pot=25k rotation=0.3 | level=-19.6 dB
+reverb pot=25k rotation=0.1 | level=-28.8 dB
+reverb pot=100k rotation=1 | level=0 dB
+reverb pot=100k rotation=0.9 | level=-3.8 dB
+reverb pot=100k rotation=0.8 | level=-6.8 dB
+reverb pot=100k rotation=0.7 | level=-9.5 dB
+reverb pot=100k rotation=0.5 | level=-17.3 dB
+reverb pot=100k rotation=0.3 | level=-20.7 dB
+reverb pot=100k rotation=0.1 | level=-29 dB
+reverb pot=250k rotation=1 | level=0 dB
+reverb pot=250k rotation=0.9 | level=-6.8 dB
+reverb pot=250k rotation=0.8 | level=-10.8 dB
+reverb pot=250k rotation=0.7 | level=-13.8 dB
+reverb pot=250k rotation=0.5 | level=-20.4 dB
+reverb pot=250k rotation=0.3 | level=-23 dB
+reverb pot=250k rotation=0.1 | level=-29.9 dB
+reverb pot=1meg rotation=1 | level=0 dB
+reverb pot=1meg rotation=0.9 | level=-14.6 dB
+reverb pot=1meg rotation=0.8 | level=-19.9 dB
+reverb pot=1meg rotation=0.7 | level=-23.2 dB
+reverb pot=1meg rotation=0.5 | level=-28.4 dB
+reverb pot=1meg rotation=0.3 | level=-29.9 dB
+reverb pot=1meg rotation=0.1 | level=-33.9 dB

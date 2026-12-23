@@ -1,59 +1,144 @@
-MRB (Mid Resonance Boost) -- parallel LC tank, footswitched ground return. ngspice AC analysis
-* Default 600 Hz position: L1 = 1 H, C_mrb = 68 nF -> f0 = 1/(2*pi*sqrt(LC)) ~ 610 Hz.
+MRB ("mid resonance boost"): what the pedal does to the level, from the summer's output to the power amplifier
+* L1 || C_mrb_600 hangs from the signal line to the footswitch line FS_MRB. Pedal closed: everything but the resonance near
+* 600 Hz is shorted away through the 10k of R_mrb_ser. Pedal open: the tank floats on R_fs_mrb and the pedal cable's
+* capacitance, and the response is flat (errata #27).
+* It is a band-pass, NOT a boost (errata #63): no frequency is louder with the pedal closed than with it open, and a chord
+* loses 13 to 15 dB (10 dB(A)). The rows "closed - open" are what the player hears when stepping on it.
 *
-* Topology: a series resistor feeds the signal node, and L1 || C_mrb shunts it. Off
-* resonance the tank is low-Z (shunts the signal); at resonance it is high-Z (signal
-* passes) -> a peak at f0. Swap C_mrb to 120n (~460 Hz) or 47n (~734 Hz) for the optional
-* internal positions.
-*
-* Errata #27 (2026-11): the tank used to return straight to GND, so this band-pass was
-* permanently in the signal path (-29 dB at 100 Hz, -10 dB at 1 kHz: no way to play
-* without it). The tank now returns through the footswitch line FS_MRB:
-*   fs=1  pedal switch CLOSED (FS_MRB = GND)       -> MRB on, the response below
-*   fs=0  switch OPEN / no pedal: only R_fs_mrb 1M (DC return) and the pedal cable's
-*         capacitance (~1 nF for a few metres) hang on FS_MRB -> flat within 1 dB
+* The source is the summer's output behind R_trem1 with the vactrol dark, as on the board (errata #59: without that 10k and
+* the coil's losses the deck was up to 6 dB too good). Coil data are ASSUMED until the bought one is measured: 1 H, 100 ohm
+* of wire, Q 30 of the core at 600 Hz. "fasel_pair" = two red Fasel FL-02R in series, 2 x 563 mH and 2 x 17.5 ohm by their maker.
+* Levels: buffer output PA_IN relative to BLEND with the 6 dB of the divider R_rf3 / R_obuf_b taken out.
+* Chord: open E major (82.4 to 329.6 Hz, six strings of equal level), partials falling as 1/n and as 1/n^1.5, to 6 kHz.
+* position_450 / 750: 120 nF or 47 nF INSTEAD of the 600 Hz capacitors (internal choice, places on the board).
+* The rows "option" are NOT built: R_mrb_ser = 1k, or 10k in series with the pedal's contact. Both soften the loss.
 
-.param fs=1
-V_in    IN 0 AC 1
-C_mrb_in IN N1 100n
-R_mrb_ser N1 MRB_T 10k
-* parallel LC tank to the footswitch line
-L1   MRB_T FS_MRB 1
-R_dcr FS_MRB FS_MRBX 0
-C_mrb_600 MRB_T FS_MRB 22n          ; SMD board: 3 x 22 nF C0G = 66 nF (THT board: one 68 nF film)
+.include models/opamp1p.sub
+.include models/coils.lib
+.param lc=1 rc=100
+V_blend BLEND 0 DC 0 AC 1
+R_trem1 BLEND TREM_OUT 10k
+C_dc_blk TREM_OUT TREM_S 2.2u
+R_tb TREM_S 0 220k
+R_cell TREM_S 0 50meg                                 ; VTL1's cell, dark
+C_mrb_in TREM_OUT MRB_N 100n
+R_mrb_ser MRB_N MRB_T 10k
+XL1 MRB_T FS_MRB COIL PARAMS: l={lc} rdc={rc} q=30 f0=600
+C_mrb_600 MRB_T FS_MRB 22n                            ; SMD board: 3 x 22 nF; THT board: one 68 nF
 C_mrb_600b MRB_T FS_MRB 22n
 C_mrb_600c MRB_T FS_MRB 22n
 R_fs_mrb FS_MRB 0 1meg
-C_cable  FS_MRB 0 1n
-R_fsw    FS_MRB 0 {fs==1 ? 1 : 1e12}
-R_x FS_MRBX 0 1e12
-C_mrb_out MRB_T N2 100n
-* load: C_obuf_in 1u into R_obuf_b 100k (IC2-B buffer input bias)
-C_obuf_in N2 OBUF_IN 1u
-R_mrb_b N2 0 1Meg                     ; DC return for MRB_OUT (errata #39)
-R_obuf_b OBUF_IN 0 100k
+C_cable FS_MRB 0 1n                                   ; a few metres of pedal cable
+R_fsw FS_MRB 0 1                                      ; the pedal's contact
+C_mrb_out MRB_T MRB_OUT 100n
+R_mrb_b MRB_OUT 0 1meg
+C_obuf_in MRB_OUT OBUF_IN 1u
+R_rf3 OBUF_IN OBUF_P 100k
+C_rf3 OBUF_P 0 100p
+R_obuf_b OBUF_P VBIAS_R 100k
+V_vbr VBIAS_R 0 0                                     ; mid-rail is ground for the signal
+XIC2B OBUF_P PA_IN PA_IN OPAMP1P PARAMS: aol=2e5 gbw=3e6
 
 .control
-foreach f 1 0
-  alterparam fs = $f
+define r1(x) (floor((x)*10+0.5)/10)
+define sum(x) (mean(x)*length(x))
+* One bin per hertz, 1 Hz to 10 kHz. Power of the chord in each bin for both slopes, and the A-weighting curve (power).
+setplot const
+let w = vector(10000)+1
+let s1 = 0*w
+let s2 = 0*w
+foreach f0 82.41 123.47 164.81 207.65 246.94 329.63
+  let n = 1
+  while n*$f0 le 6000
+    let i = floor(n*$f0+0.5)-1
+    let s1[i] = s1[i] + 1/n^2
+    let s2[i] = s2[i] + 1/n^3
+    let n = n+1
+  end
+end
+let aw = (12194^2*w^4/((w^2+20.6^2)*sqrt((w^2+107.7^2)*(w^2+737.9^2))*(w^2+12194^2)))^2
+let on = 0*w
+let off = 0*w
+let base = 0*w
+foreach case smd tht fasel_pair cable_300pf position_450 position_750 option_rser_1k option_wire_10k
+  strcmp issmd $case smd
+  strcmp isfas $case fasel_pair
+  strcmp istht $case tht
+  strcmp iscab $case cable_300pf
+  strcmp is450 $case position_450
+  strcmp is750 $case position_750
+  strcmp isser $case option_rser_1k
+  strcmp iswir $case option_wire_10k
+  if $isfas = 0
+    alterparam lc = 1.126
+    alterparam rc = 35
+  else
+    alterparam lc = 1
+    alterparam rc = 100
+  end
   reset
-  ac dec 200 20 20k
-  meas ac vpk   MAX  vdb(obuf_in)
-  meas ac fpk   MAX_AT vdb(obuf_in)
-  meas ac g_100 FIND vdb(obuf_in) AT=100
-  meas ac g_600 FIND vdb(obuf_in) AT=600
-  meas ac g_1k  FIND vdb(obuf_in) AT=1000
-  meas ac g_5k  FIND vdb(obuf_in) AT=5000
-  meas ac g_10k FIND vdb(obuf_in) AT=10000
-  set sv="$&vpk"
-  set sf="$&fpk"
-  set s1="$&g_100"
-  set s6="$&g_600"
-  set sk="$&g_1k"
-  set s5="$&g_5k"
-  set s10="$&g_10k"
-  echo fs=$f peak=$sv dB at $sf Hz | 100 Hz=$s1 dB | 600 Hz=$s6 dB | 1 kHz=$sk dB | 5 kHz=$s5 dB | 10 kHz=$s10 dB
+  if ($istht = 0) | ($is450 = 0) | ($is750 = 0)
+    alter c_mrb_600b = 1f
+    alter c_mrb_600c = 1f
+    alter c_mrb_600 = 68n
+  end
+  if $is450 = 0
+    alter c_mrb_600 = 120n
+  end
+  if $is750 = 0
+    alter c_mrb_600 = 47n
+  end
+  if $iscab = 0
+    alter c_cable = 300p
+  end
+  if $isser = 0
+    alter r_mrb_ser = 1k
+  end
+  if $iswir = 0
+    alter r_fsw = 10k
+  end
+  ac lin 10000 1 10000
+  let const.on = 2*mag(v(PA_IN))
+  alter r_fsw = 1e12
+  ac lin 10000 1 10000
+  let const.off = 2*mag(v(PA_IN))
   destroy all
+  setplot const
+  let a = db(on)
+  let b = db(off)
+  let d = a - b
+  let p1 = r1(vecmax(a))
+  let i = 0
+  while a[i] lt vecmax(a)
+    let i = i+1
+  end
+  let fp = i+1
+  let a1 = r1(a[99])
+  let a2 = r1(a[599])
+  let a3 = r1(a[999])
+  let a4 = r1(a[4999])
+  let b1 = r1(b[99])
+  let b2 = r1(b[599])
+  let b3 = r1(b[999])
+  let b4 = r1(b[4999])
+  let b5 = r1(b[9999])
+  let p2 = r1(vecmax(d))
+  let i = 0
+  while d[i] lt vecmax(d)
+    let i = i+1
+  end
+  let fd = i+1
+  let d1 = r1(d[99])
+  let d2 = r1(d[599])
+  let d3 = r1(d[999])
+  let d4 = r1(d[4999])
+  let c1 = r1(10*log10(sum(s1*on^2)/sum(s1*off^2)))
+  let c2 = r1(10*log10(sum(s2*on^2)/sum(s2*off^2)))
+  let c3 = r1(10*log10(sum(aw*s1*on^2)/sum(aw*s1*off^2)))
+  let c4 = r1(10*log10(sum(aw*s2*on^2)/sum(aw*s2*off^2)))
+  echo "$case | closed: peak=$&p1 dB at $&fp Hz, 100 Hz=$&a1 600 Hz=$&a2 1 kHz=$&a3 5 kHz=$&a4 dB"
+  echo "$case | open: 100 Hz=$&b1 600 Hz=$&b2 1 kHz=$&b3 5 kHz=$&b4 10 kHz=$&b5 dB"
+  echo "$case | closed - open: best=$&p2 dB at $&fd Hz, 100 Hz=$&d1 600 Hz=$&d2 1 kHz=$&d3 5 kHz=$&d4 dB | chord 1/n=$&c1 dB, $&c3 dB(A); 1/n^1.5=$&c2 dB, $&c4 dB(A)"
 end
 .endc
 .end

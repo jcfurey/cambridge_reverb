@@ -1,22 +1,21 @@
-REVERB SUMMER (IC1-B) -- stray capacitance on the summing node and the feedback capacitor that answers it
-* The inverting wet/dry summer has three 100 k resistors meeting at SUMJ (dry in, wet in,
-* feedback). Any capacitance from SUMJ to ground -- the TL072's own input (about 5 pF),
-* its DIP socket pin, the pads and the trace over the ground plane (kicad/gen/rf_audit.py
-* measures 5-6 pF of copper on the routed boards) -- puts a pole INSIDE the feedback loop at
-* 1 / (2 pi 33k C): 480 kHz for 10 pF, below the 1 MHz at which the loop gain crosses unity
-* (3 MHz GBW / noise gain 3). The result is not a loss in the audio band; it is a
-* resonant peak in the closed-loop response around 500-600 kHz: a stage that rings, and
-* that hands any RF arriving on the tank or pedal cables a gain it should not have.
-* This is the one node on the board where a few pF of layout capacitance matter.
-*   cfb = 0     as drawn until errata #31
-*   cfb = 33p   C_mixfb across R_mixfb (C0G): the feedback divider is then capacitive
-*               at high frequency (33 pF against 5-25 pF), the pole is cancelled and the
-*               stage rolls off at 48 kHz -- 0.09 dB down at 7 kHz, 0.7 dB at 20 kHz.
-* Op-amp: TL072 small-signal, 3 MHz GBW with a second pole at 6 MHz (about 63 degrees of
-* phase margin as a follower), 150 ohm open-loop output resistance.
+REVERB SUMMER (IC1-B): stray capacitance on the summing node, the capacitor that answers it, and what that costs in treble
+* Three resistors meet at SUMJ: 100k from the dry signal, 30k from the reverb pot, 180k of feedback. Any capacitance from there
+* to ground (the TL072's input, about 5 pF, its socket pin on the THT board, the copper over the ground plane) makes a pole
+* INSIDE the feedback loop: with the reverb pot half way and 15 pF at 350 kHz, below the 0.5 MHz at which the loop gain
+* reaches one. That is not a loss in the audio band but a resonance above it: a stage that rings and gives gain to radio
+* signals that arrive on the tank or pedal cables. No other node on the board is as sensitive to a few pF of layout (pin 2 of
+* the LM1875 comes second: ac_pa_stability.cir).
+* C_mixfb = 33 pF across R_mixfb (errata #31) removes it at every setting of the pot, and also with the pot unplugged, which
+* is the worst case. (With the pot at an end of its travel it is hardly needed: less resistance at SUMJ, so the pole is higher.)
+*
+* The price: with R_mixfb raised from 100k to 180k (errata #46) the 33 pF set a corner of 27 kHz, 0.4 dB down at 7.5 kHz and
+* 2.1 dB at 20 kHz. That is accepted, because the input low-pass of the power amplifier is 3 dB down at 7.7 kHz and 9 dB at
+* 20 kHz by design (errata #35), and no guitar loudspeaker goes that far. 15 pF would do as well and cost 0.1 dB at 7.5 kHz.
+*
+* Op-amp: TL072, 3 MHz with a second pole at 6 MHz (63 degrees of phase margin as a follower), 150 ohm open-loop output.
+* "peaking" is the highest gain up to 10 MHz over that at 1 kHz. C_mixfb=1f means none.
 
-.param cs=10p
-.param cfb=0
+.param cs=10p POT_REV=100k lv=0.5
 .subckt TL072SS inp inn out
 Gm 0 p inp inn 1m
 Rp p 0 200meg
@@ -27,40 +26,64 @@ C2 r 0 26.5p
 E3 o 0 r 0 1
 Ro o out 150
 .ends
-V_dry DRY 0 AC 1
-C_drymix DRY DRMX 1u
+V_tone TONE_OUT 0 DC 0 AC 1
+C_drymix TONE_OUT DRMX 1u
 R_drymix DRMX SUMJ 100k
-R_wetmix WMX SUMJ 100k
-V_wet WMX 0 0
-R_mixfb SUMJ BLEND 100k
-C_mixfb SUMJ BLEND {cfb + 1f}
+V_pre VPRE 0 0                                        ; the recovery stage is quiet: only its 10k is left of it
+R_rec1 VPRE QRD 10k
+C_rev4 QRD FS_REV 100n
+RPOT_REV_32 FS_REV WET {POT_REV*(1-lv)+1}
+RPOT_REV_21 WET 0 {POT_REV*lv+1}
+C_wetmix WET WMX 1u
+R_wetmix WMX SUMJ 30k
+R_mixfb SUMJ BLEND 180k
+C_mixfb SUMJ BLEND 33p
 C_stray SUMJ 0 {cs}
-X1 0 SUMJ BLEND TL072SS
-* load: R_trem1 10k into the tremolo node, plus the BLEND copper
-R_trem1 BLEND 0 10k
+V_vbr VBIAS_R 0 0                                     ; mid-rail is ground for the signal
+XIC1B VBIAS_R SUMJ BLEND TL072SS
+R_trem1 BLEND TREM_OUT 10k
+R_load TREM_OUT 0 153k                                ; what follows the tremolo node
 C_load BLEND 0 30p
 
 .control
-foreach f 0 33p
-  foreach c 5p 10p 15p 25p
-    alterparam cfb = $f
-    alterparam cs = $c
-    reset
-    ac dec 200 100 10meg
-    meas ac g1k FIND vdb(blend) AT=1000
-    meas ac gpk MAX vdb(blend)
-    meas ac fpk MAX_AT vdb(blend)
-    meas ac g20k FIND vdb(blend) AT=20000
-    meas ac g7k FIND vdb(blend) AT=7000
-    let peak = gpk - g1k
-    let d7 = g7k - g1k
-    let d20 = g20k - g1k
-    set sp="$&peak"
-    set sf="$&fpk"
-    set s7="$&d7"
-    set s20="$&d20"
-    echo cfb=$f cs=$c | peaking=$sp dB at $sf Hz | 7 kHz=$s7 dB | 20 kHz=$s20 dB
-    destroy all
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+foreach cf 33p 1f 15p
+  foreach pot middle down unplugged
+    strcmp isdown $pot down
+    strcmp isoff $pot unplugged
+    if $isdown = 0
+      alterparam lv = 0
+    else
+      alterparam lv = 0.5
+    end
+    foreach c 5p 15p 25p
+      alterparam cs = $c
+      reset
+      alter c_mixfb = $cf
+      if $isoff = 0
+        alter rpot_rev_32 = 1e12
+        alter rpot_rev_21 = 1e12
+      end
+      ac dec 200 100 10meg
+      let g = vdb(BLEND)
+      meas ac g1 FIND g AT=1000 > /dev/null
+      meas ac gp MAX g > /dev/null
+      meas ac fp MAX_AT g > /dev/null
+      meas ac a FIND g AT=7500 > /dev/null
+      meas ac b FIND g AT=20000 > /dev/null
+      let g11 = r2(g1)
+      let pk = r1(gp-g1)
+      let a1 = r2(a-g1)
+      let b1 = r2(b-g1)
+      let fk = floor(fp/1e3+0.5)
+      if pk gt 0
+        echo "C_mixfb=$cf reverb_pot=$pot stray=$c | gain=$&g11 dB | peaking=$&pk dB at $&fk kHz | 7.5 kHz=$&a1 dB, 20 kHz=$&b1 dB"
+      else
+        echo "C_mixfb=$cf reverb_pot=$pot stray=$c | gain=$&g11 dB | peaking=$&pk dB | 7.5 kHz=$&a1 dB, 20 kHz=$&b1 dB"
+      end
+      destroy all
+    end
   end
 end
 .endc

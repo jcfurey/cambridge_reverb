@@ -1,45 +1,73 @@
-Tremolo LFO SWEEP: rate vs the SPEED pot -- the schematic's (2026-09-07) symmetric network
-* This IS the tremolo sheet now (errata #19; the recovered network is kept in
-* sweep_lfo_speed_recovered.cir): put the speed pot in BOTH
-* Wien arms (a dual-gang pot in the same panel hole) so the network attenuation
-* stays exactly 1/3 at every setting and the loop starts everywhere with the
-* existing gain-3.13 / diode-limited amplifier. Series and shunt arm each:
-* R_lfo_ser 15k (min-R floor) + one gang of a 250k lin pot, with C = 1 uF.
-*   f = 1/(2*pi*R*C):  pot 0 -> 10.6 Hz, pot 250k -> 0.60 Hz  (guitar tremolo range)
+TREMOLO LFO SWEEP: rate against the position of the SPEED pot, and does it run everywhere
+* The network of the tremolo sheet (errata #19): one gang of a dual pot in EACH arm of the Wien bridge, so that the
+* attenuation stays the same at every setting. f = 1 / (2 pi (15k + R) 1 uF), a few per cent lower because of the limiter.
+* The recovered network, which hardly ran at all, is kept in sweep_lfo_speed_recovered.cir.
+*
+* Two windows are compared: "runs" means at least 1.5 V peak AND the same in both. (Looking for zero crossings only, as
+* this deck once did, calls a dying oscillation a running one.) Each run starts from the operating point with a kick.
+* "amplitude" is LFO_OUT against VBIAS_T. The LFO's own current moves VBIAS_T too, so a scope between the test points LFO
+* and GND shows more; that figure and the ripple on the test point VB_T are given as well.
+*
+* rotation 0 = counter-clockwise end = slowest. The fitted pot is 250k linear; almost everything happens in the last
+* quarter of its travel. The other two are choices for the panel, NOT the parts list: a 100k linear dual pot, and a 250k
+* reverse-log dual pot (taper taken as 15 % at half rotation, straight below and above).
 
-.include models/opamp1p.sub
-.model DLIM D(Is=2.5n Rs=0.5 N=1.7 Cjo=4p Bv=100)
-
-X1 P N OUT OPAMP1P PARAMS: aol=2e5 gbw=3e6
-R_ser OUT n1 {15k + pot}
-C_ser n1 P 1u
-R_sh  P 0 {15k + pot}
-C_sh  P 0 1u
-R_g N 0 4.7k
-R_f OUT N 10k
-Dl1 OUT N DLIM
-Dl2 N OUT DLIM
-.param pot=0
-.ic v(P)=0.05
+.include models/opamp_rail.sub
+.include models/tremolo.lib
+.param POT_SPD_A=250k POT_SPD_B=250k
+.param r=0
+V_17 P17 0 17
+R_vbt1 P17 VBIAS_T 4.7k
+R_vbt2 VBIAS_T 0 4.7k
+C_vbt VBIAS_T 0 47u
+XIC2A LFO_P LFO_N LFO_OUT P17 0 OPAMP_RAIL
+R_lfo_ser LFO_OUT SPD_A 15k
+RPOT_SPD_A_32 SPD_A WN1 {r*POT_SPD_A+1}
+C_lfo1 WN1 LFO_P 1u
+R_lfo_sh LFO_P SPD_B 15k
+RPOT_SPD_B_32 SPD_B VBIAS_T {r*POT_SPD_B+1}
+C_lfo2 LFO_P VBIAS_T 1u
+R_lfo_fb1 LFO_OUT LFO_N 10k
+R_lfo_fb2 LFO_N VBIAS_T 3.9k
+DLED_rate LFO_OUT LFO_N DLED
+DLED_lim LFO_N LFO_OUT DLED
+I_kick 0 LFO_P PULSE(0 200u 10m 1m 1m 5m 1k)
+.options noinit method=gear
 
 .control
-echo "pot(ohm)  R_arm(ohm)  f0_theory(Hz)  Vpp_out(V)  f_measured(Hz)"
-foreach pot 0 25k 50k 100k 150k 250k
-  alterparam pot=$pot
-  reset
-  let rarm = 15k + $pot
-  let f0 = 1/(2*pi*rarm*1u)
-  let tstop = 3 + 8/f0
-  let tsettle = 3/f0 + 1
-  tran 1m $&tstop 0 1m uic
-  meas tran vpp PP v(out) FROM=$&tsettle TO=$&tstop
-  if $&vpp > 0.2
-    meas tran ta WHEN v(out)=0 RISE=4 FROM=$&tsettle
-    meas tran tb WHEN v(out)=0 RISE=5 FROM=$&tsettle
-    let fm = 1/(tb - ta)
-    echo $pot  $&rarm  $&f0  $&vpp  $&fm
-  else
-    echo $pot  $&rarm  $&f0  $&vpp  NO-OSCILLATION
+define r2(x) (floor((x)*100+0.5)/100)
+foreach pot 250k_lin 100k_lin 250k_revlog
+  strcmp is100 $pot 100k_lin
+  strcmp isrev $pot 250k_revlog
+  echo "--- $pot"
+  foreach rot 0 0.25 0.5 0.625 0.75 0.85 0.9 0.95 1
+    let frac = 1 - $rot
+    if $isrev = 0
+      let frac = ($rot gt 0.5) ? (1-$rot)*0.3 : 1 - 1.7*$rot
+    end
+    if $is100 = 0
+      let frac = frac*0.4
+    end
+    alterparam r = $&frac
+    reset
+    tran 1m 21 0 1m
+    let x = v(LFO_OUT) - v(VBIAS_T)
+    meas tran a1 PP x from=9 to=15 > /dev/null
+    meas tran a2 PP x from=15 to=21 > /dev/null
+    meas tran lg PP v(LFO_OUT) from=15 to=21 > /dev/null
+    meas tran vt PP v(VBIAS_T) from=15 to=21 > /dev/null
+    meas tran per TRIG x VAL=0 RISE=1 TD=15 TARG x VAL=0 RISE=4 TD=15 > /dev/null
+    let p1 = r2(a1/2)
+    let p2 = r2(a2/2)
+    let f = r2(3/per)
+    let lg1 = r2(lg)
+    let vt1 = r2(vt)
+    if (a2 gt 3) & (abs(a2/a1-1) lt 0.02)
+      echo "$pot rotation=$rot | rate=$&f Hz | against GND: LFO=$&lg1 V pp, VB_T=$&vt1 V pp | amplitude=$&p1 then $&p2 V pk | runs"
+    else
+      echo "$pot rotation=$rot | rate=$&f Hz | against GND: LFO=$&lg1 V pp, VB_T=$&vt1 V pp | amplitude=$&p1 then $&p2 V pk | NO-OSCILLATION"
+    end
+    destroy all
   end
 end
 .endc

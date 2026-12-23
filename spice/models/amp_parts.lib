@@ -1,0 +1,74 @@
+* The remaining parts of the amplifier, for decks that simulate more than one stage (spice/full_amp.py).
+* "sheet" = data sheet in datasheets/; what is assumed says so.
+*
+* Bridge KBP410G: 0.94 V at 4 A (sheet DS39310). Clamp diodes 1N4007.
+.model DKBP D(Is=3.2e-9 N=1.68 Rs=0.0075 Cjo=60p Bv=1000)
+.model D4007 D(Is=1e-9 N=1.8 Rs=0.05 Cjo=15p Bv=1000)
+* ESD suppressor of the input and the pedal line: two of these back to back, cathodes together, clamp near +-7 V.
+.model DESD D(Is=1e-15 N=1 Bv=6.5 Ibv=1m Cjo=40p Rs=0.5)
+* Red LED: 1.5 V at 1 mA, 1.7 V at 20 mA (vactrol sheet: 1.65 V typical at 20 mA); the same for the two 3 mm LEDs
+* that limit the tremolo oscillator.
+.model DLED D(Is=1e-18 N=1.7 Rs=3)
+* 2N3904, with the reverse breakdown of its base-emitter junction (rated 6 V, taken as 8 V) as a separate diode.
+.subckt Q2N3904 C B E
+.model QN NPN(Is=6.7f Bf=200 Vaf=74 Ikf=0.08 Rb=10 Rc=1 Cje=4.5p Cjc=3.5p Tf=400p)
+.model DEB D(Is=1e-22 N=1 Bv=8.0 Ibv=100u Rs=20)
+Q1 C B E QN
+D1 B E DEB
+.ends Q2N3904
+*
+* VTL5C1 (and its remakes): LED 2 -> 1, cell 3 - 4. Resistance against LED current from the sheet's three points,
+* 20 k at 1 mA, 600 ohm at 10 mA, 200 ohm at 40 mA; 50 Mohm dark; 5 ms light lag both ways (assumed; sheet: 2.5 ms on, up to 35 ms off).
+.subckt VTL5C1_TYP K A L1 L2
+D1 A s DLED
+Vs s K 0
+Bl lit 0 V = max(i(Vs), 0)
+Rl lit lag 1k
+Cl lag 0 5u
+Br r 0 V = min(50e6, (v(lag) < 10m) ? 20k*pow(max(v(lag),1u)/1m, -1.523) : 600*pow(v(lag)/10m, -0.792))
+Bc L1 L2 I = v(L1,L2)/max(100, v(r))
+.ends VTL5C1_TYP
+*
+* Reverb tank 4FB2A1C: a coil in, a coil out (distributor's table: 1475 ohm and 2250 ohm at 1 kHz, 200 ohm DC each,
+* 2 mA nominal drive, about 6.5 mV out). No springs: the output follows the drive without delay or decay, which is
+* right for levels and wrong for sound. Both commons are joined at the tank's chassis (type "A").
+.subckt TANK_4FB2A1C INH ING OUTH OUTG
+V1 INH a 0
+R1 a b 200
+L1 b ch 0.2326
+R2 ch ING 0.04
+R3 ch OUTG 0.04
+H1 c ch V1 3.25
+R4 c d 200
+L2 d OUTH 0.3567
+C2 OUTH OUTG 200p
+.ends TANK_4FB2A1C
+*
+* A 10 inch 8 ohm guitar loudspeaker: 6.4 ohm coil, 0.5 mH, resonance near 105 Hz (assumed, no sheet for this driver).
+.subckt SPK_10IN P N
+R1 P a 6.4
+L1 a b 0.5m
+R2 b N 40
+L2 b N 15m
+C2 b N 153u
+.ends SPK_10IN
+*
+* A guitar with its controls open: pickup 6 k + 2.5 H, 470 pF of cable (assumed, a common single coil).
+.subckt GUITAR S OUT G
+R1 S a 6k
+L1 a OUT 2.5
+C1 OUT G 470p
+.ends GUITAR
+*
+* Mains transformer AnTek AS-0524 seen from its secondaries, one half conducting at a time (sheet): 25.0 V open at
+* 120 V mains; the load test (21.9 V at 2.7 A, both halves in parallel) and the short-circuit test (6.1 W at 0.48 A)
+* both give 1.15 ohm for (primary + half the secondary); half of that is taken as primary, so 0.575 + 1.15 = 1.72 ohm
+* per half. No leakage inductance (12.7 V x 0.48 A = 6.1 W: the short circuit is resistive), no saturation.
+* vm = mains voltage rms, f = mains frequency, lamp = ohms in series with the primary. SW = 1 V: mains on, 0 V: off.
+.subckt AS0524 A CT B SW PARAMS: vm=120 f=60 lamp=0
+B1 x1 c V =  v(SW)*{vm*25.0/120*1.41421356}*sin(6.28318531*{f}*time)
+B2 x2 c V = -v(SW)*{vm*25.0/120*1.41421356}*sin(6.28318531*{f}*time)
+R1 x1 A 1.72
+R2 x2 B 1.72
+Rl c CT {1m+lamp*0.0434}
+.ends AS0524

@@ -1,80 +1,97 @@
-Tone stack -- fixed-point check: mid-rail bias (rail-aware), noon response, mid cut ON/OFF
-* Same network as sweep_tonestack.cir but with the RAIL-AWARE op-amp so the DC
-* operating point of every IC3 stage is real: everything must sit at VBIAS_3
-* (8.5 V on the +17 V rail), no DC across the pots or the switch (no pops), and
-* TONE_OUT (after C_tout) at 0 V.
+TONE STACK AT NOON: working point, flat response, mid cut
+* The network of the tone sheet from Q2's drain to the summer's input, with rail-aware op-amps, so that the working point is
+* real: every output of IC3 sits at VBIAS_3 (8.5 V), no DC across a pot or the switch (no crackle, no pop), TONE_OUT at 0 V.
+* The signal is halved in front of IC3 (R_ina / R_inb) and given back by its output stage (R_mk1 / R_mk2, gain 4, two of
+* it for the James network): errata #46. Gains are relative to the open-circuit voltage at Q2's drain. All pots at noon
+* except the volume, which is full up. Tables over the whole travel of the pots: sweep_tonestack.cir.
 
 .include models/opamp_rail.sub
-
-Vcc VCC 0 17
-R_vb31 VCC VBIAS_3 100k
-R_vb32 VBIAS_3 0 100k
+.param POT_BASS=250k POT_TREB=250k POT_VOL=250k
+.param rsw=1e12
+V_17 P17 0 17
+R_vb31 P17 VBIAS_3 4.7k
+R_vb32 VBIAS_3 0 4.7k
 C_vb3 VBIAS_3 0 47u
-
-Vin  q2src 0 DC 9 AC 1            ; Q2 drain: ~9 V DC + signal, through R_d 10k
-R_src q2src q2d 10k
-C_cpl_out q2d PREAMP_OUT 1u       ; blocks the drain DC (errata #20)
-R_inb PREAMP_OUT VBIAS_3 1meg
-X_A PREAMP_OUT BUF BUF VCC 0 OPAMP_RAIL
-
-.param rsw=1e9
+V_q2 VPRE 0 DC 16.9 AC 1                              ; Q2's signal current in R_d2 is the same as this source above it
+R_d2 VPRE Q2D 10k
+C_pres Q2D 0 100p
+C_cpl_out Q2D PREAMP_OUT 1u
+R_ina PREAMP_OUT BUFIN 100k
+R_inb BUFIN VBIAS_3 100k
+XIC3A BUFIN BUF BUF P17 0 OPAMP_RAIL
+* passive James network
 R_j1 BUF JA 10k
-R_bA JA JWB 125k
-R_bB JWB JB 125k
+RPOT_BASS_32 JA JWB {POT_BASS/2}
+RPOT_BASS_21 JWB JB {POT_BASS/2}
 C_j1 JA JWB 22n
 C_j2 JWB JB 22n
 R_j2 JB VBIAS_3 10k
 R_j3 JWB JOUT 68k
 C_j3 BUF JTA 2.2n
-R_tA JTA JWT 125k
-R_tB JWT JTB 125k
+RPOT_TREB_32 JTA JWT {POT_TREB/2}
+RPOT_TREB_21 JWT JTB {POT_TREB/2}
 C_j4 JTB VBIAS_3 2.2n
 R_j4 JWT JOUT 1k
-X_B JOUT MKN MK_OUT VCC 0 OPAMP_RAIL
-R_mk1 MK_OUT MKN 10k
-R_mk2 MKN VBIAS_3 10k
+XIC3B JOUT MK_OUT MK_OUT P17 0 OPAMP_RAIL
+* mid cut: IC3-C makes an inductor out of C_gg and R_gg, in series with C_res
 R_mid MK_OUT MID 10k
-R_sw MID MIDSW {rsw}
+R_swmid MID MIDSW {rsw}
+R_midb MID MIDSW 1meg
 C_res MIDSW GYA 22n
 R_gL GYA GYO 4.7k
 C_gg GYA GYP 2.2n
 R_gg GYP VBIAS_3 180k
-X_C GYP GYO GYO VCC 0 OPAMP_RAIL
-X_D MID OBUF OBUF VCC 0 OPAMP_RAIL
+XIC3C GYP GYO GYO P17 0 OPAMP_RAIL
+* output stage, volume pot, and what hangs on its wiper
+XIC3D MID MKN OBUF P17 0 OPAMP_RAIL
+R_mk1 OBUF MKN 30k
+R_mk2 MKN VBIAS_3 10k
 C_tout OBUF VOLTOP 1u
-R_volA VOLTOP TONE_OUT 1k
-R_volB TONE_OUT 0 249k
+RPOT_VOL_32 VOLTOP TONE_OUT 1
+RPOT_VOL_21 TONE_OUT 0 {POT_VOL}
 C_treble VOLTOP TONE_OUT 470p
-R_ld1 TONE_OUT 0 100k
+C_drymix TONE_OUT DRMX 1u
+R_drymix DRMX SUMJ 100k
+V_sumj SUMJ 0 8.5                                     ; the summing node: IC1-B holds it at VBIAS_R
+R_drvser DRMX DRVP 220k
+R_drvbias DRVP VBIAS_R 220k
+V_vbr VBIAS_R 0 8.5
 
 .control
+define r2(x) (floor((x)*100+0.5)/100)
 op
-let v_buf = v(BUF)
-let v_jout = v(JOUT)
-let v_mk = v(MK_OUT)
-let v_mid = v(MID)
-let v_gya = v(GYA)
-let v_obuf = v(OBUF)
-let v_tone = v(TONE_OUT)
-set sbuf = "$&v_buf"
-set sj = "$&v_jout"
-set smk = "$&v_mk"
-set smid = "$&v_mid"
-set sgya = "$&v_gya"
-set sob = "$&v_obuf"
-set stone = "$&v_tone"
-echo DC: BUF=$sbuf JOUT=$sj MK_OUT=$smk MID=$smid GYA=$sgya OBUF=$sob TONE_OUT=$stone   (all IC3 nodes ~8.5 V, TONE_OUT 0 V)
-ac dec 50 20 20k
-meas ac noon_100 FIND vdb(TONE_OUT) AT=100
-meas ac noon_1k FIND vdb(TONE_OUT) AT=1000
-meas ac noon_10k FIND vdb(TONE_OUT) AT=10000
-print noon_100 noon_1k noon_10k
-* (print before the re-run: meas vectors live in the plot they were made in)
-alterparam rsw=1e-3
-reset
-ac dec 100 20 20k
-meas ac mid_800 FIND vdb(TONE_OUT) AT=800
-meas ac mid_min MIN vdb(TONE_OUT) FROM=100 TO=5000
-print mid_800 mid_min
+let a = r2(v(BUF))
+let b = r2(v(JOUT))
+let c = r2(v(MK_OUT))
+let d = r2(v(MID))
+let e = r2(v(MIDSW))
+let f = r2(v(GYA))
+let g = r2(v(OBUF))
+let h = r2(v(TONE_OUT))
+echo "DC | BUF=$&a JOUT=$&b MK_OUT=$&c MID=$&d MIDSW=$&e GYA=$&f OBUF=$&g V | TONE_OUT=$&h V"
+foreach sw open closed
+  strcmp x $sw open
+  if $x = 0
+    alterparam rsw = 1e12
+  else
+    alterparam rsw = 1m
+  end
+  reset
+  ac dec 200 20 20k
+  let m = vdb(TONE_OUT)
+  meas ac g1 FIND m AT=100 > /dev/null
+  meas ac g2 FIND m AT=800 > /dev/null
+  meas ac g3 FIND m AT=1000 > /dev/null
+  meas ac g4 FIND m AT=10000 > /dev/null
+  meas ac lo MIN m FROM=100 TO=5000 > /dev/null
+  meas ac fl MIN_AT m FROM=100 TO=5000 > /dev/null
+  let g1a = r2(g1)
+  let g2a = r2(g2)
+  let g3a = r2(g3)
+  let g4a = r2(g4)
+  let loa = r2(lo)
+  let fla = floor(fl+0.5)
+  echo "noon mid_cut=$sw | 100 Hz=$&g1a dB 800 Hz=$&g2a dB 1 kHz=$&g3a dB 10 kHz=$&g4a dB | lowest 100 Hz to 5 kHz=$&loa dB at $&fla Hz"
+end
 .endc
 .end

@@ -1,7 +1,15 @@
-t1                  =  1.221005e+00
-t2                  =  1.315476e+00
-t1 = 1.221005e+00
-t2 = 1.315476e+00
-period = 9.447100e-02
-freq = 1.058526e+01
-vamp = 4.797768e-01
+# TREMOLO LFO: does it start, how large does it get, how fast does it run
+--- from 1 mV: amplitude in two windows (it must have settled), rate, time until the swing passes 1.5 V
+nudge worst_case=0 speed=1 | amplitude=2.21 then 2.21 V pk | rate=10.15 Hz | 1.5 V after 0.32 s
+nudge worst_case=0 speed=0.85 | amplitude=2.21 then 2.21 V pk | rate=2.9 Hz | 1.5 V after 1.07 s
+nudge worst_case=0 speed=0 | amplitude=2.21 then 2.21 V pk | rate=0.57 Hz | 1.5 V after 5.31 s
+nudge worst_case=1 speed=1 | amplitude=2.04 then 2.04 V pk | rate=10.38 Hz | 1.5 V after 0.69 s
+nudge worst_case=1 speed=0.85 | amplitude=1.99 then 1.99 V pk | rate=3.11 Hz | 1.5 V after 2.95 s
+nudge worst_case=1 speed=0 | amplitude=1.97 then 1.97 V pk | rate=0.62 Hz | 1.5 V after 17.65 s
+--- the same worst case with R_lfo_fb2 = 4.7k (until errata #48), kicked to full swing: it dies
+with_4k7 worst_case=1 speed=0.85 | amplitude=2.64 V pk in the first second, 0 V pk after 11 s
+--- switching on: +17 V comes up in 0.1 s, all capacitors empty; and what is left for LED_rate to blink with
+switch_on worst_case=0 speed=0.85 | amplitude=2.21 V pk after 3-5 s, 2.21 V pk after 20 s | LED_rate peak=68.19 uA average=12.68 uA
+switch_on worst_case=0 speed=0 | amplitude=2.21 V pk after 3-5 s, 2.21 V pk after 20 s | LED_rate peak=68.16 uA average=11 uA
+switch_on worst_case=1 speed=0.85 | amplitude=1.99 V pk after 3-5 s, 1.99 V pk after 20 s | LED_rate peak=26.12 uA average=3.64 uA
+switch_on worst_case=1 speed=0 | amplitude=1.44 V pk after 3-5 s, 1.97 V pk after 20 s | LED_rate peak=23 uA average=2.99 uA

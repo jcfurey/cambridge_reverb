@@ -1,0 +1,12 @@
+* LM317: 1.25 V between OUT and ADJ, 50 uA out of ADJ, a pass transistor that can only source current.
+* Pins: in out adj.  Figures: TI SLVS044Z: reference 1.25 V, ADJ current 50 uA typical, line regulation 0.01 %/V.
+* vdo: drop-out voltage, 1.6 V at 20 mA and 25 C (sheet, figure 6-18).
+* A supply that comes up, an input short with the output still charged (body path OUT to IN) and an open ADJ pin
+* are in the model; the current limit (over 1.5 A) and the thermal shutdown are not.
+.subckt LM317X in out adj PARAMS: vref=1.25 lr=0.0001 iadj=50u vdo=1.6
+.model DREV D(Is=1e-12 N=1 Rs=0.1)
+Bx x 0 V = min(v(in)-{vdo}, v(adj) + {vref}*(1+{lr}*(v(in)-v(out)-15)))
+Bp in out I = max(0, (v(x)-v(out))/0.03)*(v(in)>v(out) ? 1 : 0)
+Ba in adj I = {iadj}*0.5*(1+tanh((v(in)-v(out)-1)/0.2))
+Dr out in DREV
+.ends LM317X

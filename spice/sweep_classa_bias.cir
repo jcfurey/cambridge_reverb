@@ -1,34 +1,47 @@
-Class-A power-stage SWEEP: standing current and crossover distortion vs the bias spreader
-* Same transistor-level output stage as tran_classa_output.cir (single +33.5 V rail,
-* ~0.7 W into 8 ohm -> ~0.38 A peak load current). The bias voltage per base is
-* stepped from a lean Class-AB setting to full Class A. For each step: average
-* supply current (= standing heat, the Class-A tax: P ~ 33.5 V x Iq) and the
-* THD from `fourier` (printed below each row; crossover shows up as ~1 %).
+CLASS A, ILLUSTRATION ONLY: standing current against crossover distortion of a bare output stage
+* The stage of tran_classa_output.cir (two emitter followers, NO feedback, not the LM1875; read its header first), with the
+* bias stepped from a lean class AB to class A, playing 0.55 W into 8 ohm = 0.37 A peak. The notch disappears when the
+* standing current comes near the peak current of the loudspeaker; from there on more current brings only heat.
+* Belongs to the exploration sheet kicad/power_amp_classa.kicad_sch (errata #60).
+*   bias   voltage per base (2 x this between the two bases)
 
 .model QN NPN(Bf=120 Is=2e-13 Vaf=100 Rb=2)
 .model QP PNP(Bf=120 Is=2e-13 Vaf=100 Rb=2)
-
-Vcc vcc 0 33.5
-Vdrv dc 0 DC 16.75 SIN(16.75 3 1000)
-.param vb=0.62
-Vbt bt dc {vb}
-Vbb dc bb {vb}
-Q1 vcc bt out QN
-Q2 0   bb out QP
-Cout out spk 2200u
-Rspk spk 0 8
+V_33   P33 0 33.5
+V_in   drv 0 DC 16.75 SIN(16.75 3 1000)
+V_bt   bt drv 0.62
+V_bb   drv bb 0.62
+Q_up   P33 bt out QN
+Q_dn   0 bb out QP
+C_o    out load 2200u
+R_l    load 0 8
+.options reltol=1e-4 noinit
 
 .control
-echo "vb(V)  Iq_avg(A)  P_standing(W)    (THD from the fourier block that follows each row)"
+define r1(x) (floor((x)*10+0.5)/10)
+define r4(x) (floor((x)*10000+0.5)/10000)
+define thd(m) (100*sqrt(mean((m)*(m))*length(m) - (m)[0]*(m)[0] - (m)[1]*(m)[1])/(m)[1])
+set nfreqs=10
+set polydegree=2
+set fourgridsize=500
+setplot const
+let k = 0
+let i0 = 0
 foreach vb 0.60 0.62 0.66 0.70 0.72 0.74 0.76
-  alterparam vb=$vb
-  reset
-  tran 5u 30m 10m
-  meas tran iq AVG i(vcc)
-  let iqp = -iq
-  let pq = 33.5 * iqp
-  echo ROW $vb  $&iqp  $&pq
-  fourier 1000 v(spk)
+  alter v_bt = $vb
+  alter v_bb = $vb
+  op
+  let const.i0 = -i(v_33)
+  tran 5u 100m 98m 5u
+  fourier 1000 v(load) > /dev/null
+  let const.k = const.k + 1
+  set n = $&const.k
+  let mg = fourier{$n}1[1]
+  let d = r4(thd(mg))
+  let i0 = r4(const.i0)
+  let h = r1(33.5*const.i0)
+  echo "bias=$vb V | at idle=$&i0 A = $&h W of heat | distortion=$&d %"
+  destroy all
 end
 .endc
 .end

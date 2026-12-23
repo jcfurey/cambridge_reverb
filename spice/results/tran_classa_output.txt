@@ -1,5 +1,4 @@
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 1.04864 %, Gridsize: 200, Interpolation Degree: 1
-Warning from checkvalid: vector iq_ab is not available or has zero length.
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.0024951 %, Gridsize: 200, Interpolation Degree: 1
+# CLASS A, ILLUSTRATION ONLY: crossover distortion of a bare output stage, about 0.55 W into 8 ohm
+stage=class_ab | at idle=0.006 A = 0.2 W of heat | playing 0.51 W: average current=0.1132 A distortion=1.0489 %
+stage=class_a | at idle=0.4746 A = 15.9 W of heat | playing 0.56 W: average current=0.4881 A distortion=0.0005 %
+stage=sink_0.5a | at idle=0.4965 A = 16.6 W of heat | playing 0.55 W: average current=0.4965 A distortion=0.1752 %

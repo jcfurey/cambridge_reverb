@@ -1,22 +1,8 @@
-vb(V)  Iq_avg(A)  P_standing(W)    (THD from the fourier block that follows each row)
-ROW 0.60 0.111181 3.72456
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 1.40883 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.62 0.112609 3.77238
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 1.04864 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.66 0.119359 3.99853
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.404409 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.70 0.172783 5.78823
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.0485661 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.72 0.275728 9.23689
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.00843481 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.74 0.487546 16.3328
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.0024951 %, Gridsize: 200, Interpolation Degree: 1
-ROW 0.76 0.844983 28.3069
-Fourier analysis for v(spk):
-  No. Harmonics: 10, THD: 0.00218707 %, Gridsize: 200, Interpolation Degree: 1
+# CLASS A, ILLUSTRATION ONLY: standing current against crossover distortion of a bare output stage
+bias=0.60 V | at idle=0.0028 A = 0.1 W of heat | distortion=1.4097 %
+bias=0.62 V | at idle=0.006 A = 0.2 W of heat | distortion=1.0489 %
+bias=0.66 V | at idle=0.0276 A = 0.9 W of heat | distortion=0.4036 %
+bias=0.70 V | at idle=0.1229 A = 4.1 W of heat | distortion=0.0475 %
+bias=0.72 V | at idle=0.2484 A = 8.3 W of heat | distortion=0.0072 %
+bias=0.74 V | at idle=0.4746 A = 15.9 W of heat | distortion=0.0005 %
+bias=0.76 V | at idle=0.8395 A = 28.1 W of heat | distortion=0.0001 %

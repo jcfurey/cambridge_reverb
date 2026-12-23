@@ -1,6 +1,4 @@
-v(d) = 1.209466e+01
-v(s) = 1.079175e+00
-v(g) = 1.319381e-05
-vds = 1.101548e+01
-av_1k               =  2.256148e+01
-av_1k = 2.256148e+01
+# PREAMP AT REST: drain voltages, gain, bandwidth and input impedance of the default build
+DC | rail +17V_PRE=16.9 V | Q1 drain=12 source=1.08 V | Q2 drain=12 source=1.08 V | 0.49 mA per stage | IC3 input=8.5 V
+gain bypass_caps=none | Q1=10.5 dB Q2=10.2 dB | preamp=20.7 dB, at IC3 14.7 dB | -3 dB at 2.1 Hz and 157.4 kHz | input impedance at 100 Hz=1097 k, 1 kHz=832 k, 5 kHz=247 k
+gain bypass_caps=both | Q1=22.5 dB Q2=22.1 dB | preamp=44.6 dB, at IC3 38.6 dB | -3 dB at 43.3 Hz and 142.6 kHz | input impedance at 100 Hz=1099 k, 1 kHz=795 k, 5 kHz=225 k

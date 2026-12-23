@@ -1,6 +1,8 @@
-Vcc(V)  Vout_dc(V)  clip_hi(V)  clip_lo(V)  Vpk_usable(V)  P_8ohm(W)
-30.0 14.9998 26.9266 3.07327 11.9267 8.89035
-31.75 15.8748 28.6713 3.07865 12.7963 10.2341
-33.5 16.7498 30.416 3.08402 13.666 11.6724
-35.25 17.6248 32.1605 3.08943 14.5355 13.2051
-37.0 18.4998 33.9052 3.09474 15.4052 14.8326
+# POWER AMP, clean output into 8 ohm against the voltage of the +33.5 V rail
+rail=26 V | clean output=7.3 W | average supply current=0.47 A | the output stops 2.6 V below the rail and 2.3 V above ground
+rail=28 V | clean output=8.6 W | average supply current=0.51 A | the output stops 2.6 V below the rail and 2.4 V above ground
+rail=30 V | clean output=10 W | average supply current=0.55 A | the output stops 2.7 V below the rail and 2.5 V above ground
+rail=32 V | clean output=11.5 W | average supply current=0.58 A | the output stops 2.8 V below the rail and 2.6 V above ground
+rail=33 V | clean output=12.3 W | average supply current=0.6 A | the output stops 2.9 V below the rail and 2.6 V above ground
+rail=34 V | clean output=13.2 W | average supply current=0.62 A | the output stops 2.9 V below the rail and 2.7 V above ground
+rail=36 V | clean output=14.9 W | average supply current=0.65 A | the output stops 3 V below the rail and 2.8 V above ground

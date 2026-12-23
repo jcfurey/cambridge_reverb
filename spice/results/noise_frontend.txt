@@ -1,17 +1,8 @@
-g_q2d               =  2.803517e+02
-g_tone              =  2.516188e+02
-g_pa                =  4.693417e+03
-cfg=0 Vd1=9.46727 Vd2=9.46727 | gain(1k) to Q2D=280.352 | Q2D noise density V/rtHz @100Hz=7.30017E-05 @1k=7.63442E-05 @10k=7.26563E-05 | noise_rms(20Hz-20kHz) Q2D=0.0103737 TONE_OUT=0.00931058 PA_OUT=0.122612 | EIN(rms, re Q2D gain)=3.70023E-05 | SNR_at_12W=38.0539 dB
-g_q2d               =  2.803517e+02
-g_tone              =  2.516188e+02
-g_pa                =  4.693417e+03
-cfg=1 Vd1=9.46727 Vd2=9.46727 | gain(1k) to Q2D=280.352 | Q2D noise density V/rtHz @100Hz=7.66698E-06 @1k=8.16288E-06 @10k=7.2552E-06 | noise_rms(20Hz-20kHz) Q2D=0.00122668 TONE_OUT=0.00110103 PA_OUT=0.0157367 | EIN(rms, re Q2D gain)=4.3755E-06 | SNR_at_12W=55.8862 dB
-g_q2d               =  2.802084e+02
-g_tone              =  2.514903e+02
-g_pa                =  4.691018e+03
-cfg=2 Vd1=9.31755 Vd2=9.31755 | gain(1k) to Q2D=280.208 | Q2D noise density V/rtHz @100Hz=2.7854E-06 @1k=3.27201E-06 @10k=1.38345E-06 | noise_rms(20Hz-20kHz) Q2D=0.00068885 TONE_OUT=0.00061836 PA_OUT=0.010201 | EIN(rms, re Q2D gain)=2.45835E-06 | SNR_at_12W=59.6517 dB
-g_q2d               =  2.803517e+02
-g_tone              =  2.516188e+02
-g_pa                =  4.693417e+03
-s : 1
-cfg=3 Vd1=9.46727 Vd2=9.46727 | gain(1k) to Q2D=280.352 | Q2D noise density V/rtHz @100Hz=2.76276E-06 @1k=3.2733E-06 @10k=1.38447E-06 | noise_rms(20Hz-20kHz) Q2D=0.000689177 TONE_OUT=0.000618659 PA_OUT=0.0102052 | EIN(rms, re Q2D gain)=2.45826E-06 | SNR_at_12W=59.6481 dB
+# NOISE: guitar to loudspeaker, REVERB at zero, for the ways the preamp can be populated
+build=as_built volume=1 rail=quiet | loudspeaker=0.52 mV rms, 84.5 dB below full power | EIN=2.82 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
+build=as_built volume=0 rail=quiet | loudspeaker=0.21 mV rms, 92.4 dB below full power
+build=new_opamps volume=1 rail=quiet | loudspeaker=0.56 mV rms, 83.9 dB below full power | EIN=3.05 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
+build=both_caps volume=1 rail=quiet | loudspeaker=6.09 mV rms, 63.2 dB below full power | EIN=2.1 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 1836.6 / 2025.41 / 1032.53
+build=rs_1k2 volume=1 rail=quiet | loudspeaker=9.14 mV rms, 59.7 dB below full power | EIN=2.09 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 2584.02 / 3030.01 / 1499.97
+build=as_built volume=1 rail=no_pre | loudspeaker=1.7 mV rms, 74.3 dB below full power | EIN=9.2 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 1130.84 / 1132.16 / 1112.08
+build=as_built volume=1 rail=no_adj | loudspeaker=16.52 mV rms, 54.5 dB below full power | EIN=89.36 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 11437 / 11444 / 11293.2

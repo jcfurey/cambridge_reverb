@@ -1,2 +1,18 @@
-gain_1k             =  2.082732e+01
-gain_1k = 2.082732e+01
+# REVERB DRIVER (IC1-A) into the pan: the pan's input is a COIL
+DC | DRVP=8.5 V, R_DRVO=8.5 V, TKDRV=0 V (C_rev1 blocks the 8.5 V)
+response R_drv3=1k | TONE_OUT to R_DRVO=20.9 dB | coil=6.26 mA per volt at 1 kHz | re 1 kHz: 100 Hz=-0.5 200 Hz=2.7 330 Hz=3.4 2 kHz=-4.8 5 kHz=-12.4 dB | peak=3.4 dB at 329 Hz
+2 mA rms R_drv3=1k | needs 320 mV rms at TONE_OUT at 1 kHz, 217 mV rms at 330 Hz
+response R_drv3=10 | TONE_OUT to R_DRVO=20.9 dB | coil=8.41 mA per volt at 1 kHz | re 1 kHz: 100 Hz=-0.9 200 Hz=7.6 330 Hz=15.6 2 kHz=-6.7 5 kHz=-14.8 dB | peak=15.6 dB at 329 Hz
+2 mA rms R_drv3=10 | needs 238 mV rms at TONE_OUT at 1 kHz, 40 mV rms at 330 Hz
+drive R_drv3=1k 330 Hz, 0.4 V pk at TONE_OUT | coil=3.7 mA pk, 2.6 mA rms | R_DRVO=8.9 V pp | DRVP down to 8.3 V
+drive R_drv3=1k 330 Hz, 0.8 V pk at TONE_OUT | coil=6.3 mA pk, 4.8 mA rms | R_DRVO=13.5 V pp | DRVP down to 8.1 V
+drive R_drv3=1k 330 Hz, 1.6 V pk at TONE_OUT | coil=6.7 mA pk, 5.1 mA rms | R_DRVO=14.4 V pp | DRVP down to 7.7 V
+drive R_drv3=1k 1000 Hz, 0.4 V pk at TONE_OUT | coil=2.5 mA pk, 1.8 mA rms | R_DRVO=8.9 V pp | DRVP down to 8.3 V
+drive R_drv3=1k 1000 Hz, 0.8 V pk at TONE_OUT | coil=4.7 mA pk, 3.3 mA rms | R_DRVO=14 V pp | DRVP down to 8.1 V
+drive R_drv3=1k 1000 Hz, 1.6 V pk at TONE_OUT | coil=4.8 mA pk, 3.5 mA rms | R_DRVO=14.7 V pp | DRVP down to 7.7 V
+drive R_drv3=10 330 Hz, 0.4 V pk at TONE_OUT | coil=20.2 mA pk, 14.3 mA rms | R_DRVO=8.9 V pp | DRVP down to 8.3 V
+drive R_drv3=10 330 Hz, 0.8 V pk at TONE_OUT | coil=29.9 mA pk, 21.2 mA rms | R_DRVO=13.1 V pp | DRVP down to 8.1 V
+drive R_drv3=10 330 Hz, 1.6 V pk at TONE_OUT | coil=30.1 mA pk, 21.3 mA rms | R_DRVO=14.6 V pp | DRVP down to 7.7 V
+drive R_drv3=10 1000 Hz, 0.4 V pk at TONE_OUT | coil=3.4 mA pk, 2.4 mA rms | R_DRVO=8.9 V pp | DRVP down to 8.3 V
+drive R_drv3=10 1000 Hz, 0.8 V pk at TONE_OUT | coil=6.8 mA pk, 4.4 mA rms | R_DRVO=14.5 V pp | DRVP down to 8.1 V
+drive R_drv3=10 1000 Hz, 1.6 V pk at TONE_OUT | coil=7.9 mA pk, 4.7 mA rms | R_DRVO=15.1 V pp | DRVP down to 7.7 V

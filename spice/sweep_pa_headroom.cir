@@ -1,42 +1,84 @@
-Power-amp headroom SWEEP: clean output ceiling vs the +33.5 V rail (mains -10 % .. +10 %)
-* Roast R2: on a single rail the LM1875 ceilings at ~12 W into 8 ohm, not 18 W.
-* This puts numbers on how that ceiling moves with mains voltage. Rail-aware op-amp
-* (models/opamp_rail.sub, vsat 3 V ~ LM1875 saturation), gain 23x, output cap +
-* 8 ohm load, driven hard so the output clips at both rails (rout 0.05: the vsat
-* figure already carries the load-dependent saturation). Reports the clip
-* levels, the usable peak swing and the corresponding sine power = Vpk^2 / (2 x 8).
+POWER AMP, clean output into 8 ohm against the voltage of the +33.5 V rail
+* The rail limits this amplifier: one supply of about 30 V under load, minus the 2 to 3 V that the LM1875 leaves at either end.
+* The voltage meant here is the one at the chip DURING the note. The transformer gives 33 V at idle and 30 V at full power
+* (results/full_amp.txt, power.*: 26.8 / 29.8 / 32.9 V at 108 / 120 / 132 V mains), so the line that counts is rail=30.
+* full_amp.py finds the same power with the real, sagging supply in front of it.
+*   clean output   the sine power with 1 % distortion, from steps of 2 % in level
+*   supply current  the average the rail delivers then
+* LM1875 on transistor level (models/lm1875.sub). Against figure 5 of the data sheet its output power is right at 30 V,
+* 7 % low at 20 V and 9 % high at 40 V (model.* in results/full_amp.txt).
 
-.include models/opamp_rail.sub
-
-.param vcc=33.5
-Vcc  vcc 0 {vcc}
-* bias divider -> V+/2, input driven hard (2 Vpk x 23 = way past the rail)
-R_b1 vcc pab 22k
-R_b2 pab 0   22k
-Vin  in  0   DC 0 SIN(0 2 1000)
-C_in in pab_in 1u
-R_in pab_in pab 100k
-X1 pab_in inv out vcc 0 OPAMP_RAIL PARAMS: aol=1e5 gbw=2.5e6 rout=0.05 vsat=3
-R_fb  out inv 22k
-R_g   inv gnd_c 1k
-C_g   gnd_c 0 22u
-C_out out spk 2200u
-R_spk spk 0 8
+.include models/lm1875.sub
+.include models/amp_parts.lib
+V_33   P33 0 30
+V_in   PA_IN 0 SIN(0 0.4 1000)
+C_in_pa PA_IN PA_LP 1u
+R_lp   PA_LP PA_BIAS 1k
+C_lp   PA_BIAS 0 22n
+R_bias1 P33 PA_BREF 22k
+R_bias2 PA_BREF 0 22k
+C_bref PA_BREF 0 100u
+R_bias3 PA_BREF PA_BIAS 22k
+XIC_PA PA_BIAS PA_INV 0 PA_OUT P33 LM1875T
+R_fb   PA_OUT PA_INV 220k
+R_gain PA_INV PA_GAIN 10k
+C_gain PA_GAIN 0 2.2u
+R_zobel PA_OUT ZOB 10
+C_zobel ZOB 0 100n
+DD1    PA_OUT P33 D4007
+DD2    0 PA_OUT D4007
+C_out  PA_OUT SPK_P 2200u
+R_spk_bl SPK_P 0 1k
+R_spk  SPK_P 0 8
+.options reltol=1e-3 gmin=1e-12 itl1=500 noinit
 
 .control
-echo "Vcc(V)  Vout_dc(V)  clip_hi(V)  clip_lo(V)  Vpk_usable(V)  P_8ohm(W)"
-foreach vcc 30.0 31.75 33.5 35.25 37.0
-  alterparam vcc=$vcc
-  reset
-  op
-  let x = v(out)
-  set vdc = $&x
-  tran 10u 25m 15m
-  meas tran vmax MAX v(out) FROM=15m TO=25m
-  meas tran vmin MIN v(out) FROM=15m TO=25m
-  let vpk = (vmax - vmin) / 2
-  let p8 = vpk * vpk / 16
-  echo $vcc  $vdc  $&vmax  $&vmin  $&vpk  $&p8
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+define thd(m) (100*sqrt(mean((m)*(m))*length(m) - (m)[0]*(m)[0] - (m)[1]*(m)[1])/(m)[1])
+set nfreqs=10
+set polydegree=2
+set fourgridsize=500
+setplot const
+let k = 0
+let amp = 0
+let d0 = 0
+let d1 = 0
+let p0 = 0
+let p1 = 0
+let cur = 0
+let top = 0
+let bot = 0
+foreach vs 26 28 30 32 33 34 36
+  alter v_33 = $vs
+  let const.amp = ($vs/2-3.5)/21.4
+  let const.d1 = 0
+  while const.d1 < 1
+    let const.d0 = const.d1
+    set a = $&const.amp
+    alter @v_in[sin] = [ 0 $a 1000 ]
+    tran 5u 6m 0 5u
+    fourier 1000 v(SPK_P) > /dev/null
+    let const.k = const.k + 1
+    set n = $&const.k
+    let mg = fourier{$n}1[1]
+    let const.p0 = const.p1
+    let const.d1 = thd(mg)
+    let const.p1 = mg[1]*mg[1]/16
+    meas tran iav AVG i(v_33) from=4m to=6m > /dev/null
+    meas tran hi MAX v(PA_OUT) from=4m to=6m > /dev/null
+    meas tran lo MIN v(PA_OUT) from=4m to=6m > /dev/null
+    let const.cur = -iav
+    let const.top = $vs - hi
+    let const.bot = lo
+    let const.amp = const.amp*1.02
+    destroy all
+  end
+  let w = r1(const.p0 + (const.p1-const.p0)*(1-const.d0)/(const.d1-const.d0))
+  let c = r2(const.cur)
+  let t = r1(const.top)
+  let b = r1(const.bot)
+  echo "rail=$vs V | clean output=$&w W | average supply current=$&c A | the output stops $&t V below the rail and $&b V above ground"
 end
 .endc
 .end

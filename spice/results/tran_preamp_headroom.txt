@@ -1,45 +1,25 @@
-ROW opt=0 vin_pk=0.02 V | out=6.86043 Vpp | gain=44.6858 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 8.35238 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=0 vin_pk=0.05 V | out=14.3925 Vpp | gain=43.1627 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 25.1457 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=0 vin_pk=0.1 V | out=15.0589 Vpp | gain=37.5353 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 34.7436 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=0 vin_pk=0.2 V | out=15.2482 Vpp | gain=31.6232 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 43.4071 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=0 vin_pk=0.5 V | out=15.3405 Vpp | gain=23.7168 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 52.9585 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=1 vin_pk=0.02 V | out=1.78259 Vpp | gain=32.9798 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 0.10247 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=1 vin_pk=0.05 V | out=4.4291 Vpp | gain=32.9263 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 0.265032 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=1 vin_pk=0.1 V | out=8.60729 Vpp | gain=32.6767 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 1.02495 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=1 vin_pk=0.2 V | out=13.2078 Vpp | gain=30.3754 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 13.6821 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=1 vin_pk=0.5 V | out=13.6174 Vpp | gain=22.6819 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 30.7631 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=2 vin_pk=0.02 V | out=0.450939 Vpp | gain=21.0412 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 0.0985827 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=2 vin_pk=0.05 V | out=1.12705 Vpp | gain=21.0389 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 0.247433 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=2 vin_pk=0.1 V | out=2.25148 Vpp | gain=21.0288 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 0.501688 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=2 vin_pk=0.2 V | out=4.48163 Vpp | gain=20.9875 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 1.06266 %, Gridsize: 200, Interpolation Degree: 1
-ROW opt=2 vin_pk=0.5 V | out=10.5879 Vpp | gain=20.4962 dB (THD on the next line)
-Fourier analysis for v(preamp_out):
-  No. Harmonics: 10, THD: 4.66546 %, Gridsize: 200, Interpolation Degree: 1
+# PREAMP HEADROOM: the whole preamp at guitar levels, for the ways it can be populated
+build=as_built in=0.02 V pk | out=0.43 V pp | gain=20.7 dB | THD=0.1 % | IC3 input down to 8.4 V
+build=as_built in=0.05 V pk | out=1.08 V pp | gain=20.7 dB | THD=0.25 % | IC3 input down to 8.2 V
+build=as_built in=0.1 V pk | out=2.17 V pp | gain=20.7 dB | THD=0.5 % | IC3 input down to 8 V
+build=as_built in=0.2 V pk | out=4.31 V pp | gain=20.7 dB | THD=1.06 % | IC3 input down to 7.4 V
+build=as_built in=0.3 V pk | out=6.41 V pp | gain=20.6 dB | THD=1.77 % | IC3 input down to 6.8 V
+build=as_built in=0.5 V pk | out=10.21 V pp | gain=20.2 dB | THD=4.64 % | IC3 input down to 5.7 V
+build=cs1_only in=0.02 V pk | out=1.72 V pp | gain=32.6 dB | THD=0.1 % | IC3 input down to 8.1 V
+build=cs1_only in=0.05 V pk | out=4.26 V pp | gain=32.6 dB | THD=0.26 % | IC3 input down to 7.4 V
+build=cs1_only in=0.1 V pk | out=8.29 V pp | gain=32.3 dB | THD=1.02 % | IC3 input down to 6.4 V
+build=cs1_only in=0.2 V pk | out=12.85 V pp | gain=30.1 dB | THD=13.58 % | IC3 input down to 4.5 V
+build=cs1_only in=0.3 V pk | out=13.27 V pp | gain=26.9 dB | THD=21.65 % | IC3 input down to 4.2 V
+build=cs1_only in=0.5 V pk | out=13.28 V pp | gain=22.5 dB | THD=30.61 % | IC3 input down to 4.2 V
+build=both_caps in=0.02 V pk | out=6.6 V pp | gain=44.4 dB | THD=8.37 % | IC3 input down to 6.5 V
+build=both_caps in=0.05 V pk | out=13.86 V pp | gain=42.8 dB | THD=25.2 % | IC3 input down to 3.5 V
+build=both_caps in=0.1 V pk | out=14.73 V pp | gain=37.3 dB | THD=35.22 % | IC3 input down to 3.3 V
+build=both_caps in=0.2 V pk | out=14.91 V pp | gain=31.4 dB | THD=43.42 % | IC3 input down to 3.2 V
+build=both_caps in=0.3 V pk | out=15.02 V pp | gain=28 dB | THD=51.4 % | IC3 input down to 3.2 V
+build=both_caps in=0.5 V pk | out=15.03 V pp | gain=23.5 dB | THD=53.09 % | IC3 input down to 3.2 V
+build=rs_1k in=0.02 V pk | out=1.52 V pp | gain=31.6 dB | THD=0.34 % | IC3 input down to 8.1 V
+build=rs_1k in=0.05 V pk | out=3.79 V pp | gain=31.6 dB | THD=0.85 % | IC3 input down to 7.5 V
+build=rs_1k in=0.1 V pk | out=7.54 V pp | gain=31.5 dB | THD=1.77 % | IC3 input down to 6.5 V
+build=rs_1k in=0.2 V pk | out=12.87 V pp | gain=30.2 dB | THD=6.92 % | IC3 input down to 5.4 V
+build=rs_1k in=0.3 V pk | out=14.5 V pp | gain=27.7 dB | THD=16.1 % | IC3 input down to 5.2 V
+build=rs_1k in=0.5 V pk | out=14.66 V pp | gain=23.3 dB | THD=30.97 % | IC3 input down to 4.8 V

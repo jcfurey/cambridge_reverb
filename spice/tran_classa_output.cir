@@ -1,36 +1,66 @@
-Class-A vs class-AB output stage -- single +33.5V supply, push-pull followers
-* Demonstrates WHY Class A matters here: with a small (AB) idle bias the push-pull
-* output handoff leaves a crossover notch; biasing the idle current above the peak
-* load current (Class A) removes it. Also reports the standing (idle) current that
-* sets the continuous heat -- the Class-A tax.
-*
-* Driven at ~0.7 W into 8 ohm (3 Vpk at the followers -> ~0.38 A peak load).
+CLASS A, ILLUSTRATION ONLY: crossover distortion of a bare output stage, about 0.55 W into 8 ohm
+* Belongs to the exploration sheet kicad/power_amp_classa.kicad_sch (errata #60), not to the boards.
+* This is NOT the LM1875: two emitter followers without any feedback, driven by an ideal source. It shows what the
+* standing current does to the handover between the two transistors:
+*   class_AB    2 x 0.62 V between the bases: a few mA at idle, the usual notch at the handover
+*   class_A     2 x 0.74 V: both transistors conduct all the time, about 0.5 A
+*   sink_0.5A   bias as in class_AB, and 0.5 A drawn out of the output as the sheet's LM317 does: the upper transistor
+*               alone does the work and never turns off. No notch, but one follower bends more than two that share the work
+* What to expect from the sheet can NOT be read off here: the LM1875 has 90 dB of feedback around its output stage and is
+* at about 0.05 % at 0.7 W and 0.015 % at 20 W in ordinary class AB (data sheet SNAS524A, figure 3 and page 3).
+
 .model QN NPN(Bf=120 Is=2e-13 Vaf=100 Rb=2)
 .model QP PNP(Bf=120 Is=2e-13 Vaf=100 Rb=2)
-
-Vcc vcc 0 33.5
-Vdrv dc 0 DC 16.75 SIN(16.75 3 1000)      ; signal centred on the mid-rail
-.param vb=0.62
-Vbt bt dc {vb}                            ; bias spreader: bt = dc + vb
-Vbb dc bb {vb}                            ;               bb = dc - vb  (2*vb across the bases)
-Q1 vcc bt out QN                          ; top NPN emitter follower
-Q2 0   bb out QP                          ; bottom PNP emitter follower
-Cout out spk 2200u
-Rspk spk 0 8
+V_33   P33 0 33.5
+V_in   drv 0 DC 16.75 SIN(16.75 3 1000)
+V_bt   bt drv 0.62
+V_bb   drv bb 0.62
+Q_up   P33 bt out QN
+Q_dn   0 bb out QP
+I_sink out 0 0
+C_o    out load 2200u
+R_l    load 0 8
+.options reltol=1e-4 noinit
 
 .control
-* ---- class AB: small idle bias -> crossover ----
-alterparam vb=0.62
-reset
-tran 5u 30m 10m
-meas tran iq_ab AVG i(vcc)                ; ~standing + signal current
-fourier 1000 v(spk)                       ; prints THD (crossover -> ~1%)
-* ---- Class A: idle current >= peak load current -> no crossover ----
-alterparam vb=0.74
-reset
-tran 5u 30m 10m
-meas tran iq_a AVG i(vcc)                 ; ~constant Class-A standing current
-fourier 1000 v(spk)                       ; THD collapses
-print iq_ab iq_a
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+define r4(x) (floor((x)*10000+0.5)/10000)
+define thd(m) (100*sqrt(mean((m)*(m))*length(m) - (m)[0]*(m)[0] - (m)[1]*(m)[1])/(m)[1])
+set nfreqs=10
+set polydegree=2
+set fourgridsize=500
+setplot const
+let k = 0
+let i0 = 0
+foreach stage class_AB class_A sink_0.5A
+  strcmp a $stage class_A
+  strcmp s $stage sink_0.5A
+  alter v_bt = 0.62
+  alter v_bb = 0.62
+  alter i_sink = 0
+  if $a = 0
+    alter v_bt = 0.74
+    alter v_bb = 0.74
+  end
+  if $s = 0
+    alter i_sink = 0.5
+  end
+  op
+  let const.i0 = -i(v_33)
+  tran 5u 100m 98m 5u
+  fourier 1000 v(load) > /dev/null
+  let const.k = const.k + 1
+  set n = $&const.k
+  let mg = fourier{$n}1[1]
+  meas tran iav AVG i(v_33) from=98m to=100m > /dev/null
+  let p = r2(mg[1]*mg[1]/16)
+  let d = r4(thd(mg))
+  let i0 = r4(const.i0)
+  let i1 = r4(-iav)
+  let h = r1(33.5*const.i0)
+  echo "stage=$stage | at idle=$&i0 A = $&h W of heat | playing $&p W: average current=$&i1 A distortion=$&d %"
+  destroy all
+end
 .endc
 .end

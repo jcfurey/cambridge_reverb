@@ -1,0 +1,32 @@
+* TL07X: one amplifier of a TL072 / TL074 on its real supply pins, for runs in which it matters what the part does
+* outside its linear range (supply coming up, inputs below the common-mode range, clipping).
+* Pins: inp inn out vcc vee.  Figures: TI SLOS080W, sections 5.8 and 5.9 (old die), 5.7 (new die, TL07xH).
+*   iq          supply current of one amplifier: 1.4 mA typical, 2.5 mA maximum (new die 0.94 mA)
+*   vh, vl      how near the output gets to V+ and V-: 1.5 V (sheet: +-13.5 V at +-15 V, 10 kohm)
+*   ilim, rout  +-26 mA short-circuit current; output resistance
+*   gbw, sr     3 MHz, 13 V/us (sheet: 8 at least, 20 typical); aol 2e5 (200 V/mV typical)
+*   en          input noise density, as the thermal noise of Rn (models/opamp_noise.sub explains the figures)
+*   cmlo, rev   input range. Old die: guaranteed from V- + 4 V, typical from V- + 3 V; when an input goes below that
+*               the output does not follow it but jumps to the positive end ("phase reversal", rev=1; errata #46).
+*               New die: from V- + 1.5 V and no reversal (cmlo=1.5 rev=0). Both are sold under the same part number.
+* The reversal is left out of an operating-point calculation (time = 0), where it would add a second, latched solution:
+* check that the inputs found there lie above cmlo.
+* Below about 3.5 V of supply the amplifier is off and its output lets go: an assumption, no sheet describes it.
+.subckt TL07X inp inn out vcc vee PARAMS: iq=1.4m vh=1.5 vl=1.5 ilim=26m rout=75 cmlo=3 rev=1 aol=2e5 gbw=3e6 sr=13e6 en=18n
+Rn inp inx {en*en/1.6567e-20}
+Rin inx inn 1e12
+Bon on 0 V = 0.5*(1+tanh((v(vcc)-v(vee)-3.5)/0.3))
+Bhi hi 0 V = max(v(vcc)-{vh}, v(vee))
+Blo lo 0 V = min(v(vee)+{vl}, v(hi))
+Bcm cm 0 V = (time > 0) ? 1 - {rev}*0.5*(1-tanh((min(v(inx),v(inn))-v(vee)-{cmlo})/0.05)) : 1
+* input stage: current limited (slew rate) into the compensation capacitor, held between the two output limits;
+* cm = 1 inside the input range, 0 = reversed
+Bgm 0 p I = {sr*1n}*(v(cm)*tanh((v(inx)-v(inn))*{6.2831853*gbw/sr}) + 1-v(cm))
+Rp  p 0 {aol/(6.2831853*gbw*1n)}
+Cp  p 0 1n
+Bcl p 0 I = max(0, v(p)-v(hi)) - max(0, v(lo)-v(p))
+* output stage: resistance, current limit; what it sources comes out of the supply pin
+Bo  0 out I = (v(on)+1e-4)*(v(p)-v(out))/{rout}/sqrt(1+((v(p)-v(out))/({ilim}*{rout}))^2)
+Bq  vcc vee I = {iq}*v(on) + max(0, v(on)*(v(p)-v(out))/{rout}/sqrt(1+((v(p)-v(out))/({ilim}*{rout}))^2))
+Co  out 0 47p
+.ends TL07X

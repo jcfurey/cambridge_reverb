@@ -1,105 +1,170 @@
-Tone stack SWEEP: passive James (Vox-style) bass/treble pots + the switchable mid cut (tone sheet, errata #20)
-* IC3 (TL074): A input buffer, PASSIVE James network, B make-up x2, C gyrator for the
-* series-resonant mid-cut shunt, D output buffer, then the volume pot (max) with the
-* 470 pF bright cap and the downstream loads (summer 100k, tank driver 220k).
-* Pots 250k lin; position 0 = counter-clockwise (cut) .. 1 = clockwise (boost).
-* Tables: gain re 1 V at Q2's drain (dB) vs frequency for each pot position, and mid ON/OFF.
+TONE STACK SWEEP: what the bass, treble, mid-cut and volume controls do
+* The network of ac_tonestack.cir (tone sheet, errata #20 and #46) with every pot over its whole travel. Position 0 =
+* counter-clockwise, 1 = clockwise (boost, louder). Bass and treble are 250k linear. Gains in dB relative to the
+* open-circuit voltage at Q2's drain.
+*
+* The volume pot feeds the summer and the reverb driver, together 81k. That load bends the law of a 250k pot: the second
+* table has the level against rotation for an audio taper (15 % of the resistance at half rotation, straight below and
+* above: an assumption, tapers differ), and what C_treble does to the balance when the pot is turned down.
+* Parts list: 250k. The rows with 100k and 1M show what another pot would do; they are NOT what the parts list says.
 
 .include models/opamp1p.sub
-
-Vin  in 0 AC 1
-R_src in q2d 10k
-C_cpl_out q2d PREAMP_OUT 1u
-R_inb PREAMP_OUT 0 1meg
-X_A PREAMP_OUT BUF BUF OPAMP1P PARAMS: aol=2e5 gbw=3e6
-
-.param pb=0.5 pt=0.5 RVB=250k RVT=250k rsw=1e9
-* bass ladder
+.param POT_BASS=250k POT_TREB=250k POT_VOL=250k
+.param pb=0.5 pt=0.5 rsw=1e12 av=1
+V_q2 VPRE 0 DC 0 AC 1                                 ; Q2's signal current in R_d2 is the same as this source above it
+R_d2 VPRE Q2D 10k
+C_pres Q2D 0 100p
+C_cpl_out Q2D PREAMP_OUT 1u
+R_ina PREAMP_OUT BUFIN 100k
+R_inb BUFIN VBIAS_3 100k
+V_vb3 VBIAS_3 0 0                                     ; mid-rail is ground for the signal
+XIC3A BUFIN BUF BUF OPAMP1P PARAMS: aol=2e5 gbw=3e6
+* passive James network
 R_j1 BUF JA 10k
-R_bA JA JWB {RVB*(1-pb)+1}
-R_bB JWB JB {RVB*pb+1}
+RPOT_BASS_32 JA JWB {POT_BASS*(1-pb)+1}
+RPOT_BASS_21 JWB JB {POT_BASS*pb+1}
 C_j1 JA JWB 22n
 C_j2 JWB JB 22n
-R_j2 JB 0 10k
+R_j2 JB VBIAS_3 10k
 R_j3 JWB JOUT 68k
-* treble ladder
 C_j3 BUF JTA 2.2n
-R_tA JTA JWT {RVT*(1-pt)+1}
-R_tB JWT JTB {RVT*pt+1}
-C_j4 JTB 0 2.2n
+RPOT_TREB_32 JTA JWT {POT_TREB*(1-pt)+1}
+RPOT_TREB_21 JWT JTB {POT_TREB*pt+1}
+C_j4 JTB VBIAS_3 2.2n
 R_j4 JWT JOUT 1k
-* make-up x2
-X_B JOUT MKN MK_OUT OPAMP1P PARAMS: aol=2e5 gbw=3e6
-R_mk1 MK_OUT MKN 10k
-R_mk2 MKN 0 10k
+XIC3B JOUT MK_OUT MK_OUT OPAMP1P PARAMS: aol=2e5 gbw=3e6
 * mid cut
 R_mid MK_OUT MID 10k
-R_sw MID MIDSW {rsw}                    ; SW_MID: 1 mOhm = ON, 1 GOhm = OFF
+R_swmid MID MIDSW {rsw}
+R_midb MID MIDSW 1meg
 C_res MIDSW GYA 22n
 R_gL GYA GYO 4.7k
 C_gg GYA GYP 2.2n
-R_gg GYP 0 180k
-X_C GYP GYO GYO OPAMP1P PARAMS: aol=2e5 gbw=3e6
-* output buffer, volume (max), bright cap, loads
-X_D MID OBUF OBUF OPAMP1P PARAMS: aol=2e5 gbw=3e6
+R_gg GYP VBIAS_3 180k
+XIC3C GYP GYO GYO OPAMP1P PARAMS: aol=2e5 gbw=3e6
+* output stage, volume pot, loads
+XIC3D MID MKN OBUF OPAMP1P PARAMS: aol=2e5 gbw=3e6
+R_mk1 OBUF MKN 30k
+R_mk2 MKN VBIAS_3 10k
 C_tout OBUF VOLTOP 1u
-R_volA VOLTOP TONE_OUT 1k
-R_volB TONE_OUT 0 249k
+RPOT_VOL_32 VOLTOP TONE_OUT {POT_VOL*(1-av)+1}
+RPOT_VOL_21 TONE_OUT 0 {POT_VOL*av+1}
 C_treble VOLTOP TONE_OUT 470p
-R_ld1 TONE_OUT 0 100k
-R_ld2 TONE_OUT 0 220k
+C_drymix TONE_OUT DRMX 1u
+R_drymix DRMX SUMJ 100k
+V_sumj SUMJ 0 0                                       ; the summing node: IC1-B holds it at mid-rail
+R_drvser DRMX DRVP 220k
+R_drvbias DRVP VBIAS_R 220k
+V_vbr VBIAS_R 0 0
 
 .control
-echo "--- BASS pot (treble centred, mid OFF): gain dB at 60 / 100 / 200 / 400 / 1k / 3k / 5k / 10k Hz"
-foreach pb 0 0.25 0.5 0.75 1
-  alterparam pb=$pb
-  reset
-  ac dec 40 20 20k
-  echo ""
-  meas ac g60 FIND vdb(TONE_OUT) AT=60
-  meas ac g100 FIND vdb(TONE_OUT) AT=100
-  meas ac g200 FIND vdb(TONE_OUT) AT=200
-  meas ac g400 FIND vdb(TONE_OUT) AT=400
-  meas ac g1k FIND vdb(TONE_OUT) AT=1000
-  meas ac g3k FIND vdb(TONE_OUT) AT=3000
-  meas ac g5k FIND vdb(TONE_OUT) AT=5000
-  meas ac g10k FIND vdb(TONE_OUT) AT=10000
-  echo bass=$pb  $&g60 $&g100 $&g200 $&g400 $&g1k $&g3k $&g5k $&g10k
-end
-echo "--- TREBLE pot (bass centred, mid OFF)"
-alterparam pb=0.5
-foreach pt 0 0.25 0.5 0.75 1
-  alterparam pt=$pt
-  reset
-  ac dec 40 20 20k
-  echo ""
-  meas ac g60 FIND vdb(TONE_OUT) AT=60
-  meas ac g100 FIND vdb(TONE_OUT) AT=100
-  meas ac g200 FIND vdb(TONE_OUT) AT=200
-  meas ac g400 FIND vdb(TONE_OUT) AT=400
-  meas ac g1k FIND vdb(TONE_OUT) AT=1000
-  meas ac g3k FIND vdb(TONE_OUT) AT=3000
-  meas ac g5k FIND vdb(TONE_OUT) AT=5000
-  meas ac g10k FIND vdb(TONE_OUT) AT=10000
-  echo treble=$pt  $&g60 $&g100 $&g200 $&g400 $&g1k $&g3k $&g5k $&g10k
-end
-echo "--- MID CUT switch (both pots centred): gain dB at 200 / 400 / 600 / 800 / 1k / 1.5k / 2k / 4k Hz, notch"
-alterparam pt=0.5
-foreach rsw 1e9 1e-3
-  alterparam rsw=$rsw
+define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
+echo "--- BASS pot (treble at noon, mid cut off)"
+foreach p 0 0.25 0.5 0.75 1
+  alterparam pb = $p
   reset
   ac dec 100 20 20k
-  echo ""
-  meas ac g200 FIND vdb(TONE_OUT) AT=200
-  meas ac g400 FIND vdb(TONE_OUT) AT=400
-  meas ac g600 FIND vdb(TONE_OUT) AT=600
-  meas ac g800 FIND vdb(TONE_OUT) AT=800
-  meas ac g1k FIND vdb(TONE_OUT) AT=1000
-  meas ac g15 FIND vdb(TONE_OUT) AT=1500
-  meas ac g2k FIND vdb(TONE_OUT) AT=2000
-  meas ac g4k FIND vdb(TONE_OUT) AT=4000
-  meas ac gmin MIN vdb(TONE_OUT) FROM=100 TO=5000
-  echo mid_rsw=$rsw  $&g200 $&g400 $&g600 $&g800 $&g1k $&g15 $&g2k $&g4k   min $&gmin dB   (rsw 1e9 = switch OFF, 1e-3 = ON)
+  let m = vdb(TONE_OUT)
+  meas ac a FIND m AT=60 > /dev/null
+  meas ac b FIND m AT=100 > /dev/null
+  meas ac c FIND m AT=200 > /dev/null
+  meas ac d FIND m AT=400 > /dev/null
+  meas ac e FIND m AT=1000 > /dev/null
+  meas ac f FIND m AT=3000 > /dev/null
+  meas ac g FIND m AT=5000 > /dev/null
+  meas ac h FIND m AT=10000 > /dev/null
+  let a1 = r2(a)
+  let b1 = r2(b)
+  let c1 = r2(c)
+  let d1 = r2(d)
+  let e1 = r2(e)
+  let f1 = r2(f)
+  let g1 = r2(g)
+  let h1 = r2(h)
+  echo "bass=$p | 60 Hz=$&a1 100 Hz=$&b1 200 Hz=$&c1 400 Hz=$&d1 1 kHz=$&e1 3 kHz=$&f1 5 kHz=$&g1 10 kHz=$&h1 dB"
+  destroy all
+end
+echo "--- TREBLE pot (bass at noon, mid cut off)"
+alterparam pb = 0.5
+foreach p 0 0.25 0.5 0.75 1
+  alterparam pt = $p
+  reset
+  ac dec 100 20 20k
+  let m = vdb(TONE_OUT)
+  meas ac a FIND m AT=60 > /dev/null
+  meas ac b FIND m AT=100 > /dev/null
+  meas ac c FIND m AT=200 > /dev/null
+  meas ac d FIND m AT=400 > /dev/null
+  meas ac e FIND m AT=1000 > /dev/null
+  meas ac f FIND m AT=3000 > /dev/null
+  meas ac g FIND m AT=5000 > /dev/null
+  meas ac h FIND m AT=10000 > /dev/null
+  let a1 = r2(a)
+  let b1 = r2(b)
+  let c1 = r2(c)
+  let d1 = r2(d)
+  let e1 = r2(e)
+  let f1 = r2(f)
+  let g1 = r2(g)
+  let h1 = r2(h)
+  echo "treble=$p | 60 Hz=$&a1 100 Hz=$&b1 200 Hz=$&c1 400 Hz=$&d1 1 kHz=$&e1 3 kHz=$&f1 5 kHz=$&g1 10 kHz=$&h1 dB"
+  destroy all
+end
+echo "--- MID CUT (bass and treble at noon)"
+alterparam pt = 0.5
+foreach sw off on
+  strcmp x $sw off
+  if $x = 0
+    alterparam rsw = 1e12
+  else
+    alterparam rsw = 1m
+  end
+  reset
+  ac dec 200 20 20k
+  let m = vdb(TONE_OUT)
+  meas ac a FIND m AT=100 > /dev/null
+  meas ac b FIND m AT=200 > /dev/null
+  meas ac c FIND m AT=400 > /dev/null
+  meas ac d FIND m AT=600 > /dev/null
+  meas ac e FIND m AT=800 > /dev/null
+  meas ac f FIND m AT=1000 > /dev/null
+  meas ac g FIND m AT=2000 > /dev/null
+  meas ac h FIND m AT=4000 > /dev/null
+  let a1 = r2(a)
+  let b1 = r2(b)
+  let c1 = r2(c)
+  let d1 = r2(d)
+  let e1 = r2(e)
+  let f1 = r2(f)
+  let g1 = r2(g)
+  let h1 = r2(h)
+  echo "mid_cut=$sw | 100 Hz=$&a1 200 Hz=$&b1 400 Hz=$&c1 600 Hz=$&d1 800 Hz=$&e1 1 kHz=$&f1 2 kHz=$&g1 4 kHz=$&h1 dB"
+  destroy all
+end
+alterparam rsw = 1e12
+echo "--- VOLUME pot (bass and treble at noon): level at 1 kHz relative to full up; treble = 5 kHz against 100 Hz"
+setplot const
+let full = 0
+foreach pot 250k 100k 1meg
+  alterparam POT_VOL = $pot
+  foreach p 1 0.9 0.8 0.7 0.6 0.5 0.4 0.3 0.2 0.1
+    let w = ($p gt 0.5) ? 0.15+1.7*($p - 0.5) : 0.3*$p
+    alterparam av = $&w
+    reset
+    ac dec 100 20 20k
+    let m = vdb(TONE_OUT)
+    meas ac a FIND m AT=100 > /dev/null
+    meas ac b FIND m AT=1000 > /dev/null
+    meas ac c FIND m AT=5000 > /dev/null
+    if $p = 1
+      let const.full = b
+    end
+    let l = r1(b-const.full)
+    let t = r1(c-a)
+    echo "volume pot=$pot rotation=$p | level=$&l dB | treble=$&t dB"
+    destroy all
+  end
 end
 .endc
 .end

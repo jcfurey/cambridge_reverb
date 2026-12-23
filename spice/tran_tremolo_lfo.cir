@@ -1,40 +1,128 @@
-Tremolo Wien-bridge LFO -- ngspice transient (oscillator + frequency measure)
-* TL072 half as a Wien-bridge oscillator with back-to-back diode amplitude
-* limiting (D_lfo1/2). SCHEMATIC VALUES (tremolo sheet, errata #19): symmetric
-* arms of R_lfo_ser / R_lfo_sh 15k + one gang each of the dual 250k speed pot,
-* C_lfo1 / C_lfo2 1 uF. This is the fast end (pot = 0): f = 1/(2*pi*15k*1u) =
-* 10.6 Hz; the slow end (pot 250k) is 0.60 Hz -- see sweep_lfo_speed.cir.
+TREMOLO LFO: does it start, how large does it get, how fast does it run
+* IC2-A as drawn: Wien bridge with one gang of the SPEED pot in each arm (errata #19), limited by two red LEDs back to
+* back across R_lfo_fb1 (errata #22), hanging on its own mid-rail VBIAS_T.
+*
+* The loop starts only if   1 + R_lfo_fb1 / R_lfo_fb2  >  1 + R1/R2 + C2/C1 + 2 tan(delta)
+* (R1, C1 series arm; R2, C2 shunt arm; tan delta = loss of the capacitors). With identical, loss-free arms the right side
+* is 3. R_lfo_fb2 was 4.7k until errata #48: 3.13 on the left, so 13 % of mismatch in total killed the oscillation, and
+* X7R capacitors of 10 % tolerance with a pot whose gangs differ by 10 % use that up. 3.9k gives 3.56.
+*
+* worst_case=1: C_lfo2 20 % larger than C_lfo1, gang B of the pot 10 % lower than gang A, tan delta 0.03 in both
+* capacitors (X7R sheets allow 0.025 new), drawn as a resistor across each: R = R_arm / tan delta at the LFO's own rate.
+* "from 1 mV": the circuit rests at its operating point and gets a nudge of about 1 mV. Real life is kinder: the
+* supply coming up kicks the network by volts (last table).
 
-.include models/opamp1p.sub
-.model DLIM D(Is=2.5n Rs=0.5 N=1.7 Cjo=4p Bv=100)   ; ~1N4148
-
-* TL072 half
-X1 P N OUT OPAMP1P PARAMS: aol=2e5 gbw=3e6
-
-* Wien positive-feedback network (series RC + shunt RC)
-R_ser OUT n1 15k
-C_ser n1 P 1u
-R_sh  P 0 15k
-C_sh  P 0 1u
-
-* negative feedback, gain = 1 + R_f/R_g = 1 + 10k/4.7k = 3.13 (>3 -> starts)
-R_g N 0 4.7k
-R_f OUT N 10k
-* amplitude-limiting back-to-back diodes across R_f
-Dl1 OUT N DLIM
-Dl2 N OUT DLIM
-
-.ic v(P)=0.05
-.tran 0.5m 3 1 0.5m uic
+.include models/opamp_rail.sub
+.include models/tremolo.lib
+.param POT_SPD_A=250k POT_SPD_B=250k
+.param speed=0.85 gang=1 loss=1e-12
+.param ra={(1-speed)*POT_SPD_A+1} rb={gang*(1-speed)*POT_SPD_B+1}
+V_17 P17 0 17
+R_vbt1 P17 VBIAS_T 4.7k
+R_vbt2 VBIAS_T 0 4.7k
+C_vbt VBIAS_T 0 47u
+XIC2A LFO_P LFO_N LFO_OUT P17 0 OPAMP_RAIL
+R_lfo_ser LFO_OUT SPD_A 15k
+RPOT_SPD_A_32 SPD_A WN1 {ra}
+C_lfo1 WN1 LFO_P 1u
+R_lfo_sh LFO_P SPD_B 15k
+RPOT_SPD_B_32 SPD_B VBIAS_T {rb}
+C_lfo2 LFO_P VBIAS_T 1u
+R_tan1 WN1 LFO_P {(15k+ra)/loss}
+R_tan2 LFO_P VBIAS_T {(15k+rb)/loss}
+R_lfo_fb1 LFO_OUT LFO_N 10k
+R_lfo_fb2 LFO_N VBIAS_T 3.9k
+DLED_rate LFO_OUT LFO_N DLED
+DLED_lim LFO_N LFO_OUT DLED
+I_nudge 0 LFO_P PULSE(0 0.1u 10m 1m 1m 10m 1k)
+.options noinit method=gear
 
 .control
-run
-* measure one period from two successive rising zero-crossings (after settling)
-meas tran t1 WHEN v(out)=0 RISE=3
-meas tran t2 WHEN v(out)=0 RISE=4
-let period = t2 - t1
-let freq = 1/period
-meas tran vamp MAX v(out)
-print t1 t2 period freq vamp
+define r2(x) (floor((x)*100+0.5)/100)
+echo "--- from 1 mV: amplitude in two windows (it must have settled), rate, time until the swing passes 1.5 V"
+foreach bad 0 1
+  foreach s 1 0.85 0
+    alterparam speed = $s
+    alterparam gang = 1
+    alterparam loss = 1e-12
+    if $bad
+      alterparam gang = 0.9
+      alterparam loss = 0.03
+    end
+    reset
+    if $bad
+      alter c_lfo1 = 0.913u
+      alter c_lfo2 = 1.095u
+    end
+    if $s = 0
+      tran 4m 60 0 4m
+    else
+      tran 1m 12 0 1m
+    end
+    let x = v(LFO_OUT) - v(VBIAS_T)
+    let te = vecmax(time)
+    let t1 = 0.6*te
+    let t2 = 0.8*te
+    meas tran a1 PP x from=t1 to=t2 > /dev/null
+    meas tran a2 PP x from=t2 to=te > /dev/null
+    meas tran per TRIG x VAL=0 RISE=1 TD=t2 TARG x VAL=0 RISE=2 TD=t2 > /dev/null
+    meas tran ts WHEN x=1.5 RISE=1 > /dev/null
+    let p1 = r2(a1/2)
+    let p2 = r2(a2/2)
+    let f = r2(1/per)
+    let ts2 = r2(ts)
+    echo "nudge worst_case=$bad speed=$s | amplitude=$&p1 then $&p2 V pk | rate=$&f Hz | 1.5 V after $&ts2 s"
+    destroy all
+  end
+end
+echo "--- the same worst case with R_lfo_fb2 = 4.7k (until errata #48), kicked to full swing: it dies"
+alterparam speed = 0.85
+alterparam gang = 0.9
+alterparam loss = 0.03
+reset
+alter c_lfo1 = 0.913u
+alter c_lfo2 = 1.095u
+alter r_lfo_fb2 = 4.7k
+alter @i_nudge[pulse] = [ 0 200u 10m 1m 1m 10m 1k ]
+tran 1m 12 0 1m
+let x = v(LFO_OUT) - v(VBIAS_T)
+meas tran a0 PP x from=0 to=1 > /dev/null
+meas tran a1 PP x from=11 to=12 > /dev/null
+let p1 = r2(a0/2)
+let p2 = r2(a1/2)
+echo "with_4k7 worst_case=1 speed=0.85 | amplitude=$&p1 V pk in the first second, $&p2 V pk after 11 s"
+destroy all
+echo "--- switching on: +17 V comes up in 0.1 s, all capacitors empty; and what is left for LED_rate to blink with"
+foreach bad 0 1
+  foreach s 0.85 0
+    alterparam speed = $s
+    alterparam gang = 1
+    alterparam loss = 1e-12
+    if $bad
+      alterparam gang = 0.9
+      alterparam loss = 0.03
+    end
+    reset
+    if $bad
+      alter c_lfo1 = 0.913u
+      alter c_lfo2 = 1.095u
+    end
+    alter @v_17[pwl] = [ 0 0 0.1 17 100 17 ]
+    save all @dled_rate[id]
+    tran 2m 24 0 2m uic
+    let x = v(LFO_OUT) - v(VBIAS_T)
+    let il = @dled_rate[id]*1e6
+    meas tran a2 PP x from=20 to=24 > /dev/null
+    meas tran a1 PP x from=3 to=5 > /dev/null
+    meas tran ip MAX il from=20 to=24 > /dev/null
+    meas tran ia AVG il from=20 to=24 > /dev/null
+    let p1 = r2(a1/2)
+    let p2 = r2(a2/2)
+    let ip2 = r2(ip)
+    let ia2 = r2(ia)
+    echo "switch_on worst_case=$bad speed=$s | amplitude=$&p1 V pk after 3-5 s, $&p2 V pk after 20 s | LED_rate peak=$&ip2 uA average=$&ia2 uA"
+    destroy all
+  end
+end
 .endc
 .end
