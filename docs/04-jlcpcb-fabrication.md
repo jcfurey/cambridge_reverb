@@ -31,7 +31,7 @@ Do not expect the holes of the original board to match: nobody has measured the 
 | Inner copper 0.5 oz | belongs to this stack-up. With 1 oz inside JLCPCB uses another one |
 | Outer copper 1 oz | enough: the paths of the loudspeaker current and of the charging pulses are calculated on the finished copper (`../kicad/reports/loops-smd.md`) |
 | Lead-free HASL | about $5.50 more for five boards than the preset, "HASL(with lead)". Solders well by hand, and there is no lead on a board that you handle |
-| Vias plugged | with four layers JLCPCB does this in place of tenting, at no extra charge: a via closed with solder mask cannot take solder from the pad beside it |
+| Vias plugged | with four layers JLCPCB does this in place of tenting, at no extra charge. A via under solder mask cannot take solder from the pad beside it, filled or not: JLCPCB fills only holes up to 0.5 mm that are at least 0.35 mm from a pad |
 | Remove Mark | JLCPCB's production number would stand somewhere on the silkscreen. The text JLCJLCJLCJLC, which used to say where, ended in May 2026 and is on neither board |
 | Confirm Production file, Confirm Parts Placement, both with "Do not confirm automatically" | they stop the order until you have looked. With "Yes" alone JLCPCB goes on by itself: 48 hours after the production file is ready, 72 hours after the placement file is ready. The first costs $1.05, the second $0.45 |
 

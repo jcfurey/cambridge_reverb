@@ -482,8 +482,9 @@ def check_test_points(rep, ctx):
     bad, n = [], 0
     for _, ref, _, net, text in g.TEST_POINTS:
         if ref not in ctx.vals or text.startswith("swings"): continue
-        n += 1; m = re.match(r"(\d+(?:\.\d+)?) V(?: \((\d+(?:\.\d+)?) - (\d+(?:\.\d+)?)\))?", text); low, idle, high = (sim.get((c, net), float("nan")) for c in ("108V", "120V", "132V"))
-        if not m or not abs(float(m[1]) - idle) <= max(0.1, 0.015 * idle): bad.append(f"{ref} on {net}: '{text}', simulated {idle:g} V")
+        n += 1; m = re.fullmatch(r"(\d+(?:\.\d+)?) V(?: \((\d+(?:\.\d+)?) - (\d+(?:\.\d+)?)\))?(?:, [^()]*)?", text); low, idle, high = (sim.get((c, net), float("nan")) for c in ("108V", "120V", "132V"))
+        if not m: bad.append(f"{ref} on {net}: '{text}' cannot be compared; write it as in '12.0 V (8.5 - 14)' or '8.5 V, a remark'")
+        elif not abs(float(m[1]) - idle) <= max(0.1, 0.015 * idle): bad.append(f"{ref} on {net}: '{text}', simulated {idle:g} V")
         elif m[2] and not (float(m[2]) - 0.5 <= low and high <= float(m[3]) + 0.5): bad.append(f"{ref} on {net}: '{text}', simulated {low:g} V at 108 V and {high:g} V at 132 V mains")
     rep.add("values", n and not bad, f"the voltages printed beside {n} test points are those of spice/results/full_amp.txt" if not bad else f"voltages printed beside the test points: {some(bad)}")
 

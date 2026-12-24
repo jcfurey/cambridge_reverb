@@ -409,8 +409,9 @@ TREES = [
         ("1k and 10k: LCSC numbers exchanged, table and BOM alike", "order package", "in JLCPCB's catalogue", Edit(BOM, exchanged("C17513", "C17414")), "smd"), ("... (the table)", "order package", "wrong part in the BOM", Edit("kicad/gen/jlc_parts.py", exchanged("C17513", "C17414")), "smd"),
         ("Gerber: three pads under solder mask", "order package", "not in F_Mask", Zip(mask_closed)), ("Gerber: via holes 0.3 mm", "order package", "drill files and outline", Zip(smaller_drill)), ("Gerber: the two inner layers exchanged", "order package", "are not in its file", Zip(layers_exchanged)),
         ("Gerber: a stripe of copper across the board", "order package", "are one piece of copper", Zip(stripe)),
-        ("README: the order options of a thinner board with other inner layers", "order package", "order options .*PCB Thickness.*Layer Sequence", Edit("production/{profile}/README.md", lambda t: t.replace("| 1.6 mm |", "| 0.8 mm |").replace("L2 = `In1_Cu`, L3 = `In2_Cu`", "L2 = `In2_Cu`, L3 = `In1_Cu`"))),
-        ("a parts list for JLCPCB in the folder of the board they do not assemble", "order package", r"does not belong there: \['bom-jlcpcb.csv'\]", Tree(lambda tree: shutil.copy(os.path.join(tree, "bom", "bom.csv"), os.path.join(tree, "production", "tht", "bom-jlcpcb.csv"))), "tht"),
+        ("README: the order options of a thinner board with other inner layers and a stack-up of nearly the same name", "order package", "order options .*PCB Thickness.*Layer Stackup.*Layer Sequence",
+         Edit("production/{profile}/README.md", lambda t: t.replace("| 1.6 mm |", "| 0.8 mm |").replace("**JLC04161H-7628**", "**JLC04161H-7628A**").replace("L2 = `In1_Cu`, L3 = `In2_Cu`", "L2 = `In2_Cu`, L3 = `In1_Cu`"))),
+        ("a parts list for JLCPCB in the folder of the board they do not assemble", "order package", r"does not belong there: \['bom-jlcpcb.csv'\] \(move that out", Tree(lambda tree: shutil.copy(os.path.join(tree, "bom", "bom.csv"), os.path.join(tree, "production", "tht", "bom-jlcpcb.csv"))), "tht"),
         ("Gerber: no part names", "order package", "no name on the silkscreen", Zip(names_missing))]),
 ]
 
@@ -537,7 +538,8 @@ def numbers(score, base):
     try: score.note("the +17 V rail simulated 1 V higher than the table for the ratings has it", ["values"], [g for g, _ in red(rows(base, volts), clean)])
     finally: verify.result = result
     import gen_kicad as g; points = pick("check_test_points"); clean = score.unspoiled(red(rows(base, points))); keep = g.TEST_POINTS
-    for what, old, new in (("beside a test point the sheet prints a tenth of its voltage", "12.0 V (", "1.2 V ("), ("... or a range that 132 V mains leaves", "33 V (30 - 37)", "33 V (30 - 34)")):
+    for what, old, new in (("beside a test point the sheet prints a tenth of its voltage", "12.0 V (", "1.2 V ("), ("... or a range that 132 V mains leaves", "33 V (30 - 37)", "33 V (30 - 34)"),
+                           ("... or a range in a form that cannot be compared", "33 V (30 - 37)", "33 V (30 to 34)")):
         g.TEST_POINTS = [(*t[:-1], t[-1].replace(old, new)) for t in keep]
         try: score.note(what, ["values"], [g for g, _ in red(rows(base, points), clean)] if g.TEST_POINTS != keep else [])
         finally: g.TEST_POINTS = keep

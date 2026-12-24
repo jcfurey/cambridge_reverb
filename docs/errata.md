@@ -1399,8 +1399,9 @@ so now and fails. None of the decks was affected.
   words in `fab_jlcpcb.py`. The README was compared only with a second one from the same script.
   The gate now compares the options with the board. They had been right.
 - Net classes, clearances and notes that were changed in `gen_kicad.py` and not built. The gate
-  now compares every file that script writes, and also the voltages printed beside the test points with
-  the simulation.
+  now compares all three with what that script writes today, and also the voltages printed beside
+  the test points with the simulation. It does not compare symbols and library tables: a change
+  there that is not built alters nothing on the boards.
 - Twice the gate failed a good board. On a desktop that is not in English KiCad wrote its
   report in the other language: `gate.py`, `check.sh` and `build.sh` now ask it for English. And
   after somebody had saved a sheet in KiCad: it then adds two of its own default levels to the

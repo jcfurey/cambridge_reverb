@@ -376,7 +376,7 @@ def check_package(rep, ctx):
              "Layer Sequence": ", ".join(f"L{i} = `{pcbnew.BOARD.GetStandardLayerName(l).replace('.', '_')}`" for i, l in enumerate((pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu), 1)),
              "Min via hole size/diameter": f"smallest here: {drill:g} mm / {wide:g} mm", **({"Assembly Side": "Top Side"} if p == "smd" else {})}
     told = dict(re.findall(r"(?m)^\| ([^|\n]+) \| ([^|\n]+) \|$", open(os.path.join(folder, "README.md"), encoding="utf-8").read())) if "README.md" in here else {}
-    lack = [f"{o}: it says '{told.get(o, 'nothing')[:60]}', the board needs {x}" for o, x in order.items() if not re.search(rf"(?<![\d.]){re.escape(x)}(?!\d)", told.get(o, ""))]
+    lack = [f"{o}: it says '{told.get(o, 'nothing')[:60]}', the board needs {x}" for o, x in order.items() if not re.search(rf"(?<![\d.]){re.escape(x)}(?!\w)", told.get(o, ""))]
     rep.add(G, not lack, f"order options in README.md: size, layers and their sequence, thickness, stack-up, copper, smallest via{', assembly side' if p == 'smd' else ''} are those of the board" if not lack else f"order options in README.md: {listed(lack, 6)}")
     # b. the whole package once more from the board, file by file
     f = name + "-fab-summary.json"; s = json.load(open(os.path.join(folder, f))) if f in here else {}; kicad = sh(["kicad-cli", "version"]).stdout.strip(); mine = [n for n in here if n != zips[0] and not (p == "smd" and n == "bom-jlcpcb.csv")]
@@ -385,7 +385,7 @@ def check_package(rep, ctx):
         rep.add(G, s.get("board_sha256") == fab_jlcpcb.sha256(ctx.pcb), f"the package was made from this board file ({why})" if s.get("board_sha256") == fab_jlcpcb.sha256(ctx.pcb) else f"the package is NOT of this board file ({why}) -- {redo}")
         ok = sums.get(name + "-gerbers.zip") == fab_jlcpcb.sha256(os.path.join(folder, zips[0])); rep.add(G, ok, f"the zip is {'' if ok else 'NOT '}the one of the summary ({why})")
         bad = [n for n in sorted(set(mine) | set(sums)) if n not in (f, name + "-gerbers.zip") and (n not in mine or sums.get(n) != fab_jlcpcb.sha256(os.path.join(folder, n)))]
-        rep.add(G, not bad, f"the other files of production/{p}/ are those of the summary ({why})" if not bad else f"production/{p}/: missing, edited or foreign: {bad} -- {redo}"); return
+        rep.add(G, not bad, f"the other files of production/{p}/ are those of the summary ({why})" if not bad else f"production/{p}/: missing, edited or foreign: {bad} (move a foreign one out of the folder first) -- {redo}"); return
     with tempfile.TemporaryDirectory(prefix="again_") as tmp:
         try: _, problems = fab_jlcpcb.make(p, tmp)
         except SystemExit as e: problems = [str(e)[:300]]
@@ -398,8 +398,9 @@ def check_package(rep, ctx):
         rep.add(G, bool(new) and not diff, f"{len(have)} Gerber and drill files in the zip, each identical with a fresh export of this board (0 lines differ)" if new and not diff else f"the zip is NOT this board: {listed(diff)} -- {redo}")
         rest = [n for n in sorted(os.listdir(tmp)) if not n.endswith(".zip")]; read = lambda d, n: plain(n, open(os.path.join(d, n), "rb").read())
         old = [n for n in rest if n not in mine or read(folder, n) != read(tmp, n)]; extra = sorted(set(mine) - set(rest))
-        rep.add(G, bool(rest) and not old and not extra, f"the other {len(rest)} files of production/{p}/ (drawings, pictures, README, summary{', placement file' if p == 'smd' else ''}) are of this board too" if rest and not old and not extra
-                else f"production/{p}/: older than the board, edited or missing: {old}; does not belong there: {extra} -- {redo}")
+        wrong = [f"older than the board, edited or missing: {old}"] * bool(old) + [f"does not belong there: {extra} (move that out of the folder first)"] * bool(extra)
+        rep.add(G, bool(rest) and not wrong, f"the other {len(rest)} files of production/{p}/ (drawings, pictures, README, summary{', placement file' if p == 'smd' else ''}) are of this board too" if rest and not wrong
+                else f"production/{p}/: {'; '.join(wrong)} -- {redo}")
 
 def check_copper(rep, ctx):
     """The zip on its own, as the board house's electrical test sees it: copper drawn from the Gerber files, joined by the holes of

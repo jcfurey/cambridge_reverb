@@ -217,7 +217,7 @@ MECH = [
  ("L1_NEW", G_ORIG, 2, None, "Inductor 0.5 H (red Fasel)", "Dunlop", "FL-02R", "", "", 19.88,
   "two in series replace the 1 H of the original (together 1.13 H and 35 ohm: the MRB peak sits 6 % lower). Mount them beside the board and run two wires to L1; the board has no holes for them"),
  ("POT_REV_NEW", G_ORIG, 1, None, "Potentiometer 100k audio", "TT Electronics/BI", "P160KNP-0EC15A100K", "987-1717-ND", "", 2.80,
-  "it fits electrically (read on 2026-12-24): solder lugs, 6 mm shaft with a slot, 15 mm long with its M7 thread, 7.5 mm hole. Compare that with the panel and the old knob before you order. An original of 25k to 250k is fine. 10k costs 4 dB of reverb and some bass; with 500k or 1M nearly all the reverb sits in the last tenth of the travel"),
+  "it fits electrically (read on 2026-12-24): solder lugs, 6 mm shaft with a slot, 15 mm long with its M7 thread, 7.5 mm hole and, 7.8 mm beside it, a 3 mm hole for its locating tab (or cut the tab off: it stands 2 mm forward). Compare that with the panel and the old knob before you order. An original of 25k to 250k is fine. 10k costs 4 dB of reverb and some bass; with 500k or 1M nearly all the reverb sits in the last tenth of the travel"),
  ("POT_TONE_NEW", G_ORIG, 2, None, "Potentiometer 250k linear, for POT_BASS and POT_TREB", "TT Electronics/BI", "P160KNP-0EC15B250K", "987-1725-ND", "", 3.86, "one each; size as POT_REV_NEW"),
  ("POT_DPT_NEW", G_ORIG, 1, None, "Potentiometer 100k linear, for POT_DPT", "TT Electronics/BI", "P160KNP-0EC15B100K", "987-1723-ND", "", 2.85, "size as POT_REV_NEW"),
  ("POT_VOL_NEW", G_ORIG, 1, None, "Potentiometer 250k audio", "TT Electronics/BI", "P160KNP-0EC15A250K", "987-1720-ND", "", 2.42,
