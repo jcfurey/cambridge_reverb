@@ -130,6 +130,10 @@ WIRING = [                                                              # schema
     ("clamp diode D2 straight across the supply", "golden, by hand, values", lambda d: (d.swap("D2", "1", "2"), d.net("D2", "2", "+33V5"))),
     ("bias divider returned to power ground", "golden, by hand", lambda d: d.net("R_bias2", "2", "PGND")),
     ("R_27V left out", "golden, by hand", lambda d: d.drop("R_27V")),
+    ("the mute: gate and channel exchanged", "golden, by hand", lambda d: d.swap("Q_mute", "1", "3")),
+    ("the mute's gate hangs on the bias reference (25 V bang after 3 s)", "golden, by hand", lambda d: d.net("R_mute", "2", "PA_BREF")),
+    ("the mains detector's diode pulls the bias up instead of down", "golden, by hand, values", lambda d: d.swap("D_ref", "1", "2")),
+    ("the foot of the feedback on ground (10 V bang)", "golden, by hand, values", lambda d: d.net("C_gain", "2", "GND")),
     ("loudspeaker terminals exchanged", "golden, by hand", lambda d: d.swap("LS1", "1", "2")),
 ]
 VALUES = [
@@ -142,6 +146,8 @@ VALUES = [
     ("MRB resonance an octave off", "golden, values", lambda d: d.value("L1", "250mH")),
     ("reservoir capacitor rated 25 V", "golden, values", lambda d: d.value("C_main", "6800uF/25V")),
     ("electrolytic without a rated voltage", "golden, values", lambda d: d.value("C_rec_byp", "10uF")),
+    ("the foot of the feedback ten times too slow", "golden, values", lambda d: d.value("C_foot", "100uF/50V")),
+    ("a zener diode of 15 V: the mute never lets go", "golden, values", lambda d: d.value("D_mute", "15V")),
     ("a needed part marked 'not fitted'", "golden", lambda d: d.unfit("R_fb")),
 ]
 BOARD = [                                                               # the board differs from the schematic
@@ -172,6 +178,7 @@ PACKAGES = [
     ("Q_trem (NPN) in mirror image, turned by 180 degrees", "golden, packages", npn_turned),
     ("vactrol in mirror image", "golden, packages", lambda d: d.exchange("VTL1", ("1", "2"), ("3", "4"))),
     ("cathode bar of D1 at the anode", "golden, packages", lambda d: d.turn_drawing("D1")),
+    ("cathode bar of the zener D_mute at the anode", "golden, packages", lambda d: d.turn_drawing("D_mute")),
     ("plus sign of C_main at the minus pad", "golden, packages", lambda d: d.turn_drawing("C_main")),
     ("notch of IC3 at the other end", "golden, packages", lambda d: d.turn_drawing("IC3")),
     ("flat side of an LED at the anode", "golden, packages", lambda d: d.turn_drawing("LED_lim")),
@@ -387,12 +394,12 @@ TREES = [
     ((LAYOUT,), [
         ("a capacitor between signal ground and power ground", "grounding", "are three nets", onto(("C_mrb_450.1", "GND"), ("C_mrb_450.2", "PGND"))), ("the clamp diode returned to signal ground", "grounding", "not on power ground: .*D2", onto(("D2.2", "GND"))),
         ("the inner plane on power ground", "grounding", "zones on: ", plane_on_pgnd), ("the tank's input shield straight on ground", "grounding", "reverb tank", onto(("REV1.2", "GND"))), ("... it closes a loop through both cables", "ground loops", "cable shields", None),
-        ("a part the circuit model does not know", "grounding", "does not know: ", stranger), ("C_bref 100 nF instead of 100 uF", "grounding", "all supply hum", valued("C_bref", "100nF/100V")), ("... the mistakes no longer stand out from the rest", "ground loops", "wiring mistakes", None),
+        ("a part the circuit model does not know", "grounding", "does not know: ", stranger), ("the LM1875's input biased from +33V5 itself", "grounding", "all supply hum", onto(("R_bias3.1", "+33V5"))), ("... the mistakes no longer stand out from the rest", "ground loops", "wiring mistakes", None),
         ("a pad with unused copper on the inner layers", "RF rules", "unused copper", copper_inside), ("no gate leak at Q1", "offsets", "no DC path", without("R_g1")), ("C_mixfb left out", "RF rules", "reverb mixer", without("C_mixfb"))]),
     ((LAYOUT,), [
         ("the loudspeaker's return 0.1 mm wide", "grounding", "fed back", thin("SPK_N", 0.1)), ("... and its resistance", "ground loops", "loudspeaker current, round", None), ("copper beside a mounting hole", "ground loops", "mounting holes", under_screw),
         ("the charging pulses pass the loudspeaker's return", "ground loops", "star at the reservoir: .*mohm of it also under", through_the_star), ("16 mm of detour to the Zobel capacitor", "ground loops", "along the copper from pad to pad", round_about),
-        ("input jack 2 missing", "ground loops", "jack sleeves", without("J_IN2")), ("+17 V tracks 0.1 mm wide", "offsets", "voltage lost", thin("+17V", 0.1)), ("a track 0.2 mm from the edge", "RF rules", "board edge", at_the_edge),
+        ("input jack 2 missing", "ground loops", "jack sleeves", without("J_IN2")), ("+17 V tracks 0.07 mm wide", "offsets", "voltage lost", thin("+17V", 0.07)), ("a track 0.2 mm from the edge", "RF rules", "board edge", at_the_edge),
         ("a track laid across the finished pour", "RF rules", "top pour", over_the_pour), ("the LM1875's output beside the guitar input", "crosstalk", ("as assembled", "with C_s1 / C_s2", "output and the loudspeaker beside"), beside("PA_OUT", "GUITAR_IN", 40))]),
     ((LAYOUT,), [
         ("the charging pulses run over the signal ground", "grounding", "hum from currents in the ground copper", pulses_on_signal_ground), ("the fence of vias open along one side", "RF rules", "perimeter fence", open_fence), ("an opening of 20 mm in the inner plane", "RF rules", "In1.Cu plane", slot("In1_Cu", 60, 30, 80, 32)), ("the plane at the bottom cut in two", "RF rules", "B.Cu plane", slot("B_Cu", -5, 45, 300, 46)),

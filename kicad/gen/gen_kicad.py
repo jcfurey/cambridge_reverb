@@ -88,6 +88,8 @@ SYMS = {
  # been a forward-biased short from +33V5 to GND (errata #25).
  "D":  dict(ref="D", desc="Diode (1=K 2=A, KiCad convention: pad 1 is the marked cathode)", hide_nums=False, hide_names=True, len=3.81,
             pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)], body=_DIODE),
+ "DZ": dict(ref="D", desc="Zener diode (1=K 2=A, as the diode: pad 1 is the marked cathode)", hide_nums=False, hide_names=True, len=3.81,
+            pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)], body=_DIODE + [(1.27,1.27,0.64,1.27),(1.27,-1.27,1.9,-1.27)]),
  "LED":dict(ref="D", desc="LED (1=K 2=A, KiCad convention: pad 1 is the cathode / flat side)", hide_nums=False, hide_names=True, len=3.81,
             pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)],
             body=_DIODE + [("poly",[(-0.3+d,1.5),(0.6+d,2.6),(0.1+d,2.45),(0.6+d,2.6),(0.55+d,2.05)]) for d in (0,1.0)]),
@@ -566,6 +568,7 @@ FOOTPRINTS = {
  "CP":  "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
  "L":   "cambridge_reverb:Inductor_MRB_1H_Toroid",
  "D":   "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
+ "DZ":  "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
  "LED": "LED_THT:LED_D3.0mm",
  # The holes for Keystone's clip, 23.11 mm over all. KiCad's footprint for the same clip from Eaton (1A5601-01) has 20.80 mm,
  # after a table in Eaton's sheet that contradicts its own drawing: only 18.2 mm would be left between the two end stops, and
@@ -619,7 +622,8 @@ FP_BY_REF = {
 SMD_KEEP_THT = {"R_s1", "R_s2", "R_rec2",          # JFET bias
                 "R_zobel", "C_zobel", "R_spk_rtn", # speaker-current parts (C_zobel: film, see the Power Amp sheet)
                 "C_treble"}                        # the bright cap: a voicing part, fitted (and swapped) by hand
-SMD_R_1206 = {"R_spk_bl"}                          # across the loudspeaker: 0.1 W at full power, 0.2 W clipped -- a 0.25 W part
+SMD_R_1206 = {"R_spk_bl",                          # across the loudspeaker: 0.1 W at full power, 0.2 W clipped -- a 0.25 W part
+              "R_det1"}                            # 0.02 W, but 0.3 W for as long as a shorted C_det goes unnoticed
 # capacitor values that are JLCPCB BASIC parts in 0805 (and not in 1206): C0G 33 pF / 100 pF /
 # 2.2 nF, and the 100 nF 100 V X7R -- see jlc_parts.py. Everything else stays 1206.
 SMD_C_0805 = {"33pF", "100pF", "2.2nF", "100nF/100V"}
@@ -633,8 +637,8 @@ def footprint_smd(libsym, ref, value):
         if value in SMD_C_0805:
             return "Capacitor_SMD:C_0805_2012Metric"
         return "Capacitor_SMD:C_1206_3216Metric"   # 1 uF X7R 50 V (JLC basic) and the 22 nF / 100 nF C0G
-    if libsym == "D":
-        return "Diode_SMD:D_SMA" if "4007" in value else "Diode_SMD:D_SOD-123"      # S1M / 1N4148W
+    if libsym in ("D", "DZ"):
+        return "Diode_SMD:D_SMA" if "4007" in value else "Diode_SMD:D_SOD-123"      # M7 / the zener
     if libsym == "ESD":
         return "Diode_SMD:D_SOD-523"
     if libsym == "NJFET":
@@ -734,8 +738,8 @@ TEST_POINTS = [
   ("Tremolo",        "TP_PA_IN",    "PA_IN",  "PA_IN",      "8.5 V"),
   ("Tremolo",        "TP_GND_TREM", "GND",    "GND",        "0 V"),
   ("MRB",            "TP_MRB_OUT",  "MRB",    "MRB_OUT",    "0 V"),
-  ("Power Amp",      "TP_PA_BIAS",  "PA_B",   "PA_BIAS",    "16.5 V, half of +33V5"),
-  ("Power Amp",      "TP_PA_OUT",   "PA_OUT", "PA_OUT",     "16.5 V, half of +33V5"),
+  ("Power Amp",      "TP_PA_BIAS",  "PA_B",   "PA_BIAS",    "15.4 V, half of VREG_IN"),
+  ("Power Amp",      "TP_PA_OUT",   "PA_OUT", "PA_OUT",     "16.2 V, half of +33V5"),
   ("Power Amp",      "TP_SPK",      "SPK",    "SPK_P",      "0 V"),
   ("Power Amp",      "TP_GND_PA",   "GND",    "GND",        "0 V"),
   ("Power Amp",      "TP_PGND",     "PGND",   "PGND",       "0 V"),        # power ground: must read 0 ohm to GND (through the two 0R links only). SMD board only -- on the THT board probe the T1 "CT" pad
@@ -1211,10 +1215,10 @@ def build():
     # ---- page 8: Power Amp (netlist-notes sheet 7) ----
     s = sheet("Power Amp")
     s.frame(6, 6, 158, 61, "POWER AMPLIFIER: LM1875, gain 23 (27 dB)",
-        "R_lp / C_lp roll the treble off at the INPUT, -3 dB at 7.8 kHz; the feedback stays purely resistive, because the LM1875 needs a noise gain of 10 or more at every frequency (errata #35). Bass: -3 dB at 15 Hz into 8 ohm.\n"
-        "The bias divider is filtered by C_bref before it reaches the input through R_bias3; without that half the rail's ripple is amplified (errata #21). Pin 3, the decoupling, the Zobel network and D2 return on PGND; C_byp1 sits right across pins 3 and 5 (errata #49).\n"
-        "PA_INV is a high-impedance node: short, and away from PA_OUT. R_fb / R_gain / C_gain have the data sheet's single-supply values, which keep the switch-on bang small (errata #50); but wait half a minute before switching on again: with the supplies half empty the model shows a bang of up to 25 V. "
-        "C_zobel is a film type and R_zobel a fusible one: a shorted C_zobel puts some 17 W into the resistor, and F1 does not open (errata #51).")
+        "R_lp / C_lp roll the treble off at the INPUT, -3 dB at 8.1 kHz; the feedback stays purely resistive, because the LM1875 needs a noise gain of 10 or more at every frequency (errata #35). Bass: -3 dB at 19 Hz with a loudspeaker, 22 Hz into 8 ohm. PA_INV is a high-impedance node: short, and away from PA_OUT. "
+        "Pin 3, the decoupling, the Zobel network and D2 return on PGND; C_byp1 sits right across pins 3 and 5 (errata #49). C_zobel is a film type and R_zobel a fusible one: a shorted C_zobel puts some 16 W into the resistor, and F1 does not open (errata #51).\n"
+        "NO BANG when the mains comes on or comes back (errata #66): Q_mute joins the + input with the foot of the feedback and so takes the signal gain away while the supplies are down. It conducts without a supply and opens by itself when PA_BREF has passed 7 to 10 V, 0.6 s after switching on. "
+        "D_det charges C_det from the transformer: AC_OK is 22 V while the mains is there. When it goes, D_ref pulls the reference down within 0.1 s, long before the rail falls, and the amplifier is muted again. R_foot / C_foot let the feedback's foot follow the reference exactly as the + input does.")
     output_stage(s)
 
     # ---- page 9: Switching / I-O ----
@@ -1243,40 +1247,66 @@ def build():
 def output_stage(s):
     """The LM1875 stage: on the Power Amp sheet, and again on the Class-A sheet (gen_classa.py), so
     that the two cannot drift apart as they did until 2026-12 (errata #60)."""
-    # The guitar's treble roll-off (-3 dB at 7.8 kHz) is an RC in front of the + input. Until 2026-11
+    # The guitar's treble roll-off (-3 dB at 8.1 kHz) is an RC in front of the + input. Until 2026-11
     # it was C_fb_hf, 1 nF across R_fb: that takes the amplifier's noise gain from 23 down to 1 above
     # ~160 kHz, and the LM1875 is only compensated for gains of 10 or more (data sheet, "Stability"):
     # 16 to -9 degrees of phase margin in ac_pa_stability.cir, 80 to 56 with the roll-off here. R_lp is
-    # also the RF stopper the data sheet asks for at the input (errata #35).
+    # also the RF stopper the data sheet asks for at the input (errata #35). It is 10 k (1 k until 2026-12), so that
+    # Q_mute has something to work against.
     s.node("PA_IN",14,34,"l")
-    s.comp("C","C_in_pa","1uF film",18,34,{"1":"PA_IN","2":"PA_LP"})
-    s.comp("R","R_lp","1k",26,34,{"1":"PA_LP","2":"PA_BIAS"})
-    s.comp("C","C_lp","22nF",33,36,{"1":"PA_BIAS","2":"GND"},270)
-    # bias divider -> BYPASSED node (C_bref) -> R_bias3 -> the + input. Without C_bref half the rail's
-    # ripple goes into the + input and is amplified: 20 mV of hum at the loudspeaker at idle instead
-    # of 0.05 mV (ac_hum_psrr.cir, errata #21)
-    s.comp("R","R_bias1","22k",29,20,{"1":"+33V5","2":"PA_BREF"},270)
-    s.comp("R","R_bias2","22k",29,24,{"1":"PA_BREF","2":"GND"},270)
-    s.comp("CP","C_bref","100uF/25V",36,24,{"1":"PA_BREF","2":"GND"},270)
-    s.comp("R","R_bias3","22k",48,28,{"1":"PA_BREF","2":"PA_BIAS"},270)
-    s.node("PA_BREF",48,22); s.node("PA_BIAS",48,34)
+    s.comp("C","C_in_pa","100nF",18,34,{"1":"PA_IN","2":"PA_LP"})
+    s.comp("R","R_lp","10k",26,34,{"1":"PA_LP","2":"PA_BIAS"})
+    s.comp("C","C_lp","2.2nF",33,36,{"1":"PA_BIAS","2":"GND"},270)
+    # The reference: half of VREG_IN, the filtered supply of the small stages, then C_bref, then R_bias3 into the
+    # + input. On the rail itself and without C_bref its ripple would make 0.7 mV of hum at the loudspeaker, 4 mV at full
+    # power (ac_hum_psrr.cir, errata #21); either of the two filters is enough. C_bref's work is the slow rise: the output
+    # follows the reference through C_out into the loudspeaker (errata #66). VREG_IN lies 2.5 V below the rail; the 1.2 V
+    # that are missing to the middle come, but for 0.4 V, from the current of R_mute, which has to pass R_fb.
+    s.comp("R","R_bias1","100k",29,20,{"1":"VREG_IN","2":"PA_BREF"},270)
+    s.comp("R","R_bias2","100k",29,24,{"1":"PA_BREF","2":"GND"},270)
+    s.comp("CP","C_bref","10uF/50V",36,24,{"1":"PA_BREF","2":"GND"},270)
+    s.comp("R","R_bias3","100k",45,28,{"1":"PA_BREF","2":"PA_BIAS"},270)
+    s.node("PA_BREF",45,22); s.node("PA_BIAS",45,34); s.node("PA_BREF",50,22,"r")
     s.comp("LM1875","IC_PA","LM1875T",60,36,{"1":"PA_BIAS","2":"PA_INV","4":"PA_OUT","5":"+33V5","3":"PGND"},t="ar")
-    # 220k / 10k / 2.2 uF, the impedance level of the data sheet's own single-supply circuit (Fig. 2:
-    # 200k / 10k), ten times that of the 22k / 1k / 22 uF used until 2026-12. Same gain, same 7 Hz
-    # corner, but the capacitor follows the output ten times more easily while the supply comes up:
-    # the switch-on bang from cold falls from about 28 V to 2-4 V at the loudspeaker in the model
-    # (spice/results/full_amp.txt; up to 25 V are left when the mains comes back within seconds). The
-    # price is 2 to 4 uV more noise at the speaker and 5 to 11 degrees of phase margin, for 5 to 12 pF of
-    # stray capacitance at pin 2 -- errata #50.
-    # PA_INV is a 9.6 k node now: keep it short and away from PA_OUT (class HiZ).
-    s.comp("R","R_fb","220k",60,48,{"1":"PA_INV","2":"PA_OUT"})
-    s.node("PA_INV",51,38); s.node("PA_INV",51,48); s.node("PA_OUT",69,48); s.node("PA_OUT",69,36)
-    s.comp("R","R_gain","10k",51,50,{"1":"PA_INV","2":"PA_GAIN"},270)
-    s.comp("CP","C_gain","2.2uF/50V",51,54,{"1":"PA_GAIN","2":"GND"},270)
+    # 220k / 10k / 2.2 uF, the impedance level of the data sheet's own single-supply circuit (Fig. 2: 200k / 10k),
+    # so that C_gain can be a small one (errata #50). PA_INV is a 9.6 k node: keep it short and away from PA_OUT (class HiZ).
+    s.comp("R","R_fb","220k",60,46,{"1":"PA_INV","2":"PA_OUT"})
+    s.node("PA_INV",51,38); s.node("PA_INV",51,46); s.node("PA_OUT",69,46); s.node("PA_OUT",69,36)
+    s.comp("R","R_gain","10k",51,48,{"1":"PA_INV","2":"PA_GAIN"},270)
+    # ---- no bang when the mains comes on or comes back (errata #66). Three things, and it takes all three:
+    # 1. The foot of the feedback stands on the reference, not on ground: R_foot / C_foot follow PA_BREF with the same
+    #    10 ms as the + input does through R_bias3 / C_in_pa. A moving reference is then no difference between the two
+    #    inputs, and the output follows it one to one instead of 23 times.
+    s.comp("CP","C_gain","2.2uF/50V",51,52,{"1":"PA_GAIN","2":"PA_FOOT"},270)
+    s.comp("CP","C_foot","10uF/50V",56,56,{"1":"PA_FOOT","2":"GND"},270)
+    s.comp("R","R_foot","1k",62,54,{"1":"PA_FOOT","2":"PA_BREF"})
+    s.node("PA_FOOT",56,54); s.node("PA_BREF",66,54,"r")
+    # 2. Q_mute joins the + input with the foot of the feedback: the amplifier's gain for what comes from the
+    #    preamplifier is then gone, its loop gain is not. A JFET conducts without a voltage at its gate, so it mutes
+    #    by itself while the supplies are down. D_mute holds the gate at 6.8 V; once the reference has risen above that
+    #    by the pinch-off voltage (0.5 to 3 V), Q_mute is open: 0.6 s after switching on. The mute fails if the gate is let up less than
+    #    3 V (then the LM1875 wakes with an open mute): hence a type whose sheet allows 3 uA of leakage at 5 V, not one with 5 uA at 4 V.
+    #    R_mute has to hang on PA_GAIN. On PA_FOOT the gate loses its hold on the channel after a cut of 2 to 3 s: 25 V. On PA_BIAS
+    #    the hiss of a zener diode at 4 uA would go into the + input; here C_gain shorts it. And no capacitor at the gate.
+    s.comp("NJFET","Q_mute","MMBFJ113" if PROFILE == "smd" else "J113",41,44,{"3":"MUTE_G","1":"PA_BIAS","2":"PA_GAIN"},t="r")
+    s.node("PA_BIAS",42,34); s.node("PA_GAIN",42,50)
+    s.comp("R","R_mute","2.2M",37,47,{"1":"MUTE_G","2":"PA_GAIN"},270,t="l"); s.node("MUTE_G",37,44); s.node("PA_GAIN",37,50)
+    s.comp("DZ","D_mute","6.8V",31,47,{"1":"MUTE_G","2":"GND"},90,t="l"); s.node("MUTE_G",31,44)
+    # 3. D_ref pulls the reference down as soon as the mains is gone, long before the rail is. C_det holds 22 V, topped
+    #    up from one end of the winding 60 times a second; without the mains it falls below the reference in 30 ms.
+    #    So every return of the mains, after 0.05 s or after an hour, is a start from the muted state.
+    #    R_det1 limits the current of a shorted C_det (0.3 W, no fuse needed).
+    s.node("AC1",86,21,"l")
+    s.comp("D","D_det","1N4007",90,21,{"2":"AC1","1":"AC_PK"})
+    s.comp("R","R_det1","1k",97,21,{"1":"AC_PK","2":"AC_OK"})
+    s.comp("CP","C_det","10uF/50V",103,23,{"1":"AC_OK","2":"PGND"},270)
+    s.comp("R","R_det2","10k",111,23,{"1":"AC_OK","2":"PGND"},270)
+    s.comp("D","D_ref","1N4007",120,21,{"1":"AC_OK","2":"PA_BREF"},180)
+    s.node("AC_OK",103,21); s.node("AC_OK",111,21); s.node("PA_BREF",125,21,"r")
     # Zobel 10 ohm + 100 nF, not the data sheet's 1 ohm + 220 nF: the loop model keeps more phase
     # margin with these (62 degrees against 35 if the chip has 5 ohm of output resistance, which its
-    # data sheet does not give). C_zobel is all that keeps 16.5 V DC off R_zobel: shorted, it puts 13
-    # to 20 W into it and F1 does not open. So the capacitor is a film type (on the SMD board too) and
+    # data sheet does not give). C_zobel is all that keeps 16 V DC off R_zobel: shorted, it puts 12
+    # to 19 W into it and F1 does not open. So the capacitor is a film type (on the SMD board too) and
     # the resistor a flameproof FUSIBLE one (Vishay NFR25H, opens within seconds at that power) --
     # errata #51.
     s.comp("R","R_zobel","10R/0.5W",90,38,{"1":"PA_OUT","2":"ZOB"},270)
@@ -1323,7 +1353,7 @@ def net_problems():
             for p, n in c["nets"].items(): pins.setdefault(n, []).append(f"{c['ref']} pin {p}")
     return [f"net {n} has only one pin, {v[0]}" for n, v in sorted(pins.items()) if len(v) < 2] + [f"{r} is there twice" for r in sorted({r for r in refs if refs.count(r) > 1})]
 
-REV, DATE = "D", "2026-12"           # as in gen_pcb.BOARD_ID; not the day of the run: the same circuit gives the same files
+REV, DATE = "E", "2026-12"           # printed on the board too. Another letter whenever circuit or copper change after an order package was published. Not the day of the run: the same circuit gives the same files
 def title_block(title, root=False):
     where = "exploration only: on neither board" if root else {"smd": "SMD board (kicad/smd/)", "tht": "through-hole board (kicad/)"}[PROFILE]
     return (f'  (paper "A3")\n  (title_block (title "Vox Cambridge Reverb rebuild: {title}") (date "{DATE}") (rev "{REV}") (company "{where}")\n'
@@ -1364,7 +1394,7 @@ NET_CLASSES = {
  "TankDrive":   "R_DRVO TKDRV TANK_IN",                                             # 3 V rms, to be kept away from the 20 mV that come back
  # nodes that pick up: millivolts, or a high impedance in front of a lot of gain. (Not here although they are 17 to 66 k at 1 kHz, because
  # they carry volts and little gain follows: DRMX, WMX, SUMJ, GYP, MRB_OUT, FX_RET, FS_MRB. More nets only make the routing harder.)
- "HiZ":         "GUITAR_IN RF1 Q1G Q2G RF2 QRG TANK_OUT JA JB JWB JTA JTB JWT JOUT TONE_OUT DRVP OBUF_IN WN1 LFO_P MRB_T PA_BIAS FS_REV WET BUFIN OBUF_P PA_INV"}
+ "HiZ":         "GUITAR_IN RF1 Q1G Q2G RF2 QRG TANK_OUT JA JB JWB JTA JTB JWT JOUT TONE_OUT DRVP OBUF_IN WN1 LFO_P MRB_T PA_BIAS FS_REV WET BUFIN OBUF_P PA_INV MUTE_G"}
 def project_settings(pro, profile):
     """Put into a project file what follows from this file: name, sheets, net classes, page numbers beside the flags."""
     name = project(profile); root = uid(name, "root")

@@ -1,8 +1,9 @@
 # HUM: ripple of the +33.5 V rail to the loudspeaker, along the three ways it can take
-path=bias | rail to loudspeaker at 100 Hz=-57.5 dB 120 Hz=-60.3 dB | hum at the loudspeaker, idle=0.037 mV rms full power=0.203 mV rms
-path=lm317 | rail to loudspeaker at 100 Hz=-98 dB 120 Hz=-101.3 dB | hum at the loudspeaker, idle=0 mV rms full power=0.002 mV rms
-path=lm1875 | rail to loudspeaker at 100 Hz=-66.7 dB 120 Hz=-66.9 dB | hum at the loudspeaker, idle=0.017 mV rms full power=0.095 mV rms
-path=lm1875_guaranteed | rail to loudspeaker at 100 Hz=-24.7 dB 120 Hz=-24.9 dB | hum at the loudspeaker, idle=2.164 mV rms full power=11.96 mV rms
-path=no_c_bref | rail to loudspeaker at 100 Hz=-4.1 dB 120 Hz=-5.3 dB | hum at the loudspeaker, idle=20.601 mV rms full power=113.846 mV rms
-path=no_c_pre | rail to loudspeaker at 100 Hz=-75.2 dB 120 Hz=-76.9 dB | hum at the loudspeaker, idle=0.005 mV rms full power=0.03 mV rms
-path=typical_sum | rail to loudspeaker at 100 Hz=-54.9 dB 120 Hz=-56.9 dB | hum at the loudspeaker, idle=0.054 mV rms full power=0.3 mV rms
+path=bias | rail to loudspeaker at 100 Hz=-92.9 dB 120 Hz=-96 dB | hum at the loudspeaker, idle=0.001 mV rms full power=0.003 mV rms
+path=lm317 | rail to loudspeaker at 100 Hz=-98.5 dB 120 Hz=-101.8 dB | hum at the loudspeaker, idle=0 mV rms full power=0.002 mV rms
+path=lm1875 | rail to loudspeaker at 100 Hz=-66.8 dB 120 Hz=-66.9 dB | hum at the loudspeaker, idle=0.017 mV rms full power=0.095 mV rms
+path=lm1875_guaranteed | rail to loudspeaker at 100 Hz=-24.8 dB 120 Hz=-24.9 dB | hum at the loudspeaker, idle=2.159 mV rms full power=11.93 mV rms
+path=from_rail | rail to loudspeaker at 100 Hz=-50.6 dB 120 Hz=-52.1 dB | hum at the loudspeaker, idle=0.094 mV rms full power=0.521 mV rms
+path=from_rail_no_c_bref | rail to loudspeaker at 100 Hz=-34.4 dB 120 Hz=-34.5 dB | hum at the loudspeaker, idle=0.716 mV rms full power=3.957 mV rms
+path=no_c_pre | rail to loudspeaker at 100 Hz=-75.7 dB 120 Hz=-77.4 dB | hum at the loudspeaker, idle=0.005 mV rms full power=0.028 mV rms
+path=typical_sum | rail to loudspeaker at 100 Hz=-66.1 dB 120 Hz=-66.5 dB | hum at the loudspeaker, idle=0.018 mV rms full power=0.1 mV rms

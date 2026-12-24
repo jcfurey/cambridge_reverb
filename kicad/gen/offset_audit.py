@@ -32,8 +32,8 @@ mm = pcbnew.ToMM
 PROF = {"tht": os.path.join(ROOT, "kicad", "cambridge_reverb.kicad_pcb"), "smd": os.path.join(ROOT, "kicad", "smd", "cambridge_reverb_smd.kicad_pcb")}
 
 # ---- 3. DC conduction through each kind of part (ac_model.kind): groups of pins that are joined for DC. Not in the table, and so
-# joining nothing: capacitors, open switches and pedals, jacks with nothing plugged in, clamp and ESD diodes (they only leak), unfitted
-# options, op-amp inputs, a JFET's gate, a transistor's base.
+# joining nothing: capacitors, open switches and pedals, jacks with nothing plugged in, clamp, zener and ESD diodes (they only leak),
+# unfitted options, op-amp inputs, a JFET's gate, a transistor's base, a JFET that works as a switch (Q_mute: open while the amplifier plays).
 DC_GROUPS = {
     "R": ["12"], "coil": ["12"], "fuse": ["12"], "ground link": ["12"], "LED": ["12"], "pot": ["123"], "transformer": ["123"], "bridge": ["1234"],
     "JFET": ["12"],                 # channel, drain - source
@@ -47,13 +47,13 @@ PLUGGED_OK = {"TANK_IN", "TKDRV", "TANK_OUT"}                             # the 
 DC_DRIVERS = {"opamp": ("1", "7", "8", "14"), "LM317": ("2",), "LM1875": ("4",)}
 
 # ---- 4. DC loads per rail: (rail, source pad, [(consumer pad, mA or (volts, resistors in the way), what)]). Typical data-sheet and simulated currents
-V_MAIN, V_REG = 33.1, 17.0
+V_MAIN, V_FILT, V_REG = 33.1, 30.7, 17.0
 RAILS = [
     ("+33V5", "C_main.1", [("IC_PA.5", 640.0, "LM1875 at full sine power (70 mA idle, 2 A peaks)"), ("F2.1", 26.0, "17 V rail with its dividers"),
-                           ("R_bleed.1", (V_MAIN, "R_bleed"), "bleeder"), ("R_bias1.1", (V_MAIN, "R_bias1", "R_bias2"), "LM1875 bias divider")]),
+                           ("R_bleed.1", (V_MAIN, "R_bleed"), "bleeder")]),
     ("+33V5_F", "F2.2", [("R_27V.1", 26.0, "regulator pre-filter")]),
     ("PGND", "C_main.2", [("IC_PA.3", 640.0, "LM1875 return"), ("R_spk_rtn.2", 27.0, "signal-ground return through the star"), ("R_bleed.2", (V_MAIN, "R_bleed"), "bleeder return")]),
-    ("VREG_IN", "R_27V.2", [("U1.3", 26.0, "LM317 input")]),
+    ("VREG_IN", "R_27V.2", [("U1.3", 26.0, "LM317 input"), ("R_bias1.1", (V_FILT, "R_bias1", "R_bias2"), "LM1875 bias divider")]),
     ("+17V", "U1.2", [("IC1.8", 2.8, "reverb driver / mixer TL072"), ("IC2.8", 2.8, "LFO / output buffer TL072"), ("IC3.4", 5.6, "tone TL074"),
                       ("R_c.1", 4.0, "vactrol LED (average with the tremolo on)"), ("R_pre.1", 1.5, "JFET rail"), ("R_reg1.1", (1.25, "R_reg1"), "LM317 divider"),
                       ("R_vbr1.1", (V_REG, "R_vbr1", "R_vbr2"), "VBIAS_R divider"), ("R_vbt1.1", (V_REG, "R_vbt1", "R_vbt2"), "VBIAS_T divider"),

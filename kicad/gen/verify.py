@@ -56,7 +56,7 @@ def options():
     return ap.parse_args()
 if __name__ == "__main__" and not options().no_spice:      # before a module that does not load can end this run: the old report says "all passed"
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reports", f"verify-{options().profile}.txt"), "w") as f: f.write("verify.py was started\nINCOMPLETE: it stopped before the first check.\n")
-from gate import ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic, sexpr, child, children
+from gate import ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, num, write_atomic, sexpr, child, children
 import golden, layout_checks, order_checks, spice_checks
 
 ROWS = os.path.join(golden.DIR, "rows.json")
@@ -99,6 +99,9 @@ PACKAGES = {
     "SOT-23_MMBT3904_as_EBC":  P(sot23((("2", "B"), ("1", "E"), ("3", "C"))), 0.35, None, None),
     # KiCad draws the cathode (pad 1) with a bar; Vishay 1N4001 p.4: 0.86 mm leads
     "D_SMA":                   P({"1": ("K", -2.0, 0), "2": ("A", 2.0, 0)}, 0.3, None, ("line", -3.51, 0)),
+    # the zener of the mute: MMSZ5235B in SOD-123, 1N5235B in DO-35 (onsemi case 017AG: leads of 0.533 mm at most)
+    "D_SOD-123":               P({"1": ("K", -1.65, 0), "2": ("A", 1.65, 0)}, 0.3, None, ("line", -2.36, 0)),
+    "D_DO-35_SOD27_P7.62mm_Horizontal": P({"1": ("K", 0, 0), "2": ("A", 7.62, 0)}, 0.1, (0.533,), ("line", 2.41, 0)),
     "D_DO-41_SOD81_P10.16mm_Horizontal": P({"1": ("K", 0, 0), "2": ("A", 10.16, 0)}, 0.1, (0.86,), ("line", 3.26, 0)),
     "LED_D3.0mm":              P({"1": ("K", 0, 0), "2": ("A", 2.54, 0)}, 0.1, None, ("line", -0.29, 1.16)),      # the flat side is the cathode
 }
@@ -118,7 +121,9 @@ HOLE_MINUS = 0.08       # JLCPCB's tolerance for a finished hole: +0.13 / -0.08 
 # (A transformer taken from the old amplifier has to be measured first: 26 V unloaded at 120 V is the most this table covers.)
 # +17 V: the LM317's reference is 1.30 V at most and its adjust current 100 uA (data sheet p.8); with 1 % resistors the
 # wrong way 1.30 x (1 + 3030 / 237.6) + 0.30 = 18.2 V. Mid-rails and the amplifier's bias are halves of their rails, + 1 %. A net
-# that an op-amp drives can stand at its rail; a JFET's source at the largest cut-off voltage, 6.0 V. Not covered: a second fault.
+# that an op-amp drives can stand at its rail; a JFET's source at the largest cut-off voltage, 6.0 V. The LM1875's output stands
+# higher than its bias by what the current of R_mute makes at R_fb: (19.4 - 5) / 2.2M x 220k = 1.4 V. AC_OK can at most reach
+# R_det2 / (R_det1 + R_det2) of the peak, MUTE_G the zener voltage + 5 %. Not covered: a second fault.
 RAW, REG = 38.3, 18.5
 DC = {"GND": (0, 0), "PGND": (0, 0), "SPK_N": (0, 0), "SPK_P": (0, 0), "TKDRV": (0, 0), "TREM_S": (0, 0), "RF1": (0, 0),
       "VRAW": (33.2, RAW), "+33V5": (33.2, RAW), "+33V5_F": (33.1, RAW), "VREG_IN": (30.7, RAW),
@@ -127,8 +132,11 @@ DC = {"GND": (0, 0), "PGND": (0, 0), "SPK_N": (0, 0), "SPK_P": (0, 0), "TKDRV": 
       "Q1D": (12.0, REG), "Q2D": (12.0, REG), "QRD": (12.0, REG), "Q1S": (1.08, 6.0), "Q2S": (1.08, 6.0), "QRS": (1.08, 6.0),
       "R_DRVO": (8.5, REG), "BLEND": (8.5, REG), "TREM_OUT": (8.5, REG), "LFO_OUT": (8.5, REG), "LFO_N": (8.5, REG), "MKN": (8.5, REG), "OBUF": (8.5, REG), "PA_IN": (8.5, REG),
       "DPT_B": (8.5, REG), "DPT_W": (8.5, REG), "QDRV": (0.8, 1.5), "FS_TREM": (0.8, 1.5),
-      "PA_BREF": (16.6, 19.4), "PA_BIAS": (16.6, 19.4), "PA_INV": (16.6, 19.4), "PA_OUT": (16.5, 19.4), "PA_GAIN": (16.6, RAW)}   # (PA_GAIN follows the output, also when that hangs at the supply)
+      "PA_BREF": (15.4, 19.4), "PA_BIAS": (15.4, 19.4), "PA_INV": (15.4, 19.4), "PA_FOOT": (15.4, 19.4), "PA_OUT": (16.2, 20.8), "PA_GAIN": (15.4, RAW),
+      "MUTE_G": (6.8, 7.2), "AC_OK": (22.0, 34.9)}   # (PA_GAIN follows the output, also when that hangs at the supply)
 RESERVE = 1.2           # rated voltage of an aluminium electrolytic over the highest voltage across it
+AT_ZERO = {"C_gain"}    # electrolytics with no voltage across them at rest: both ends follow the amplifier's bias (errata #66)
+REVERSE = -1.0          # V: what an aluminium electrolytic stands for a moment the wrong way round
 
 # ---- KiCad tests that the project files leave out: no others may be off, and check_left_out() switches these on in a
 # copy to see that they hide nothing. All but the first came after KiCad 8 and are off by default there.
@@ -138,7 +146,7 @@ OFF = {"DRC": "lib_footprint_mismatch footprint_filters_mismatch track_not_cente
 # ---- net classes by purpose: the custom rules and the autorouter know a net by its class only
 CLASSES = {"HighCurrent": "AC1 AC2 BR_NEG VRAW +33V5 PGND PA_OUT ZOB SPK_P SPK_N",     # charging pulses, amplifier output, loudspeaker
            "TankDrive": "R_DRVO TKDRV TANK_IN",                                         # 3 V rms beside the 20 mV that come back
-           "HiZ": "GUITAR_IN RF1 Q1G Q2G BUFIN JA JB JTA JTB JWB JWT JOUT TONE_OUT DRVP TANK_OUT RF2 QRG WET LFO_P WN1 MRB_T OBUF_IN OBUF_P PA_BIAS PA_INV"}      # gates, op-amp inputs, wipers and what feeds them
+           "HiZ": "GUITAR_IN RF1 Q1G Q2G BUFIN JA JB JTA JTB JWB JWT JOUT TONE_OUT DRVP TANK_OUT RF2 QRG WET LFO_P WN1 MRB_T OBUF_IN OBUF_P PA_BIAS PA_INV MUTE_G"}      # gates, op-amp inputs, wipers and what feeds them
 
 # ---- JLCPCB's published limits (jlcpcb.com/capabilities/pcb-capabilities, multilayer, 1 oz, read
 # 2026-11-11) against the constraint the project enforces in DRC: (project key, JLCPCB, note)
@@ -155,7 +163,7 @@ JLC_LIMITS = [
 ]
 # ---- words that must stand on the board beside a part, because the mistake they prevent is dangerous or expensive
 WARNINGS = {"F1": ("T1.6A",), "IC_PA": ("TAB = PGND", "MICA"), "U1": ("TAB = +17V",), "JP_BR": ("ONLY WITHOUT", "CENTRE TAP"), "D1": ("K",), "D2": ("K",),
-            "LED_lim": ("K",), "LED_rate": ("K",)}
+            "D_det": ("K",), "D_ref": ("K",), "D_mute": ("K",), "LED_lim": ("K",), "LED_rate": ("K",)}
 
 # ================================================================= checks
 def some(items, n=6):
@@ -442,6 +450,10 @@ def check_values(rep, ctx):
     halves = [("R_bias1", "R_bias2"), ("R_vbr1", "R_vbr2"), ("R_vbt1", "R_vbt2"), ("R_vb31", "R_vb32")]
     ratio = lambda hs: ", ".join(f"{a} / {b} = {v[a] / v[b]:.3g}" for a, b in hs) + " (each must be 1)"
     A(all(v[a] == v[b] for a, b in halves), "dividers that make half a supply: " + ratio(halves))
+    a, b = v["R_foot"] * v["C_foot"], v["R_bias3"] * v["C_in_pa"]
+    between(0.8, a / b, 1.25, f"the LM1875's two inputs follow its bias alike: {a * 1e3:.3g} ms at R_foot / C_foot, {b * 1e3:.3g} ms at R_bias3 / C_in_pa (ratio 0.8 .. 1.25; else the difference comes out 23 times larger, errata #66)")
+    z = v["D_mute"]                                                     # J113: 0.5 to 3 V of cut-off voltage (onsemi MMBFJ113/D); 13 V = half of VREG_IN at 108 V mains
+    between(6, z, 8, f"the mute lets go when the amplifier's bias has risen to {z + 0.5:.1f} .. {z + 3:.1f} V: well above the 3.3 V where the simulated bang comes back, below the 13 V of the bias at 108 V mains (zener voltage {z:g}; 6 .. 8)")
     # each follower's + input sees half of the signal before it: beyond about 4 V from mid-rail a TL07x turns the signal over (errata #46)
     halves = [("R_ina", "R_inb"), ("R_drvser", "R_drvbias"), ("R_rf3", "R_obuf_b")]
     A(all(v[a] == v[b] for a, b in halves), "dividers that halve the signal in front of an op-amp: " + ratio(halves))
@@ -456,15 +468,19 @@ def check_electrolytics(rep, ctx):
         if sym != "CP" and not ctx.fps[ref].split(":")[-1].startswith("CP_"): continue
         p, m = net.get((ref, "1"), "nothing"), net.get((ref, "2"), "nothing"); n += 1
         if p not in DC or m not in DC: wrong.append(f"{ref}: no voltage entered in verify.py for {p if p not in DC else m}"); continue
-        if DC[p][0] <= DC[m][0] + 0.5: wrong.append(f"{ref}: + on {p} ({DC[p][0]} V), - on {m} ({DC[m][0]} V)")
+        if ref in AT_ZERO:
+            low = num(result("full_amp.txt"), rf"^switch\.lowest_across\.{ref} = (-?[\d.]+) V$")
+            if abs(DC[p][0] - DC[m][0]) > 0.5 or not low >= REVERSE: wrong.append(f"{ref} should rest at 0 V: {DC[p][0]} V on {p}, {DC[m][0]} V on {m}, lowest in the simulation {low:g} V (limit {REVERSE:g})")
+        elif DC[p][0] <= DC[m][0] + 0.5: wrong.append(f"{ref}: + on {p} ({DC[p][0]} V), - on {m} ({DC[m][0]} V)")
         rated = re.search(r"/(\d+(?:\.\d+)?)V", ctx.vals[ref]); rated = float(rated[1]) if rated else 0.0; high = DC[p][1]
         if high: least = min(least, (rated / high, f"{ref}: {rated:g} V part, {high:g} V"))
         if rated < RESERVE * high: weak.append(f"{ref} on {p}: {f'rated {rated:g} V' if rated else 'no rated voltage in its value'}, up to {high:g} V")
-    A(n and not wrong, f"{n} electrolytics: + on the more positive net" if not wrong else some(wrong))
+    A(n and not wrong, f"{n} electrolytics: + on the more positive net; {', '.join(sorted(AT_ZERO))} rests at 0 V and never sees more than {-REVERSE:g} V the wrong way round" if not wrong else some(wrong))
     A(n and not weak, f"their rated voltage is at least {RESERVE} x the highest at 132 V mains without load (least {least[0]:.2f} x, {least[1]})" if not weak else some(weak))
-    d = [("D1", "+33V5", "PA_OUT"), ("D2", "PA_OUT", "PGND")]          # an output clamp that conducts at idle is a short across the supply
-    bad = [f"{r}: cathode {net.get((r, '1'))}, anode {net.get((r, '2'))}" for r, _, _ in d if not DC.get(net.get((r, "1")), (0, 0))[0] - DC.get(net.get((r, "2")), (0, 0))[0] >= 10]
-    A(not bad, "output clamps D1 and D2 block at idle: " + ", ".join(f"{DC[k][0] - DC[a][0]:.1f} V across {r}" for r, k, a in d) if not bad else some(bad))
+    # an output clamp that conducts at idle is a short across the supply; D_ref would hold the amplifier's bias down, D_mute the mute's gate at 0.6 V
+    d = [("D1", "+33V5", "PA_OUT", 10), ("D2", "PA_OUT", "PGND", 10), ("D_ref", "AC_OK", "PA_BREF", 5), ("D_mute", "MUTE_G", "GND", 5)]
+    bad = [f"{r}: cathode {net.get((r, '1'))}, anode {net.get((r, '2'))}" for r, _, _, u in d if not DC.get(net.get((r, "1")), (0, 0))[0] - DC.get(net.get((r, "2")), (0, 0))[0] >= u]
+    A(not bad, "D1, D2, D_ref and D_mute block at idle: " + ", ".join(f"{DC[k][0] - DC[a][0]:.1f} V across {r}" for r, k, a, _ in d) if not bad else some(bad))
 
 def check_voltages(rep, ctx):
     """The table DC against the simulation of the whole amplifier (spice/full_amp.py), so that the two cannot drift apart."""

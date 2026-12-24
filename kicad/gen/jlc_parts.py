@@ -27,7 +27,8 @@ Cost policy (2026-11-12): an EXTENDED part costs a loading fee per part type per
 basic parts wherever that costs nothing: C0G 33 pF, 100 pF and 2.2 nF and the 100 V X7R
 100 nF are basic in 0805 (not in 1206, where the first version of this table looked), so
 those footprints are 0805. What is left as extended is what has no basic equivalent:
-the two large C0G values (22 nF, 100 nF) and the JFET. 14 extended lines became 3.
+the two large C0G values (22 nF, 100 nF) and the JFETs. 14 extended lines became 3; the
+muting JFET is the fourth (2026-12-24, errata #66).
 """
 import sys, os, json, time, argparse
 
@@ -43,7 +44,7 @@ C0G_REFS = {
     "C_j1", "C_j2", "C_j3", "C_j4", "C_res", "C_gg",                # tone stack (the bright cap C_treble is fitted by hand)
     "C_rev2", "C_rf2", "C_rev4", "C_mixfb",                        # reverb
     "C_mrb_in", "C_mrb_600", "C_mrb_600b", "C_mrb_600c", "C_mrb_out",   # MRB
-    "C_lp", "C_rf3",                                                # power-amp input low-pass, output-buffer RF stopper
+    "C_in_pa", "C_lp", "C_rf3",                                     # power-amp input coupling and low-pass, output-buffer RF stopper
 }
 # every "100nF/100V" in the schematic: the rail bypass / Zobel caps (a 50 V part on a rail that
 # reaches 37-40 V unloaded is too close) and the four bridge snubbers (reverse voltage 2 x Vpk)
@@ -52,7 +53,7 @@ def P(lcsc, mpn, mfr, cls, comment, alt=()):
     """alt = (LCSC number, MPN): same value, size, dielectric and voltage, looked up the same way."""
     return dict(lcsc=lcsc, mpn=mpn, mfr=mfr, cls=cls, comment=comment, alt=alt)
 
-# (kind, value) -> part.  kind: R0805 / R1206 / C0G (1206) / C0G0805 / X7R (1206) / X7R100 (0805) / D_SMA / ESD / JFET / NPN
+# (kind, value) -> part.  kind: R0805 / R1206 / C0G (1206) / C0G0805 / X7R (1206) / X7R100 (0805) / D_SMA / D_SOD123 / ESD / JFET / NPN
 PARTS = {
     # --- resistors, 0805 1 % thick film (UNI-ROYAL 0805W8F...), 125 mW / 150 V
     ("R0805", "10R"):   P("C17415",  "0805W8F100JT5E",  "UNI-ROYAL", "basic",     "10R 1% 0805"),
@@ -64,7 +65,6 @@ PARTS = {
     ("R0805", "4.7k"):  P("C17673",  "0805W8F4701T5E",  "UNI-ROYAL", "basic",     "4.7k 1% 0805"),
     ("R0805", "10k"):   P("C17414",  "0805W8F1002T5E",  "UNI-ROYAL", "basic",     "10k 1% 0805"),
     ("R0805", "15k"):   P("C17475",  "0805W8F1502T5E",  "UNI-ROYAL", "basic",     "15k 1% 0805"),
-    ("R0805", "22k"):   P("C17560",  "0805W8F2202T5E",  "UNI-ROYAL", "basic",     "22k 1% 0805"),
     ("R0805", "30k"):   P("C17621",  "0805W8F3002T5E",  "UNI-ROYAL", "basic",     "30k 1% 0805"),
     ("R0805", "68k"):   P("C17801",  "0805W8F6802T5E",  "UNI-ROYAL", "basic",     "68k 1% 0805"),
     ("R0805", "100k"):  P("C149504", "0805W8F1003T5E",  "UNI-ROYAL", "basic",     "100k 1% 0805"),
@@ -89,13 +89,16 @@ PARTS = {
     ("X7R", "1uF"):     P("C1848",    "CL31B105KBHNNNE",   "Samsung", "basic",    "1uF 50V X7R 10% 1206"),
     # --- semiconductors
     ("D_SMA", "1N4007"): P("C95872",  "M7",                "MDD",    "basic",     "M7 (1N4007, 1 kV 1 A, SMA)"),
+    # NOT C22395555, an MMSZ5234B of the same maker: JLCPCB's library draws it the other way round, so with our placement file it would be fitted backwards
+    ("D_SOD123", "6.8V"): P("C19077424", "MMSZ5235B",      "hongjiacheng", "preferred", "MMSZ5235B zener 6.8 V 5% SOD-123", alt=("C66199", "MMSZ5235BT1G")),
     ("JFET", "MMBF5457"): P("C2830807", "MMBF5457",        "onsemi", "extended",  "MMBF5457 N-JFET SOT-23"),
+    ("JFET", "MMBFJ113"): P("C891686", "MMBFJ113",         "onsemi", "extended",  "MMBFJ113 N-JFET SOT-23"),
     ("ESD", "H5VND5B"): P("C20615818", "H5VND5B",      "hongjiacheng", "preferred", "H5VND5B ESD diode, 5 V, 20 pF, bidirectional, SOD-523", alt=("C42413899", "H5VND5BA")),
     ("NPN", "2N3904"):  P("C20526",   "MMBT3904",          "Jiangsu Changjing (JSCJ)", "basic", "MMBT3904 NPN SOT-23"),
 }
 # what the live library must say about each part's package (checked by --check)
 PKG = {"R0805": "0805", "R1206": "1206", "ESD": "SOD-523", "C0G": "1206", "C0G0805": "0805", "X7R": "1206", "X7R100": "0805",
-       "D_SMA": "SMA", "JFET": "SOT-23", "NPN": "SOT-23"}
+       "D_SMA": "SMA", "D_SOD123": "SOD-123", "JFET": "SOT-23", "NPN": "SOT-23"}
 
 def base_value(value):
     """'10nF/100V' -> '10nF', '1uF film' -> '1uF' (rating / dielectric come from the table)."""
@@ -112,6 +115,7 @@ def kind_for(c):
     if fp.startswith("C_1206"):
         return "C0G" if ref in C0G_REFS else "X7R"
     if fp.startswith("D_SMA"): return "D_SMA"
+    if fp == "D_SOD-123": return "D_SOD123"
     if fp.startswith("SOT-23_MMBT3904"): return "NPN"
     if fp == "SOT-23": return "JFET"
     return None

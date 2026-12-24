@@ -3,21 +3,21 @@
  "profile": "tht",
  "track_ends": {
   "pad": {
-   "ends": 586,
+   "ends": 673,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
    "worst": []
   },
   "via": {
-   "ends": 192,
+   "ends": 233,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
    "worst": []
   },
   "track": {
-   "ends": 1899,
+   "ends": 2069,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
@@ -33,7 +33,7 @@
   "rotation_offsets": []
  },
  "dc": {
-  "nets": 93,
+  "nets": 97,
   "floating": [],
   "plugged": {
    "the loudspeaker": [],
@@ -54,8 +54,8 @@
      "pad": "IC_PA.5",
      "what": "LM1875 at full sine power (70 mA idle, 2 A peaks)",
      "mA": 640.0,
-     "mohm": 36.0,
-     "mV": 23.0
+     "mohm": 33.0,
+     "mV": 21.0
     },
     {
      "pad": "F2.1",
@@ -69,13 +69,6 @@
      "what": "bleeder",
      "mA": 3.3,
      "mohm": 9.7,
-     "mV": 6.5
-    },
-    {
-     "pad": "R_bias1.1",
-     "what": "LM1875 bias divider",
-     "mA": 0.75,
-     "mohm": 20.0,
      "mV": 6.5
     }
    ]
@@ -101,15 +94,15 @@
      "pad": "IC_PA.3",
      "what": "LM1875 return",
      "mA": 640.0,
-     "mohm": 44.0,
-     "mV": 28.0
+     "mohm": 49.0,
+     "mV": 31.0
     },
     {
      "pad": "R_spk_rtn.2",
      "what": "signal-ground return through the star",
      "mA": 27.0,
-     "mohm": 8.7,
-     "mV": 4.2
+     "mohm": 17.0,
+     "mV": 4.0
     },
     {
      "pad": "R_bleed.2",
@@ -128,8 +121,15 @@
      "pad": "U1.3",
      "what": "LM317 input",
      "mA": 26.0,
-     "mohm": 110.0,
-     "mV": 2.9
+     "mohm": 36.0,
+     "mV": 0.93
+    },
+    {
+     "pad": "R_bias1.1",
+     "what": "LM1875 bias divider",
+     "mA": 0.15,
+     "mohm": 72.0,
+     "mV": 0.93
     }
    ]
   },
@@ -141,71 +141,71 @@
      "pad": "IC1.8",
      "what": "reverb driver / mixer TL072",
      "mA": 2.8,
-     "mohm": 160.0,
-     "mV": 2.7
+     "mohm": 210.0,
+     "mV": 3.6
     },
     {
      "pad": "IC2.8",
      "what": "LFO / output buffer TL072",
      "mA": 2.8,
-     "mohm": 56.0,
-     "mV": 1.0
+     "mohm": 66.0,
+     "mV": 1.4
     },
     {
      "pad": "IC3.4",
      "what": "tone TL074",
      "mA": 5.6,
-     "mohm": 320.0,
-     "mV": 4.1
+     "mohm": 220.0,
+     "mV": 3.7
     },
     {
      "pad": "R_c.1",
      "what": "vactrol LED (average with the tremolo on)",
      "mA": 4.0,
-     "mohm": 180.0,
-     "mV": 3.0
+     "mohm": 190.0,
+     "mV": 3.5
     },
     {
      "pad": "R_pre.1",
      "what": "JFET rail",
      "mA": 1.5,
-     "mohm": 5.6,
-     "mV": 0.038
+     "mohm": 28.0,
+     "mV": 0.34
     },
     {
      "pad": "R_reg1.1",
      "what": "LM317 divider",
      "mA": 5.2,
-     "mohm": 30.0,
-     "mV": 0.17
+     "mohm": 21.0,
+     "mV": 0.33
     },
     {
      "pad": "R_vbr1.1",
      "what": "VBIAS_R divider",
      "mA": 1.8,
-     "mohm": 52.0,
-     "mV": 0.51
+     "mohm": 240.0,
+     "mV": 3.7
     },
     {
      "pad": "R_vbt1.1",
      "what": "VBIAS_T divider",
      "mA": 1.8,
-     "mohm": 190.0,
-     "mV": 3.1
+     "mohm": 180.0,
+     "mV": 3.4
     },
     {
      "pad": "R_vb31.1",
      "what": "VBIAS_3 divider",
      "mA": 1.8,
-     "mohm": 320.0,
-     "mV": 4.1
+     "mohm": 210.0,
+     "mV": 3.7
     },
     {
      "pad": "R_b1.1",
      "what": "LED driver bias",
      "mA": 0.089,
-     "mohm": 130.0,
-     "mV": 2.3
+     "mohm": 250.0,
+     "mV": 3.6
     }
    ]
   },
@@ -217,22 +217,22 @@
      "pad": "R_d1.1",
      "what": "Q1",
      "mA": 0.5,
-     "mohm": 220.0,
-     "mV": 0.27
+     "mohm": 190.0,
+     "mV": 0.24
     },
     {
      "pad": "R_d2.1",
      "what": "Q2",
      "mA": 0.5,
-     "mohm": 200.0,
-     "mV": 0.26
+     "mohm": 180.0,
+     "mV": 0.23
     },
     {
      "pad": "R_rec1.1",
      "what": "Q_rec (reverb recovery)",
      "mA": 0.5,
-     "mohm": 130.0,
-     "mV": 0.19
+     "mohm": 100.0,
+     "mV": 0.16
     }
    ]
   }

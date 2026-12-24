@@ -62,12 +62,12 @@ TANK_RETURN = {"TANK_OUT", "RF2", "QRG", "WET", "DRVP"}
 def light_ref(ref):
     """Parts that take signal-level current from whatever net they hang on: test points,
     resistors (the bleeders R_bleed and R_spk_bl and the supply dropper R_27V, about 0.1 A,
-    included) and the snubber capacitors. The two resistors that carry the loudspeaker's
+    included), the snubber capacitors and the parts of the mains detector. The two resistors that carry the loudspeaker's
     amperes are not, and neither is the fuse F2 in front of the small-signal supply. A link
     may be necked down when ALL pads on one of its two sides belong to such parts: then
     nothing else can flow through it. (One light pad at the end of the ratsnest line is not
     enough -- the link may be the only copper to the heavy part behind it.)"""
-    return (ref.startswith(("TP_", "R_")) and ref not in ("R_spk_rtn", "R_zobel")) or ref in ("C_bref", "C101", "C102", "C103", "C104")
+    return (ref.startswith(("TP_", "R_")) and ref not in ("R_spk_rtn", "R_zobel")) or ref in ("C_bref", "C_det", "D_det", "D_ref", "C101", "C102", "C103", "C104")
 NECK_W = 0.5                  # mm, the necked-down width for a signal-level branch (1 oz copper: > 1 A)
 LAST_W = 0.3                  # mm, last resort for a signal net that finds no way at its class width (the HiZ width)
 RELIEF_W = 0.8                # mm, second try for a rail link that cannot get through at the class width

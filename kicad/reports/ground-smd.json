@@ -10,8 +10,8 @@
   "B.Cu"
  ],
  "cell_mm": 0.25,
- "nodes": 715220,
- "ground_vias": 331,
+ "nodes": 715376,
+ "ground_vias": 330,
  "floating_copper_pieces": 0,
  "nets": [
   "GND",
@@ -64,15 +64,15 @@
    "what": "reservoir charging pulses, centre-tapped transformer (default build)",
    "src": "C_main.2",
    "snk": "T1.2",
-   "mohm": 18.0,
+   "mohm": 20.0,
    "uV_per_A": {
-    "std": 0.001,
-    "hot": 0.0011
+    "std": 3e-05,
+    "hot": 0.00011
    },
    "largest": [
     [
      "T1.2",
-     0.0011
+     0.00011
     ]
    ]
   },
@@ -80,15 +80,15 @@
    "what": "reservoir charging pulses, single winding + JP_BR fitted",
    "src": "C_main.2",
    "snk": "JP_BR.2",
-   "mohm": 23.0,
+   "mohm": 25.0,
    "uV_per_A": {
-    "std": 0.001,
-    "hot": 0.0011
+    "std": 3e-05,
+    "hot": 0.00011
    },
    "largest": [
     [
      "T1.2",
-     0.0011
+     0.00011
     ]
    ]
   },
@@ -96,23 +96,23 @@
    "what": "ripple current of the 100 R / 2000 uF pre-filter",
    "src": "C_filt1.2",
    "snk": "C_main.2",
-   "mohm": 51.0,
+   "mohm": 54.0,
    "uV_per_A": {
-    "std": 24000.0,
-    "hot": 25000.0
+    "std": 20000.0,
+    "hot": 21000.0
    },
    "largest": [
     [
      "J_IN1.2",
-     210000.0
+     110000.0
     ],
     [
      "C_s1.2",
-     210000.0
+     110000.0
     ],
     [
      "C_rec_byp.2",
-     34000.0
+     23000.0
     ]
    ]
   },
@@ -120,75 +120,75 @@
    "what": "loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir)",
    "src": "LS1.2",
    "snk": "C_main.2",
-   "mohm": 71.0,
-   "series_mohm": 41.0
+   "mohm": 56.0,
+   "series_mohm": 25.0
   },
   "speaker-IC": {
    "what": "loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker)",
    "src": "LS1.2",
    "snk": "IC_PA.3",
-   "mohm": 77.0,
-   "series_mohm": 41.0
+   "mohm": 79.0,
+   "series_mohm": 25.0
   }
  },
  "hum": {
   "std": {
-   "pulses_uV": 0.00015,
+   "pulses_uV": 4.2e-06,
    "link_uV": [
-    4.3,
-    13.0,
-    27.0
+    0.28,
+    10.0,
+    25.0
    ],
-   "bias_uV": 61.0,
-   "regulator_uV": 0.91,
+   "bias_uV": 1.0,
+   "regulator_uV": 0.86,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    78.0,
-    72.0,
-    64.0
+    22.0,
+    30.0,
+    45.0
    ],
-   "worst_uV": 78.0,
-   "limit_chip_uV": 3100.0,
-   "dominant": "the LM1875's bias divider (R_bias1 / R_bias2 with C_bref)",
-   "dB_re_full_power": -101,
-   "dBA_1m": -12
+   "worst_uV": 45.0,
+   "limit_chip_uV": 3000.0,
+   "dominant": "the pre-filter's ripple current through the planes and R_gnd",
+   "dB_re_full_power": -106,
+   "dBA_1m": -13
   },
   "hot": {
-   "pulses_uV": 0.00016,
+   "pulses_uV": 1.6e-05,
    "link_uV": [
-    4.9,
-    13.0,
-    28.0
+    0.98,
+    11.0,
+    26.0
    ],
-   "bias_uV": 61.0,
-   "regulator_uV": 5.6,
+   "bias_uV": 1.0,
+   "regulator_uV": 5.2,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    82.0,
-    75.0,
-    67.0
+    26.0,
+    26.0,
+    41.0
    ],
-   "worst_uV": 82.0,
-   "limit_chip_uV": 3100.0,
-   "dominant": "the LM1875's bias divider (R_bias1 / R_bias2 with C_bref)",
-   "dB_re_full_power": -101,
-   "dBA_1m": -11
+   "worst_uV": 41.0,
+   "limit_chip_uV": 3000.0,
+   "dominant": "the pre-filter's ripple current through the planes and R_gnd",
+   "dB_re_full_power": -107,
+   "dBA_1m": -13
   }
  },
  "feedback": {
   "std": {
-   "planes_dB": -95.2,
-   "at_Hz": 50.0,
-   "typical_dB": -94.0,
-   "limit_dB": -71.5
+   "planes_dB": -104.3,
+   "at_Hz": 20000.0,
+   "typical_dB": -95.5,
+   "limit_dB": -68.3
   },
   "hot": {
-   "planes_dB": -94.3,
-   "at_Hz": 50.0,
-   "typical_dB": -93.2,
-   "limit_dB": -71.5
+   "planes_dB": -104.3,
+   "at_Hz": 20000.0,
+   "typical_dB": -95.5,
+   "limit_dB": -68.3
   }
  }
 }

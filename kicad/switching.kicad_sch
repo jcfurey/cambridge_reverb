@@ -1,7 +1,7 @@
 (kicad_sch (version 20230121) (generator cambridge_reverb_gen)
   (uuid 6dbdb159-d592-5a60-9741-457c94491550)
   (paper "A3")
-  (title_block (title "Vox Cambridge Reverb rebuild: Switching / I-O") (date "2026-12") (rev "D") (company "through-hole board (kicad/)")
+  (title_block (title "Vox Cambridge Reverb rebuild: Switching / I-O") (date "2026-12") (rev "E") (company "through-hole board (kicad/)")
     (comment 1 "Generated: change kicad/gen/gen_kicad.py, not this drawing.")
     (comment 2 "Voltages and levels are simulated. Nothing has been built or measured yet."))
   (lib_symbols

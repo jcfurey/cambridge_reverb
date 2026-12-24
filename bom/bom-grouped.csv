@@ -8,50 +8,51 @@ board,1,"Adjustable regulator, TO-220",LM317,STMicroelectronics,LM317T,497-1575-
 board,1,"Bridge rectifier 4 A 1000 V, KBP",KBP410G,SMC Diode Solutions,KBP410G,1655-KBP410G-ND,,0.85,BR1,"Diodes Inc. KBP410G (31-KBP410G-ND, last time buy)",lead pitch 3.81 mm. A KBU or KBL bridge does not fit
 board,1,Optocoupler LED + photocell,VTL5C1,Xvive,VTL5C1,,,9.75,VTL1,,"No large distributor has it: order it first, buy two. In stock on 2026-12-23: amplifiedparts.com (R-VTL5C1, $9.75), retroamplis.com (9.90 EUR). The lead marked + goes to the + on the board (pad 2, anode); K is the cathode. Do NOT go by the bevelled corner of the case: some parts have it at +, others at -. No mark, or only a coloured dot: find the anode with a diode tester before soldering (errata #56). Hold each lead with pliers beside the body while you bend it. An NSL-32SR3 is no drop-in"
 board,2,"LED 3 mm, plain red",3mm red,Lite-On,LTL-4221N,160-1139-ND,C125081,0.19,LED_lim LED_rate,,"the shorter lead = cathode = the pad marked K; it may be only 1 mm shorter, and the case of this type is round, without a flat side: check with a diode tester. Must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"
-board,2,"Diode 1 A 1000 V, DO-41",1N4007,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,0.56,D1 D2,,
+board,4,"Diode 1 A 1000 V, DO-41",1N4007,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,0.56,D1 D2 D_det D_ref,,
+board,1,"Zener diode 6.8 V 0.5 W, DO-35",6.8V,onsemi,1N5235B,1N5235BFS-ND,,0.17,D_mute,"any zener diode for 6.8 V in this case: BZX55C6V8, BZX79C6V8","band (cathode) at pad 1, towards the gate of Q_mute"
+board,1,"N-channel JFET for switching, TO-92",J113,onsemi,J113,J113FS-ND,,0.53,Q_mute,,"drain - source - gate, as the holes; drain and source may be exchanged, the gate not. Spread the leads to 2.54 mm. Only this type: the mute is calculated for its cut-off voltage of 0.5 to 3 V and its 100 ohm (errata #66)"
 board,3,"N-channel JFET, SOT-23",MMBF5457,onsemi,MMBF5457,MMBF5457CT-ND,,0.64,Q1 Q2 Q_rec,"J113 (onsemi J113FS-ND, $0.53, TO-92, drain - source - gate): goes straight into the holes without an adapter; works with R_s 2.2k, about 24 dB instead of 21. NOT a J112, NOT an LSK170 (other pin order)",made in SOT-23 only: solder it to an adapter first. Factory lead time 55 weeks: buy two spares
 board,1,"NPN transistor, TO-92",2N3904,onsemi,2N3904BU,2N3904FS-ND,,0.29,Q_trem,,emitter - base - collector; spread the leads to 2.54 mm
 board,1,Electrolytic capacitor,4700uF/50V,Rubycon,50PK4700MEFC18X40,1189-1397-ND,C1579369,4.00,C_main,"Rubycon 50PX4700MEFC18X40 (LCSC C5115284): same size, 105 C instead of 85 C","the tallest part: 42 mm above the board. Ripple rating 2.8 A at 120 Hz, needed 1.1 A at full power and 1.4 A clipped"
 board,2,Electrolytic capacitor,1000uF/50V,Nichicon,UVY1H102MHD,UVY1H102MHD-ND,C250891,1.28,C_filt1 C_filt2,Panasonic EEU-HD1H102 (P15163-ND),"12.5 mm can with 5.0 mm lead pitch. Many 1000 uF / 50 V types are 16 mm with 7.5 mm pitch (EEU-FC1H102, UPS1H102MHD): they do not fit"
 board,1,Electrolytic capacitor,2200uF/35V,Rubycon,35YXJ2200M16X25,1189-1296-ND,C95096,1.87,C_out,"Panasonic EEU-FR1V222 (P14451-ND; NOT the L version, 12.5 mm)","carries the loudspeaker current: 1.1 A at full power, 1.5 A overdriven; 2.3 A allowed at 120 Hz"
 board,1,Electrolytic capacitor,220uF/25V,Rubycon,25YXJ220M6.3X11,1189-2913-ND,C88729,0.36,C_pre,,
-board,3,Electrolytic capacitor,100uF/35V,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,0.32,C_bref C_dpt C_drv,,
+board,2,Electrolytic capacitor,100uF/35V,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,0.32,C_dpt C_drv,,
 board,4,Electrolytic capacitor,47uF/50V,Cornell Dubilier,476CKR050M,1572-1478-ND,,0.48,C_byp2 C_vb3 C_vbr C_vbt,Rubycon 50YXJ47M6.3X11 (LCSC C88791; Digi-Key 1189-2325-ND from January 2027),one type for every 47 uF position; C_byp2 needs the 50 V
 board,1,Electrolytic capacitor,22uF/50V,Cornell Dubilier,226CKR050M,1572-1384-ND,,0.23,C_reg_out1,"Rubycon 50YXJ22M5X11 (50YXJ22M5X11-ND, LCSC C432364)","aluminium, no tantalum bead (errata #51), and no larger value: the LM317 would then need a protection diode"
-board,3,Electrolytic capacitor,10uF/50V,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,0.34,C_adj C_rec_byp C_reg_in,,"aluminium, no tantalum bead (errata #51)"
+board,6,Electrolytic capacitor,10uF/50V,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,0.34,C_adj C_bref C_det C_foot C_rec_byp C_reg_in,,"aluminium, no tantalum bead (errata #51)"
 board,1,Electrolytic capacitor,2.2uF/50V,Cornell Dubilier,225CKR050M,225CKR050M-ND,,0.35,C_gain,,
 board,1,Electrolytic capacitor,1uF/50V,Cornell Dubilier,105CKR050M,1572-1269-ND,,0.25,C_rev1,,
-board,15,Film capacitor (polyester),100nF/100V,TDK,B32529C1104K000,495-2481-ND,,0.31,C101 C102 C103 C104 C_byp1 C_byp3 C_byp4 C_byp5 C_cpl12 C_in_pre C_mrb_in C_mrb_out C_reg_out2 C_rev4 C_zobel,"just as good, take it if the first is out of stock: WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND); a 100 V X7R disc with 5 mm pitch at the supply and bypass positions","C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"
+board,16,Film capacitor (polyester),100nF/100V,TDK,B32529C1104K000,495-2481-ND,,0.31,C101 C102 C103 C104 C_byp1 C_byp3 C_byp4 C_byp5 C_cpl12 C_in_pa C_in_pre C_mrb_in C_mrb_out C_reg_out2 C_rev4 C_zobel,"just as good, take it if the first is out of stock: WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND); a 100 V X7R disc with 5 mm pitch at the supply and bypass positions","C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"
 board,1,Ceramic capacitor C0G,470pF/50V,TDK,FG28C0G1H471JNT06,445-173500-1-ND,,0.25,C_treble,"silver mica or any C0G, 5 mm pitch","the bright cap, to taste: 100 pF to 1 nF, or leave it out"
-board,8,Film capacitor (polyester),1uF/63V,TDK,B32529C0105K000,495-2470-ND,,0.76,C_cpl_out C_drymix C_in_pa C_lfo1 C_lfo2 C_obuf_in C_tout C_wetmix,KEMET R82DC4100AA60J (399-5860-ND),
+board,7,Film capacitor (polyester),1uF/63V,TDK,B32529C0105K000,495-2470-ND,,0.76,C_cpl_out C_drymix C_lfo1 C_lfo2 C_obuf_in C_tout C_wetmix,KEMET R82DC4100AA60J (399-5860-ND),
 board,1,Ceramic capacitor X7R,2.2uF/50V,TDK,FG24X7R1H225KRT06,445-173378-1-ND,C1623182,0.58,C_dc_blk,,at most 4 mm thick. Not an electrolytic (errata #38)
-board,5,Film capacitor (polyester),22nF/100V,TDK,B32529C1223J000,495-1140-ND,,0.28,C_j1 C_j2 C_lp C_res C_rev2,KEMET R82EC2220AA50J (399-9695-ND),"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
+board,4,Film capacitor (polyester),22nF/100V,TDK,B32529C1223J000,495-1140-ND,,0.28,C_j1 C_j2 C_res C_rev2,KEMET R82EC2220AA50J (399-9695-ND),
 board,1,Film capacitor (polyester),68nF/100V,TDK,B32529C1683J000,495-1146-ND,,0.33,C_mrb_600,,
-board,3,Ceramic capacitor C0G,2.2nF/50V,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,0.30,C_gg C_j3 C_j4,,
+board,4,Ceramic capacitor C0G,2.2nF/50V,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,0.30,C_gg C_j3 C_j4 C_lp,,
 board,4,Ceramic capacitor C0G,100pF/50V,TDK,FG28C0G1H101JNT06,445-173472-1-ND,,0.23,C_pres C_rf1 C_rf2 C_rf3,,
 board,1,Ceramic capacitor C0G,33pF/50V,TDK,FG28C0G1H330JNT06,445-173492-1-ND,,0.23,C_mixfb,,any 33 pF C0G with 5 mm pitch does
 board,1,"Resistor, flameproof wirewound, fusing",100R/1W,Yageo,FKN100JR-73-100R,13-FKN100JR-73-100RCT-ND,,0.31,R_27V,,"mount it 5 to 10 mm above the board: with a short behind it, it gets very hot for the seconds F2 needs to open"
 board,1,"Resistor, metal oxide, flameproof",10k/1W,Yageo,RSF100JB-73-10K,13-RSF100JB-73-10K-ND,C1365087,0.20,R_bleed,Vishay PR01000101002JR500 (56-PR01000101002JR500CT-ND),
-board,1,"Resistor, metal film, flameproof and FUSIBLE, 0.5 W",10R/0.5W,Vishay,NFR25H0001009JA500,BC4675CT-ND,,0.32,R_zobel,"the same resistor in another packing: NFR25H0001009JA100 (BC4674CT-ND), NFR25H0001009JR500","fusible on purpose: if C_zobel shorts, 13 to 20 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"
+board,1,"Resistor, metal film, flameproof and FUSIBLE, 0.5 W",10R/0.5W,Vishay,NFR25H0001009JA500,BC4675CT-ND,,0.32,R_zobel,"the same resistor in another packing: NFR25H0001009JA100 (BC4674CT-ND), NFR25H0001009JR500","fusible on purpose: if C_zobel shorts, 12 to 19 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"
 board,1,"Resistor 1/4 W 1 %, metal film",10R,Yageo,MFR-25FBF52-10R,10.0XBK-ND,,0.10,R_tg,,
 board,2,"Resistor 1/4 W 1 %, metal film",100R,Yageo,MFR-25FBF52-100R,100XBK-ND,,0.10,R_c R_pre,,
 board,1,"Resistor 1/4 W 1 %, metal film",240R,Yageo,MFR-25FBF52-240R,13-MFR-25FBF52-240R-ND,,0.10,R_reg1,,
 board,1,"Resistor 1/4 W 1 %, metal film",470R,Yageo,MFR-25FBF52-470R,MFR-25FBF52-470R-ND,,0.10,R_e,,
-board,8,"Resistor 1/4 W 1 %, metal film",1k,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,0.10,R_drv3 R_j4 R_lp R_mixp R_qb R_rf1 R_rf2 R_spk_bl,,
+board,9,"Resistor 1/4 W 1 %, metal film",1k,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,0.10,R_det1 R_drv3 R_foot R_j4 R_mixp R_qb R_rf1 R_rf2 R_spk_bl,,
 board,3,"Resistor 1/4 W 1 %, metal film",2.2k,Yageo,MFR-25FBF52-2K2,MFR-25FBF52-2K2-ND,,0.10,R_rec2 R_s1 R_s2,,
 board,1,"Resistor 1/4 W 1 %, metal film",3k,Yageo,MFR-25FBF52-3K,13-MFR-25FBF52-3K-ND,,0.10,R_reg2,,
 board,1,"Resistor 1/4 W 1 %, metal film",3.9k,Yageo,MFR-25FBF52-3K9,MFR-25FBF52-3K9-ND,,0.10,R_lfo_fb2,,
 board,8,"Resistor 1/4 W 1 %, metal film",4.7k,Yageo,MFR-25FBF52-4K7,MFR-25FBF52-4K7-ND,,0.10,R_drv2 R_gL R_vb31 R_vb32 R_vbr1 R_vbr2 R_vbt1 R_vbt2,,
-board,13,"Resistor 1/4 W 1 %, metal film",10k,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,0.10,R_b2 R_d1 R_d2 R_fx_pad R_gain R_j1 R_j2 R_lfo_fb1 R_mid R_mk2 R_mrb_ser R_rec1 R_trem1,,
+board,15,"Resistor 1/4 W 1 %, metal film",10k,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,0.10,R_b2 R_d1 R_d2 R_det2 R_fx_pad R_gain R_j1 R_j2 R_lfo_fb1 R_lp R_mid R_mk2 R_mrb_ser R_rec1 R_trem1,,
 board,2,"Resistor 1/4 W 1 %, metal film",15k,Yageo,MFR-25FBF52-15K,15.0KXBK-ND,,0.10,R_lfo_ser R_lfo_sh,,
-board,3,"Resistor 1/4 W 1 %, metal film",22k,Yageo,MFR-25FBF52-22K,MFR-25FBF52-22K-ND,,0.10,R_bias1 R_bias2 R_bias3,,
 board,2,"Resistor 1/4 W 1 %, metal film",30k,Yageo,MFR-25FBF52-30K,MFR-25FBF52-30K-ND,,0.10,R_mk1 R_wetmix,,
 board,1,"Resistor 1/4 W 1 %, metal film",68k,Yageo,MFR-25FBF52-68K,MFR-25FBF52-68K-ND,,0.10,R_j3,,
-board,6,"Resistor 1/4 W 1 %, metal film",100k,Yageo,MFR-25FBF52-100K,100KXBK-ND,,0.10,R_drv1 R_drymix R_ina R_inb R_obuf_b R_rf3,,
+board,9,"Resistor 1/4 W 1 %, metal film",100k,Yageo,MFR-25FBF52-100K,100KXBK-ND,,0.10,R_bias1 R_bias2 R_bias3 R_drv1 R_drymix R_ina R_inb R_obuf_b R_rf3,,
 board,3,"Resistor 1/4 W 1 %, metal film",180k,Yageo,MFR-25FBF52-180K,MFR-25FBF52-180K-ND,,0.10,R_b1 R_gg R_mixfb,,
 board,4,"Resistor 1/4 W 1 %, metal film",220k,Yageo,MFR-25FBF52-220K,MFR-25FBF52-220K-ND,,0.10,R_drvbias R_drvser R_fb R_tb,,
 board,5,"Resistor 1/4 W 1 %, metal film",1M,Yageo,MFR-25FBF52-1M,1.00MXBK-ND,,0.10,R_fs_mrb R_g2 R_midb R_mrb_b R_rec_bias,,
-board,2,"Resistor 1/4 W 1 %, metal film",2.2M,Yageo,MFR-25FBF52-2M2,MFR-25FBF52-2M2-ND,,0.11,R_g1 R_jb,,
+board,3,"Resistor 1/4 W 1 %, metal film",2.2M,Yageo,MFR-25FBF52-2M2,MFR-25FBF52-2M2-ND,,0.11,R_g1 R_jb R_mute,,
 board,2,"Fuse clip for 5 x 20 mm fuses, solder pins",,Keystone,3517,36-3517-ND,,0.34,F1,"Eaton BK/1A5601-01 (283-BK/1A5601-01-ND, $0.99): the same clip. Its data sheet gives another hole distance, which is wrong (errata #65)","two clips make one holder. One end of each clip has a narrow strip that stops the fuse: this end points outwards. Solder the two with a fuse inserted, so that they line up"
 board,1,"Fuse 5 x 20 mm, 1.6 A slow, 250 V",T1.6A,Littelfuse,021801.6MXP,F1749-ND,,1.56,F1,,buy a few. Slow (T) is needed for the charging pulses; a 1 A fuse would run above its rating (errata #33)
 board,1,"Resettable fuse 0.10 A / 0.20 A, 60 V",MF-R010,Bourns,MF-R010,MF-R010-ND,C89660,0.40,F2,,"protects R_27V: a short behind it draws 0.3 A, which F1 never sees (errata #51)"

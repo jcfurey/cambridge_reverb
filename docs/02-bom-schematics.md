@@ -19,7 +19,7 @@ the one soldered by hand.
 | BR1 | KBP410G | with a centre tap only two of its four diodes work. Its minus pin is not connected and swings to −[35 V](../spice/results/full_amp.txt "idle.120V.BR_NEG_peak = -"). Only a bridge in the KBP case fits |
 | JP_BR | not fitted | joins BR1's minus pin to `PGND`: only for a transformer *without* centre tap. With one it shorts half the winding (errata #26) |
 | C101–C104 | 100 nF / 100 V | against switching noise: C101 and C102 across the two working diodes, C103 and C104 from the ends of the winding to `PGND`. The first two see up to 78 V at 132 V mains, so 50 V parts will not do (errata #36) |
-| F1 | T1.6A, 250 V | between bridge and reservoir. Carries [1.07 A](../spice/results/full_amp.txt "power.120V.F1_rms =") rms at full power, [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") overdriven, because it sees the charging pulses (errata #33). Its two clips are bare metal and live, the one at `VRAW` even with the fuse blown: no other net has copper under them on the component side (errata #65) |
+| F1 | T1.6A, 250 V | between bridge and reservoir. Carries [1.05 A](../spice/results/full_amp.txt "power.120V.F1_rms =") rms at full power, [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") overdriven, because it sees the charging pulses (errata #33). Its two clips are bare metal and live, the one at `VRAW` even with the fuse blown: no other net has copper under them on the component side (errata #65) |
 | C_main | 4700 µF / 50 V | reservoir, `+33V5` to `PGND` |
 | R_bleed | 10 kΩ, 1 W | empties C_main in about three minutes after switching off (errata #51) |
 | F2 | MF-R010 | resettable fuse, 0.1 A: opens after about ten seconds when something behind it is shorted. F1 would never notice (errata #51) |
@@ -132,33 +132,41 @@ gets quieter, a full chord by about 13 dB. It is a filter, not a boost (errata #
 | Ref | Value | What it does, and why this value |
 |---|---|---|
 | IC_PA | LM1875T | leads in two rows, 4.0 mm apart, at the edge of the board (errata #44). Its tab is `PGND`: insulate it from the heatsink. The chassis carries the heatsink, not the leads (Part 5) |
-| C_in_pa | 1 µF | input coupling |
-| R_lp, C_lp | 1 kΩ, 22 nF | 7.5 kHz low-pass for a guitar loudspeaker, in front of the amplifier: a capacitor across R_fb can make the LM1875 oscillate (errata #35) |
-| R_bias1, R_bias2, C_bref | 22 kΩ, 22 kΩ, 100 µF | half of the main rail, with the ripple filtered out (errata #21) |
-| R_bias3 | 22 kΩ | from there to the + input |
+| C_in_pa | 100 nF film | input coupling |
+| R_lp, C_lp | 10 kΩ, 2.2 nF | 8 kHz low-pass for a guitar loudspeaker, in front of the amplifier: a capacitor across R_fb can make the LM1875 oscillate (errata #35) |
+| R_bias1, R_bias2, C_bref | 100 kΩ, 100 kΩ, 10 µF | the bias voltage `PA_BREF`: half of `VREG_IN`, which is filtered already (errata #21, #66) |
+| R_bias3 | 100 kΩ | from there to the + input |
 | R_fb, R_gain | 220 kΩ, 10 kΩ | gain 1 + 220/10 = 23 (27.2 dB). R_gain 22 kΩ gives 11, 4.7 kΩ gives 48. Never below 10: the LM1875 is not stable there |
-| C_gain | 2.2 µF / 50 V | gain 1 for DC. Small enough to be charged before the amplifier wakes up: only a soft thump at switch-on (errata #50) |
+| C_gain | 2.2 µF / 50 V | gain 1 for DC |
+| R_foot, C_foot | 1 kΩ, 10 µF | the foot of the feedback. It stands on the bias voltage and follows it exactly as fast as the + input does. So a bias that moves is no signal, and nothing bangs (errata #66) |
+| Q_mute, R_mute, D_mute | J113 (SMD: MMBFJ113), 2.2 MΩ, zener diode 6.8 V | the mute: it joins both inputs until the bias has risen past 7 to 10 V, about 0.6 s after switching on. It needs no supply and no control line (errata #66) |
+| D_det, R_det1, C_det, R_det2, D_ref | 1N4007, 1 kΩ, 10 µF, 10 kΩ, 1N4007 | the mains detector: 22 V from the transformer keep D_ref blocked. When the mains goes, D_ref pulls the bias down before the reservoir is empty (errata #66) |
 | R_zobel, C_zobel | 10 Ω 0.5 W fusible, 100 nF / 100 V film | keep the LM1875 stable at high frequencies. If C_zobel shorts, R_zobel burns open without a flame; a stronger resistor would not (errata #51) |
 | C_byp1, C_byp2 | 100 nF, 47 µF / 50 V | from pin 5 to pin 3, directly at the IC (errata #49) |
 | D1, D2 | 1N4007 (SMD: the same in the SMA case) | take the voltage peaks of the loudspeaker to `+33V5` and `PGND` |
-| C_out | 2200 µF / 35 V | keeps the 16.5 V at the output away from the loudspeaker (errata #7) |
+| C_out | 2200 µF / 35 V | keeps the 16.2 V at the output away from the loudspeaker (errata #7) |
 | R_spk_bl | 1 kΩ | empties the loudspeaker side of C_out when no loudspeaker is connected (errata #50) |
 | R_spk_rtn | 1 mm copper wire in an insulating sleeve | loudspeaker return to `PGND`. You solder it on both boards; without it no supply voltage has a reference. The sleeve, because it crosses other copper (errata #65) |
 | R_gnd | 0 Ω (THT: wire link) | the star: the only connection between the ground planes and power ground (errata #32) |
 
-About 10 W into 8 Ω; 14 Hz to 7.8 kHz at the loudspeaker (`full_amp.txt`, `ac_power_amp_lm1875.txt`). The data sheet proposes 1 Ω + 0.22 µF
+About 10 W into 8 Ω; 19 Hz to 8.1 kHz at the loudspeaker (`full_amp.txt`, `ac_power_amp_lm1875.txt`). The data sheet proposes 1 Ω + 0.22 µF
 instead of R_zobel and C_zobel. In the simulation the values above leave more margin: 67 against 48 degrees of phase, with an
 output resistance of 2 Ω that is assumed (`ac_pa_stability.txt`). Look at `PA_OUT` with an oscilloscope on the first board.
 
 The connections, pin by pin:
 
 ```
-PA_IN    -> C_in_pa(1uF) -> R_lp(1k) -> PA_BIAS
-PA_BIAS  -> IC_PA pin 1 (+ input);  C_lp(22nF) from PA_BIAS to GND
-+33V5    -> R_bias1(22k) -> PA_BREF -> R_bias2(22k) -> GND;  C_bref(100uF) from PA_BREF to GND
-PA_BREF  -> R_bias3(22k) -> PA_BIAS
+PA_IN    -> C_in_pa(100nF) -> R_lp(10k) -> PA_BIAS
+PA_BIAS  -> IC_PA pin 1 (+ input);  C_lp(2.2nF) from PA_BIAS to GND
+VREG_IN  -> R_bias1(100k) -> PA_BREF -> R_bias2(100k) -> GND;  C_bref(10uF) from PA_BREF to GND
+PA_BREF  -> R_bias3(100k) -> PA_BIAS
+PA_BREF  -> R_foot(1k) -> PA_FOOT;  C_foot(10uF) from PA_FOOT to GND
 IC_PA pin 2 (- input) -> R_fb(220k)  -> pin 4 (output)       nothing in parallel with R_fb
-IC_PA pin 2 (- input) -> R_gain(10k) -> C_gain(2.2uF) -> GND
+IC_PA pin 2 (- input) -> R_gain(10k) -> PA_GAIN -> C_gain(2.2uF) -> PA_FOOT
+Q_mute: drain PA_BIAS, source PA_GAIN, gate MUTE_G;  R_mute(2.2M) from PA_GAIN to MUTE_G
+D_mute(6.8V): cathode MUTE_G, anode GND
+AC1 (one end of the transformer) -> D_det(anode at AC1) -> R_det1(1k) -> AC_OK
+AC_OK: C_det(10uF) and R_det2(10k) to PGND;  D_ref: anode PA_BREF, cathode AC_OK
 IC_PA pin 5 = +33V5;  pin 3 and the tab = PGND;  C_byp1 and C_byp2 from pin 5 to pin 3
 IC_PA pin 4 = PA_OUT -> C_out(2200uF, plus at pin 4) -> SPK_P = loudspeaker +
 loudspeaker - = SPK_N -> R_spk_rtn(link) -> PGND;  SPK_N -> R_gnd(0R) -> GND planes: the star

@@ -1,5 +1,5 @@
 # GENERATED from the schematic by kicad/gen/gen_bom.py -- do not hand-edit.
-# One row per reference of the netlist, then what is not in it. Distributor numbers read on 2026-12-23. To order, use bom-grouped.csv.
+# One row per reference of the netlist, then what is not in it. Distributor numbers read on 2026-12-23/24. To order, use bom-grouped.csv.
 ref,description,value,footprint,source,manufacturer,mpn,digikey_pn,lcsc_pn,qty,notes
 C_mrb_450,"MRB tuning capacitor, 450 Hz (option)",120nF (opt),C_Disc_D7.5mm_W2.5mm_P5.00mm,not fitted,,,,,0,NOT FITTED (option)
 C_mrb_600,"MRB tuning capacitor, 600 Hz position",68nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1683J000,495-1146-ND,,1,610 Hz with 1 H
@@ -10,25 +10,35 @@ L1,MRB inductor,1H toroid,Inductor_MRB_1H_Toroid,reuse,,,,,1,"two solder pads fo
 R_fs_mrb,DC return of the switched MRB tank,1M,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-1M,1.00MXBK-ND,,1,
 R_mrb_ser,MRB series resistor,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,1,
 TP_MRB_OUT,Test point MRB,MRB,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
-C_bref,LM1875 bias divider bypass,100uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Rubycon,35YXJ100M6.3X11,1189-2260-ND,,1,without it the rail's ripple reaches the loudspeaker (errata #21)
+C_bref,LM1875 bias: ripple filter and slow start,10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"lets the output rise slowly after switching on: not smaller (errata #66); aluminium, no tantalum bead (errata #51)"
 C_byp1,Supply bypass across the LM1875's pins 5 and 3,100nF/100V,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,
 C_byp2,Supply bypass near the LM1875,47uF/50V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V
+C_det,"Mains detector, holds 22 V while the mains is there",10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"reads about 22 V with the mains on. If the amplifier stays silent, measure here first: much less than 15 V keeps it muted (errata #66); aluminium, no tantalum bead (errata #51)"
+C_foot,"Foot of the LM1875's feedback, to ground",10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"R_foot / C_foot have the time constant of R_bias3 / C_in_pa: both inputs follow the bias alike (errata #66); aluminium, no tantalum bead (errata #51)"
 C_gain,"LM1875 gain, DC block",2.2uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Cornell Dubilier,225CKR050M,225CKR050M-ND,,1,see R_fb
-C_in_pa,Power amplifier input coupling,1uF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C0105K000,495-2470-ND,,1,
-C_lp,Power amplifier input low-pass,22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
+C_in_pa,Power amplifier input coupling,100nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,
+C_lp,Power amplifier input low-pass,2.2nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,1,
 C_out,Loudspeaker coupling,2200uF/35V,CP_Radial_D16.0mm_P7.50mm,buy,Rubycon,35YXJ2200M16X25,1189-1296-ND,C95096,1,"needed because the amplifier runs from a single supply (errata #7); carries the loudspeaker current: 1.1 A at full power, 1.5 A overdriven; 2.3 A allowed at 120 Hz"
 C_zobel,Output network that keeps the LM1875 stable,100nF/100V,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,"without it the amplifier may oscillate (errata #51); C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"
 D1,Output clamp to +33V5,1N4007,D_DO-41_SOD81_P10.16mm_Horizontal,buy,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,1,"band (cathode) at pad 1, on +33V5"
 D2,Output clamp to ground,1N4007,D_DO-41_SOD81_P10.16mm_Horizontal,buy,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,1,"band (cathode) at pad 1, on the output"
+D_det,"Mains detector, rectifier",1N4007,D_DO-41_SOD81_P10.16mm_Horizontal,buy,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,1,stands about 65 V in reverse at 132 V mains: a 1N4148 (75 V) would have no reserve
+D_mute,"Mute, holds the gate: decides when the amplifier wakes",6.8V,D_DO-35_SOD27_P7.62mm_Horizontal,buy,onsemi,1N5235B,1N5235BFS-ND,,1,"band (cathode) at pad 1, on the gate of Q_mute, which rests at about 7 V; band (cathode) at pad 1, towards the gate of Q_mute"
+D_ref,Mains detector: pulls the LM1875's bias down when the mains goes,1N4007,D_DO-41_SOD81_P10.16mm_Horizontal,buy,Vishay,1N4007-E3/54,1N4007-E3/54GICT-ND,,1,"band (cathode) at pad 1, on AC_OK"
 IC_PA,Power amplifier,LM1875T,TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875,buy,Texas Instruments,LM1875T/NOPB,LM1875T/NOPB-ND,,1,"order exactly this ending: its leads stand in two rows 4.0 mm apart, like the holes (errata #44); /LF02 and /LF05 are formed differently. Buy one spare. Not in a socket. Tab = power ground: insulated from heatsink and chassis"
-R_bias1,"LM1875 bias divider, upper",22k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-22K,MFR-25FBF52-22K-ND,,1,
-R_bias2,"LM1875 bias divider, lower",22k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-22K,MFR-25FBF52-22K-ND,,1,
-R_bias3,LM1875 bias feed,22k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-22K,MFR-25FBF52-22K-ND,,1,
-R_fb,LM1875 feedback (gain 23 with R_gain),220k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-220K,MFR-25FBF52-220K-ND,,1,220k / 10k / 2.2 uF is the impedance level of the data sheet's single-supply circuit: smaller switch-on bang than 22k / 1k / 22 uF (errata #50)
+Q_mute,Mute: joins the LM1875's + input with the foot of its feedback while the supplies are down,J113,TO-92_Inline_Wide_D1.0mm,buy,onsemi,J113,J113FS-ND,,1,"pads 1-2-3 = drain - source - gate, drain and source may be exchanged. Conducts without a supply: that is the muted state (errata #66); drain - source - gate, as the holes; drain and source may be exchanged, the gate not. Spread the leads to 2.54 mm. Only this type: the mute is calculated for its cut-off voltage of 0.5 to 3 V and its 100 ohm (errata #66)"
+R_bias1,"LM1875 bias divider, upper",100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-100K,100KXBK-ND,,1,
+R_bias2,"LM1875 bias divider, lower",100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-100K,100KXBK-ND,,1,
+R_bias3,LM1875 bias feed,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-100K,100KXBK-ND,,1,
+R_det1,"Mains detector, series resistor",1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,1,"takes 0.3 W while C_det is shorted, and bears it"
+R_det2,"Mains detector, empties C_det",10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,1,0.05 W
+R_fb,LM1875 feedback (gain 23 with R_gain),220k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-220K,MFR-25FBF52-220K-ND,,1,220k / 10k / 2.2 uF is the impedance level of the data sheet's single-supply circuit (errata #50)
+R_foot,"Foot of the LM1875's feedback, to the bias reference",1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,1,see C_foot
 R_gain,LM1875 gain,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,1,see R_fb
-R_lp,Power amplifier input low-pass and RF stopper (with C_lp: 7.5 kHz),1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,1,the roll-off sits in FRONT of the LM1875: its feedback must stay resistive (errata #35)
+R_lp,Power amplifier input low-pass and RF stopper (with C_lp: 8 kHz),10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,,1,the roll-off sits in FRONT of the LM1875: its feedback must stay resistive (errata #35)
+R_mute,"Mute, gate resistor",2.2M,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-2M2,MFR-25FBF52-2M2-ND,,1,see Q_mute. Its 4 uA also lift the output to the middle of the supply
 R_spk_bl,Bleeder across the loudspeaker terminals,1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,,1,"holds the speaker side of C_out at 0 V when no speaker is connected (errata #50). 0.1 W at full power, 0.2 W clipped"
-R_zobel,Output network that keeps the LM1875 stable,10R/0.5W,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Vishay,NFR25H0001009JA500,BC4675CT-ND,,1,"C_zobel is all that keeps half the supply voltage off it; fusible on purpose: if C_zobel shorts, 13 to 20 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"
+R_zobel,Output network that keeps the LM1875 stable,10R/0.5W,R_Axial_DIN0207_L6.3mm_D2.5mm_P5.08mm_Vertical,buy,Vishay,NFR25H0001009JA500,BC4675CT-ND,,1,"C_zobel is all that keeps half the supply voltage off it; fusible on purpose: if C_zobel shorts, 12 to 19 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"
 TP_GND_PA,Test point GND,GND,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
 TP_PA_BIAS,Test point PA_B,PA_B,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
 TP_PA_OUT,Test point PA_OUT,PA_OUT,TestPoint_THT_D2.0mm_Label,wire,,,,,1,test point: a header pin or a loop of 0.6 mm wire; the silkscreen shows the net
@@ -93,7 +103,7 @@ C_drymix,Dry signal into summer and tank driver,1uF,C_Disc_D7.5mm_W2.5mm_P5.00mm
 C_mixfb,Summer: cancels the stray capacitance of the summing node (errata #31),33pF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H330JNT06,445-173492-1-ND,,1,any 33 pF C0G with 5 mm pitch does
 C_rec_byp,Q_rec source bypass,10uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Rubycon,50YXJ10M5X11,1189-2322-ND,C432355,1,"aluminium, no tantalum bead (errata #51)"
 C_rev1,Tank drive coupling,1uF/50V,CP_Radial_D5.0mm_P2.00mm,buy,Cornell Dubilier,105CKR050M,1572-1269-ND,,1,
-C_rev2,Tank return coupling,22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
+C_rev2,Tank return coupling,22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,
 C_rev4,Coupling to the reverb pot,100nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,
 C_rf2,"RF stopper, tank return",100pF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H101JNT06,445-173472-1-ND,,1,
 C_wetmix,Reverb into the summer,1uF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C0105K000,495-2470-ND,,1,
@@ -130,11 +140,11 @@ R_gnd,STAR link: the only connection between signal ground and power ground,0R,R
 R_spk_rtn,Speaker return link to power ground,0R,R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal,wire,,,,,1,"without it no rail comes up although the transformer is good; solder a link of copper wire, 1 mm thick, with an insulating sleeve over it: it carries the whole loudspeaker current and crosses other copper (errata #65)"
 C_byp3,Supply bypass at IC3,100nF/100V,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1104K000,495-2481-ND,,1,
 C_gg,Mid-cut gyrator,2.2nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,1,
-C_j1,"James network, bass",22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
-C_j2,"James network, bass",22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
+C_j1,"James network, bass",22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,
+C_j2,"James network, bass",22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,
 C_j3,"James network, treble",2.2nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,1,
 C_j4,"James network, treble",2.2nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H222JNT06,445-173487-1-ND,,1,
-C_res,Mid-cut gyrator,22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,"C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"
+C_res,Mid-cut gyrator,22nF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C1223J000,495-1140-ND,,1,
 C_tout,Coupling to the volume pot,1uF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,B32529C0105K000,495-2470-ND,,1,
 C_treble,Bright cap across the volume pot,470pF,C_Disc_D7.5mm_W2.5mm_P5.00mm,buy,TDK,FG28C0G1H471JNT06,445-173500-1-ND,,1,"the bright cap, to taste: 100 pF to 1 nF, or leave it out"
 C_vb3,"Mid-rail bypass, tone section",47uF/25V,CP_Radial_D6.3mm_P2.50mm,buy,Cornell Dubilier,476CKR050M,1572-1478-ND,,1,one type for every 47 uF position; C_byp2 needs the 50 V

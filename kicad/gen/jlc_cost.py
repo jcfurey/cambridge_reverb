@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jlc_parts
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BOM = os.path.join(ROOT, "production", "smd", "bom-jlcpcb.csv")
-JOINTS = {"0805": 2, "1206": 2, "SMA": 2, "SOD-523": 2, "SOT-23": 3}
+JOINTS = {"0805": 2, "1206": 2, "SMA": 2, "SOD-123": 2, "SOD-523": 2, "SOT-23": 3}
 SETUP, STENCIL, PER_JOINT, EXT_FEE, CONFIRM = 8.18, 1.53, 0.0016, 3.07, 0.45
 BARE = "$35 to 60 for five"            # 170 x 105 mm, four layers, above the 100 x 100 mm tier: an estimate, not a quote
 NOT_IN = "the bare boards, shipping and duty, and the parts you buy and solder yourself (bom/bom-smd-grouped.csv)"

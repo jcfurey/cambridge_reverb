@@ -154,7 +154,10 @@ TAB_TEXT = {"IC_PA": (-2.2, [(-7.2, None), (-5.9, "TAB = PGND:"), (-4.6, "MICA +
 # decouples at the PREAMP, to the preamp's ground -- a resistor-loaded JFET stage has no
 # supply rejection, so wherever C_pre's negative pin sits IS the reference of Q1's and
 # Q2's output. (With the star ground of errata #32 the planes are quiet either way.)
-SHEET_OVERRIDE_BY_PROFILE = {"smd": {"R_pre": "Preamp", "C_pre": "Preamp"}}
+SHEET_OVERRIDE_BY_PROFILE = {"smd": {"R_pre": "Preamp", "C_pre": "Preamp"},
+# THT board: the regulator's two test points stand in the strips of the zones beside it, which have room for them. In a strip of
+# their own they took the height that the mute of the power amplifier needs.
+                             "tht": {"TP_VREG_IN": "Power Supply", "TP_17V": "Tone Stack"}}
 # Parts packed directly AFTER an IC, ahead of the zone's other tall parts. Height-class sorting
 # put the reverb op-amp first and its feedback network at the far end of the same row, behind
 # four electrolytics: a 40 mm inverting-input node, and tank-drive nets (0.6 / 0.8 mm rules)
@@ -170,7 +173,7 @@ NEAR_BY_PROFILE = {
           "U1":  ["C_reg_in", "R_reg1", "C_reg_out2", "R_reg2", "R_reg2b", "C_adj", "C_reg_out1"]},
   "tht": {"IC1": ["C_byp4", "R_mixp"], "IC2": ["C_byp5", "R_rf3", "C_rf3", "R_obuf_b"], "IC3": ["-R_inb", "-R_ina", "-C_byp3", "-R_vb31"],
           # (C_byp5 not before IC2: there it stands at the far end of its row, 31 mm of track away; C_byp3 before IC3: pin 4 is in its left row)
-          "U1":  ["-C_reg_out1", "C_reg_in", "R_reg1", "C_reg_out2"]},
+          "U1":  ["-C_pre", "-C_adj", "-C_reg_out1", "-C_reg_in", "R_reg1", "R_pre", "R_reg2", "C_reg_out2"]},
 }
 # a capacitor's own way to its supply pin, drawn here and LOCKED: (net, width, pad, pad). The autorouter joins the pads of a
 # net in any order it likes: with C_byp3 14 mm from pin 4 it fed the pin from the other side, 50 mm of track from the capacitor.
@@ -237,12 +240,21 @@ SHEET_OVERRIDE = {"R_fs_mrb": "Reverb",
                   # only the effects ICs: place them next to their loads
                   "R_vbr1": "Reverb", "R_vbr2": "Reverb", "C_vbr": "Reverb",
                   "R_vbt1": "Tremolo", "R_vbt2": "Tremolo", "C_vbt": "Tremolo",
+                  # the mains detector (drawn on the Power Amp sheet) stands at the transformer's pads, so that AC1, 35 V peak,
+                  # stays in its corner; only the steady 22 V of AC_OK goes to D_ref in the power amplifier
+                  **{r: "Power Supply" for r in ("D_det", "R_det1", "C_det", "R_det2")},
                   **{r: "Regulator" for r in ("U1", "C_reg_in", "R_reg1", "C_reg_out2", "R_reg2", "R_reg2b", "C_adj",
                                               "C_reg_out1", "R_pre", "C_pre", "TP_VREG_IN", "TP_17V")}}
 # A zone whose parts are wanted in one particular order, top -> bottom. Power supply: the way the
 # charging current goes, from the transformer pads on the wiring edge UP -- snubbers, bridge,
 # fuse, reservoir -- so that the 5 A pulses run 35 mm and not the length of the board.
-ZONE_ORDER = {5: ["C_filt1", "C_filt2", "R_27V", "F2", "J_CHS", "R_bleed", "C_main", "F1", "BR1", "C101", "C102", "C103", "C104"]}
+ZONE_ORDER = {5: ["C_filt1", "C_filt2", "R_27V", "F2", "J_CHS", "R_bleed", "C_main", "F1", "BR1", "C101", "C102", "C103", "C104",
+                  "D_det", "R_det1", "R_det2", "C_det"],
+              # power amplifier: what the packer puts into the free corner beside the LM1875's inputs comes first
+              4: ["Q_mute", "R_mute", "D_mute", "C_foot", "R_foot", "C_bref", "C_in_pa", "D_ref", "R_bias1", "R_bias2"]}
+# THT board: the power amplifier's column is full to the last millimetres; in this order its rows leave the least room unused.
+ZONE_ORDER_BY_PROFILE = {"tht": {4: ["Q_mute", "C_foot", "D_mute", "R_mute", "R_foot", "D_ref", "C_in_pa", "D1", "D2", "R_lp", "R_bias3", "R_bias1",
+                                     "R_bias2", "R_spk_bl", "R_gnd", "R_spk_rtn", "C_bref"]}}
 # Board columns, left -> right; a column may stack several zones top -> bottom.
 # TONE stays stacked under INPUT/PREAMP: Part 5 drew it as its own column, but a
 # fifth column (one more channel, a 10 mm DIP-14 alone on 16 mm-wide shelves)
@@ -264,8 +276,7 @@ ZONE_WEIGHT = {1: 1.35, 4: 1.05}     # (a bigger PA weight starves the effects c
 # name would go inside their outline, where it is gone once the part is fitted. Where the
 # names finally stand, in the strip or elsewhere, is searched by place_names().
 LBL = {}                   # ref -> (mode, label width mm): "above" | "inside" | "edge" | "tab" | None
-BOARD_ID = {"tht": "VOX CAMBRIDGE REVERB  25-5274-2 REBUILD  THT  REV D  2026-12",
-            "smd": "VOX CAMBRIDGE REVERB  25-5274-2 REBUILD  SMD/THT  REV D  2026-12"}
+BOARD_ID = {p: f"VOX CAMBRIDGE REVERB  25-5274-2 REBUILD  {t}  REV {g.REV}  {g.DATE}" for p, t in (("tht", "THT"), ("smd", "SMD/THT"))}
 # off-board wiring pads: what each pad is FOR (printed next to it), pad number -> label.
 # Pots: lug 1 = CCW end, 2 = wiper, 3 = CW end (clockwise = more on every control).
 POT_PADS = {"1": "CCW", "2": "W", "3": "CW"}
@@ -770,7 +781,7 @@ def place_labels(board, fps):
                 else: silk_text(fp, board, text, px + xr - len(text) * LBL_W * 0.98 / 2, py + dy)
         if ref in NOTE:
             silk_text(fp, board, NOTE[ref], cx, cy + h / 2 + STRIP - LBL_OFF + 0.1)
-        if c["fp"].endswith(("D_SMA", "LED_D3.0mm")):    # bar and flat side alone are easy to miss on a hand-checked board
+        if c["fp"].endswith(("D_SMA", "D_SOD-123", "LED_D3.0mm")):    # bar and flat side alone are easy to miss on a hand-checked board
             k = next(p for p in fp.Pads() if p.GetNumber() == "1").GetPosition(); kx, ky = pcbnew.ToMM(k.x), pcbnew.ToMM(k.y)
             silk_text(fp, board, "K", cx + (w / 2 + 0.55) * (1 if kx > cx else -1), ky)
 
@@ -1074,13 +1085,14 @@ def _main():
     zone_parts = [[] for _ in ZONES]; edge_parts = [[] for _ in ZONES]
     in_cluster = set(EDGE_IC) | {r for r, *_ in CLUSTER[PROFILE]["parts"]}
     tp_parts = [[] for _ in ZONES]
+    at = lambda ref, c: SHEET_OVERRIDE_BY_PROFILE.get(PROFILE, {}).get(ref, SHEET_OVERRIDE.get(ref, c["sheet"]))      # the sheet it is packed with
     for ref, (c, fp) in fps.items():
-        if c["libsym"] == "TP":  tp_parts[sheet_zone[SHEET_OVERRIDE.get(ref, c["sheet"])]].append((c, fp))
+        if c["libsym"] == "TP":  tp_parts[sheet_zone[at(ref, c)]].append((c, fp))
         elif ref in in_cluster:  pass                     # placed as one block at the board edge
         elif ref in EDGE_ZONE:   edge_parts[EDGE_ZONE[ref]].append((c, fp))
         elif ref in BODY_ZONE:   zone_parts[BODY_ZONE[ref]].append((c, fp))
         else:
-            c = dict(c, sheet=SHEET_OVERRIDE_BY_PROFILE.get(PROFILE, {}).get(ref, SHEET_OVERRIDE.get(ref, c["sheet"])))
+            c = dict(c, sheet=at(ref, c))
             zone_parts[sheet_zone[c["sheet"]]].append((c, fp))
 
     # inside a zone keep the sheet (signal-chain) grouping; within a sheet sort by
@@ -1095,7 +1107,7 @@ def _main():
         return (1, 0.0)                  # axials, discs, chips: schematic order
     for zi, zp in enumerate(zone_parts):
         zp.sort(key=lambda cf: (sheet_order.index(cf[0]["sheet"]), hkey(cf[1])))
-        order = ZONE_ORDER.get(zi)
+        order = ZONE_ORDER_BY_PROFILE.get(PROFILE, {}).get(zi) or ZONE_ORDER.get(zi)
         if order: zp.sort(key=lambda cf: order.index(cf[0]["ref"]) if cf[0]["ref"] in order else len(order))
         for ic, lst in NEAR_BY_PROFILE.get(PROFILE, {}).items():
             by = {cf[0]["ref"]: cf for cf in zp}

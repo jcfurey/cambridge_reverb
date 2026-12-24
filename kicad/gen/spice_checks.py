@@ -44,7 +44,7 @@ NOT_A_PART = re.compile(r"(J|TP|FS|LS|H|MH|JP|FID|SW)(\d|_)")
 PINS = {"INP": ["IN#+"], "INN": ["IN#-"], "OUT": ["OUT#", "OUT_HOT"], "VCC": ["V+"], "VP": ["V+"], "VEE": ["V-"], "VM": ["V-"], "IN": ["IN_HOT"], "G": ["IN_GND"], "OG": ["OUT_GND"],
         "A": ["LED_A", "1"], "K": ["LED_K"], "B": ["2"], "R1": ["LDR_1"], "R2": ["LDR_2"]}
 # A model -> what the value of the part must contain. A name that is missing here fits no part, so a new model has to be entered.
-MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "DLEDR": "red", "D4007": "1N4007", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "PTC": "MF-R010",
+MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "DLEDR": "red", "D4007": "1N4007", "D4148": "1N4148", "DZ6V8": r"^6\.8V", "J113": "J113", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "PTC": "MF-R010",
          "OPAMP_RAIL": "TL07", "TL072SS": "TL07", "OPAMP_N": "TL07|LM1875", "OPAMP1P": "TL07|LM1875", "OPAMP3P": "LM1875",
          "LM1875T": "LM1875", "LM1875B": "LM1875", "LM1875_PSR": "LM1875", "LM317X": "LM317"}
 

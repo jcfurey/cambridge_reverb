@@ -1,8 +1,9 @@
 HUM: ripple of the +33.5 V rail to the loudspeaker, along the three ways it can take
 * The rail carries the reservoir's ripple at twice the mains frequency: 0.038 V rms at idle, 0.21 V rms at full power with 60 Hz
 * mains (results/full_amp.txt), a fifth more with 50 Hz. Hum matters at idle, where nothing covers it.
-*   bias     R_bias1 / R_bias2 into the LM1875's + input. C_bref and R_bias3 hold it back (errata #21); the line no_c_bref
-*            shows why: the divider then feeds half the ripple into an amplifier with a gain of 23.
+*   bias     R_bias1 / R_bias2 into both inputs of the LM1875. They hang on VREG_IN, behind R_27V and the filter capacitors, and
+*            C_bref filters once more. For the hum one of the two would do: from_rail has the divider on the rail itself,
+*            from_rail_no_c_bref has no C_bref either. C_bref is there for the slow rise after switching on (errata #21, #66).
 *   lm317    F2, R_27V and the filter capacitors, the regulator (ripple rejection 64 dB typical at 120 Hz with C_adj: TI
 *            SLVS044Z, section 6.6), R_pre / C_pre, the drain resistors of both JFETs, and the rest of the amplifier with the
 *            volume full up (0.75 times from PREAMP_OUT to PA_IN: sig.* in results/full_amp.txt).
@@ -27,10 +28,11 @@ R1 1 2 3.5
 
 V_33 P33 0 DC 33 AC 1
 * ---- bias
-R_bias1 P33 PA_BREF 22k
-R_bias2 PA_BREF 0 22k
-C_bref PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
+R_bias1 VREG_IN PA_BREF 100k
+R_bias2 PA_BREF 0 100k
+R_direct P33 PA_BREF 1e12                             ; takes the place of R_bias1 for the two lines from_rail
+C_bref PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
 * ---- regulator. lr = its error in V of reference per V of input / 1.25 V: 5.05e-4 = 64 dB. C_adj = short circuit, because the
 * data sheet's 64 dB contain the real one
 XF2 P33 FUSED PTC
@@ -64,13 +66,15 @@ C_cpl_out Q2D PREAMP_OUT 1u
 R_next PREAMP_OUT 0 200k                              ; R_ina + R_inb
 E_chain PA_IN 0 PREAMP_OUT 0 0.75
 * ---- power amplifier
-C_in_pa PA_IN PA_LP 1u
-R_lp PA_LP PA_BIAS 1k
-C_lp PA_BIAS 0 22n
+C_in_pa PA_IN PA_LP 100n
+R_lp PA_LP PA_BIAS 10k
+C_lp PA_BIAS 0 2.2n
 XIC_PA PA_BIAS PA_INV PA_OUT P33 LM1875_PSR PARAMS: rej={psr}
 R_fb PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 R_zobel PA_OUT ZOB 10
 C_zobel ZOB 0 100n
 DD1 PA_OUT P33 D4007
@@ -78,6 +82,10 @@ DD2 0 PA_OUT D4007
 C_out PA_OUT SPK_P 2200u
 R_spk_bl SPK_P 0 1k
 X_spk SPK_P 0 SPK_10IN
+* ---- the mute, off as long as the amplifier plays (errata #66)
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 
 .control
 define r1(x) (floor((x)*10+0.5)/10)
@@ -85,13 +93,14 @@ define r3(x) (floor((x)*1000+0.5)/1000)
 setplot const
 let sum100 = 0
 let sum120 = 0
-foreach path bias lm317 lm1875 lm1875_guaranteed no_c_bref no_c_pre
+foreach path bias lm317 lm1875 lm1875_guaranteed from_rail from_rail_no_c_bref no_c_pre
   strcmp a $path bias
   strcmp b $path lm317
   strcmp c $path lm1875
   strcmp d $path lm1875_guaranteed
-  strcmp e $path no_c_bref
+  strcmp e $path from_rail
   strcmp f $path no_c_pre
+  strcmp g $path from_rail_no_c_bref
 * leave only one path open: rejection of the LM1875 300 dB, error of the regulator 0, C_bref 1000 F
   alterparam psr = 300
   alterparam lr = 1e-15
@@ -105,10 +114,14 @@ foreach path bias lm317 lm1875 lm1875_guaranteed no_c_bref no_c_pre
     alterparam lr = 5.05e-4
   end
   reset
-  if ($a <> 0) & ($e <> 0)
+  if ($a <> 0) & ($e <> 0) & ($g <> 0)
     alter c_bref = 1000
   end
-  if $e = 0
+  if ($e = 0) | ($g = 0)
+    alter r_bias1 = 1e12
+    alter r_direct = 100k
+  end
+  if $g = 0
     alter c_bref = 1f
   end
   if $f = 0

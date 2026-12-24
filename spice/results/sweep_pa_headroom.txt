@@ -1,8 +1,8 @@
 # POWER AMP, clean output into 8 ohm against the voltage of the +33.5 V rail
-rail=26 V | clean output=7.3 W | average supply current=0.47 A | the output stops 2.6 V below the rail and 2.3 V above ground
-rail=28 V | clean output=8.6 W | average supply current=0.51 A | the output stops 2.6 V below the rail and 2.4 V above ground
-rail=30 V | clean output=10 W | average supply current=0.55 A | the output stops 2.7 V below the rail and 2.5 V above ground
-rail=32 V | clean output=11.5 W | average supply current=0.58 A | the output stops 2.8 V below the rail and 2.6 V above ground
-rail=33 V | clean output=12.3 W | average supply current=0.6 A | the output stops 2.9 V below the rail and 2.6 V above ground
-rail=34 V | clean output=13.2 W | average supply current=0.62 A | the output stops 2.9 V below the rail and 2.7 V above ground
-rail=36 V | clean output=14.9 W | average supply current=0.65 A | the output stops 3 V below the rail and 2.8 V above ground
+rail=26 V | clean output=6.3 W | average supply current=0.44 A | the output stops 3.9 V below the rail and 2.2 V above ground
+rail=28 V | clean output=7.7 W | average supply current=0.48 A | the output stops 3.8 V below the rail and 2.4 V above ground
+rail=30 V | clean output=9.1 W | average supply current=0.52 A | the output stops 3.6 V below the rail and 2.4 V above ground
+rail=32 V | clean output=10.7 W | average supply current=0.56 A | the output stops 3.5 V below the rail and 2.5 V above ground
+rail=33 V | clean output=11.6 W | average supply current=0.58 A | the output stops 3.4 V below the rail and 2.6 V above ground
+rail=34 V | clean output=12.5 W | average supply current=0.6 A | the output stops 3.3 V below the rail and 2.6 V above ground
+rail=36 V | clean output=14.3 W | average supply current=0.64 A | the output stops 3.2 V below the rail and 2.8 V above ground

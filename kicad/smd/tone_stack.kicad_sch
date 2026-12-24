@@ -1,7 +1,7 @@
 (kicad_sch (version 20230121) (generator cambridge_reverb_gen)
   (uuid 4ba39262-9355-58f8-bee4-aef038b70590)
   (paper "A3")
-  (title_block (title "Vox Cambridge Reverb rebuild: Tone Stack") (date "2026-12") (rev "D") (company "SMD board (kicad/smd/)")
+  (title_block (title "Vox Cambridge Reverb rebuild: Tone Stack") (date "2026-12") (rev "E") (company "SMD board (kicad/smd/)")
     (comment 1 "Generated: change kicad/gen/gen_kicad.py, not this drawing.")
     (comment 2 "Voltages and levels are simulated. Nothing has been built or measured yet."))
   (lib_symbols

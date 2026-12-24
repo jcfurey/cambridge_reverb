@@ -51,8 +51,8 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
 - [ ] **Confirm Production File:** download it, open the Gerber files of its folder `ok` in a Gerber viewer, and compare them with the six pictures
       once more. Two or three more unplated holes of 1.15 mm near the corners, here or only on the finished boards, are right: JLCPCB's tooling
       holes for the assembly. None may sit on a track.
-- [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1` and `D2`: the "−" (cathode) at the `K`. `Q1`, `Q2`, `Q_rec` and `Q_trem`:
-      the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
+- [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1`, `D2`, `D_ref`, `D_det` and `D_mute`: the "−" (cathode) at the `K`.
+      `Q1`, `Q2`, `Q_rec`, `Q_trem` and `Q_mute`: the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
       and write what is right.
 
 ## When the parts arrive
@@ -87,7 +87,6 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
 
 - [ ] Mains side: inlet with a fuse drawer, or the original cord entry with a panel fuse holder (`MAINS_A` or `MAINS_B` in the parts list,
       and the small parts `MAINS_SMALL`).
-- [ ] A ready-made relay module that protects the loudspeaker: recommended if the old loudspeaker matters to you ([BRING-UP](BRING-UP.md), step 10).
 - [ ] Input 3: leave it unwired, or use it as a line output ([docs/03](../docs/03-wiring-harness.md)).
 - [ ] The wiring keeps to the ground-loop rules in [docs/03](../docs/03-wiring-harness.md).
 - [ ] **Before anybody plays:** the socket has a working earth (a plug-in socket tester shows it), and there is less than 0.5 Ω from the earth pin of

@@ -22,13 +22,14 @@ parts have a footprint from KiCad's library:
 | C_filt1, C_filt2, 1000 uF | `CP_Radial_D12.5mm_P5.00mm` | many 1000 uF / 50 V types are 16 mm wide and do not fit |
 | C_out, 2200 uF | `CP_Radial_D16.0mm_P7.50mm` | the same as above |
 | C_main, 4700 uF | `CP_Radial_D18.0mm_P7.50mm` | 42 mm tall, the tallest part |
-| D1, D2 | THT: `D_DO-41_SOD81_P10.16mm_Horizontal`; SMD: `D_SMA` | |
+| D1, D2, D_det, D_ref | THT: `D_DO-41_SOD81_P10.16mm_Horizontal`; SMD: `D_SMA` | |
+| D_mute | THT: `D_DO-35_SOD27_P7.62mm_Horizontal`; SMD: `D_SOD-123` | |
 | LED_lim, LED_rate | `LED_D3.0mm` | |
 | F1 | `Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal` | two clips for a 5 x 20 mm fuse. KiCad's footprint for the same clip from Eaton puts them 2.3 mm too close together |
 | IC1, IC2; IC3 | `DIP-8_W7.62mm`; `DIP-14_W7.62mm` | in sockets |
 | SMD resistors | `R_0805_2012Metric`; R_spk_bl `R_1206_3216Metric` | |
 | SMD capacitors | `C_0805_2012Metric` for 33 pF, 100 pF, 2.2 nF and 100 nF / 100 V, else `C_1206_3216Metric` | the sizes that JLCPCB keeps for these values |
-| Q1, Q2, Q_rec on the SMD board | `SOT-23` | |
+| Q1, Q2, Q_rec, Q_mute on the SMD board | `SOT-23` | |
 | D_in, D_fst (SMD board only) | `D_SOD-523` | |
 
 At every build the check program `gen/verify.py` compares these footprints with the makers' drawings (group "packages" in

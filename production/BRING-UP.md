@@ -14,7 +14,6 @@ on a real board yet.** Where no range is given, 5 % more or less is no fault.
    than 40 V against `GND`, but a tip that joins two points can destroy parts. Stay away from the mains side.
 4. **The LM1875 never gets supply without its heatsink**, not even for a moment. Once it is in, the load is on `LS1` before you switch on, and
    stays there. (One line of the form at the end is the exception.)
-5. **After switching off wait half a minute before switching on again** (reason: step 10).
 
 You need a multimeter with clips that shows millivolts AC; safety glasses; the lamp; the load resistor `LOAD_8R` (8 Ω, 50 W) screwed to metal
 (second choice: the loudspeaker); and a 1 kHz sine from the headphone output of a telephone or laptop on battery, with 1 kΩ in series and 220 Ω across the input,
@@ -22,19 +21,19 @@ on a 6.3 mm plug in jack 1 (an empty jack shorts the input). An oscilloscope hel
 
 ## 1. The boards have arrived
 
-The bar of `D1` and `D2` is at the `K`; everything else sits as in [this drawing](smd/cambridge_reverb_smd-assembly-smd.pdf);
+The bar of `D1`, `D2`, `D_ref`, `D_det` and `D_mute` is at the `K`; everything else sits as in [this drawing](smd/cambridge_reverb_smd-assembly-smd.pdf);
 `C_mrb_450` and `C_mrb_750` are empty on purpose. Measure every assembled board, red lead on the first point:
 
 | Between | As delivered | After step 2 |
 |---|---|---|
 | `PGND` and `GND` | open, or above 100 kΩ | **0 Ω** |
 | `LS1` − and `GND` | 0 Ω | 0 Ω |
-| `+33V5` and `GND` | 44 kΩ | 8.2 kΩ after some minutes of climbing |
-| `VREG` and `GND` | open | 8.3 kΩ after some minutes of climbing |
+| `+33V5` and `GND` | open | 9.5 kΩ after some minutes of climbing |
+| `VREG` and `GND` | 200 kΩ | 9.6 kΩ after some minutes of climbing |
 | `+17V` and `GND` | 1.6 kΩ | 1.2 kΩ |
 | `VB_3`, `VB_R`, `VB_T` and `GND` | 2.7 kΩ | 2.6 kΩ |
 | `Q1D`, `Q2D`, `QRD` and `GND` | 12 kΩ | about 2 kΩ: a JFET conducts without supply |
-| `PA_B` and `GND` | 44 kΩ | 35 kΩ |
+| `PA_B` and `GND` | 130 to 200 kΩ | 90 to 150 kΩ after some seconds |
 | `FS1` TRM and `GND` | 9.5 kΩ or less | the same |
 | `REV1` G (beside IN) and `GND` | 10 Ω | 10 Ω |
 | `J_IN1` T and S | 2.2 MΩ | 2.2 MΩ |
@@ -76,11 +75,12 @@ points have time:
 | `+17V` | [17.0 V](../spice/results/full_amp.txt "dc.ics_out_lamp.+17V =") (16.4 to 17.7) | **Above 18 V: plug out at once.** `U1`, `R_reg1`, `R_reg2`, `R_reg2b`. Near 0 V: plug out, `+17V` or `VREG` is shorted. `R_27V` gets very hot until `F2` opens after about ten seconds; `F2` recovers when it is cold. If `VREG` is as high as `+33V5`, nothing is shorted: `U1` is turned round or has a bad joint |
 | `VREG` | 1.5 V below `+33V5` | much lower: as above |
 | `VRAW` | the same as `+33V5` | `F1` |
-| `PGND` | 0 V | −34 V: `R_spk_rtn` is missing |
+| `PGND` | 0 V | −32 V: `R_spk_rtn` is missing |
 | `VB_3`, `VB_R`, `VB_T` | 8.5 V | a resistor of the divider, or its 47 µF turned round |
 | `Q1D`, `Q2D`, `QRD` | 8.5 to 14 V, typically 12 V | see "Trim" |
 | `PRE` | 8.3 V with a 10 MΩ meter | `R_ina`, `R_inb` |
-| `PA_B` | half of `+33V5` after five seconds | `R_bias1`, `R_bias2`, or `C_bref` turned round |
+| `PA_B` | [15.9 V](../spice/results/full_amp.txt "dc.ics_out_lamp.PA_BIAS ="), half of `VREG` | `R_bias1`, `R_bias2`, or `C_bref` turned round. Near 0.6 V: see the next line |
+| + leg of `C_det` | [22 V](../spice/results/full_amp.txt "dc.ics_out_lamp.AC_OK =") | The mains detector: `D_det`, `R_det1`, or `C_det` turned round. Much less than 15 V here keeps the power amplifier silent |
 
 The other points mean nothing yet. The minus pin of `BR1` swings to −35 V: normal, keep the probe away.
 
@@ -155,11 +155,12 @@ Load on `LS1`, VOLUME 0. Switch on:
 | Point | Right | If not |
 |---|---|---|
 | `+33V5` | [32.5 V](../spice/results/full_amp.txt "dc.lamp.+33V5 =") | far too low and the lamp bright: plug out. `D1` or `D2` is turned round, or there is a short at the pins of the LM1875 |
-| `PA_OUT` | [16.3 V](../spice/results/full_amp.txt "dc.lamp.PA_OUT ="), within 0.6 V of `PA_B` | near 0 V or near `+33V5`: plug out at once. Solder joints, `R_fb`, the IC |
-| `SPK` | below 0.05 V | falls from 10 V within ten seconds: the load is not connected. Stays: `C_out` leaks or is turned round, plug out |
+| `PA_OUT` | [16.1 V](../spice/results/full_amp.txt "dc.lamp.PA_OUT ="), half of `+33V5` within 1 V | near 0 V or near `+33V5`: plug out at once. Solder joints, `R_fb`, the IC |
+| `SPK` | below 0.05 V | falls from 6 V within ten seconds: the load is not connected. Stays: `C_out` leaks or is turned round, plug out |
 
 The heatsink gets slightly warm (60 mA, 2 W). With the signal and the settings of step 6, TRM linked to G, `PA_OUT` and `SPK` have
-[1729 mV](../spice/results/full_amp.txt "sig.SPK_P =") peak, 1.22 V on the meter.
+[1647 mV](../spice/results/full_amp.txt "sig.SPK_P =") peak, 1.16 V on the meter. Nothing there although
+`PA_OUT` is right: the mute is closed. The `K` end of `D_mute` must have 6.8 V, and the + leg of `C_det` 22 V.
 
 ## 9. Without the lamp
 
@@ -171,23 +172,25 @@ Plug out, lamp out. Load on `LS1`, no signal, VOLUME 0. Switch on:
 | `+33V5` | [33.2 V](../spice/results/full_amp.txt "dc.120V.+33V5 =") (29.7 / 36.7) |
 | `VREG` | [30.7 V](../spice/results/full_amp.txt "dc.120V.VREG_IN =") (27.2 / 34.2) |
 | `+17V` | 17.0 V |
-| `PA_B` | 16.6 V (14.9 / 18.3) |
-| `PA_OUT` | [16.5 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (14.8 / 18.3) |
+| `PA_B` | [15.4 V](../spice/results/full_amp.txt "dc.120V.PA_BIAS =") (13.7 / 17.1) |
+| `PA_OUT` | [16.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (14.3 / 18.1) |
+| + leg of `C_det` | [22.0 V](../spice/results/full_amp.txt "dc.120V.AC_OK =") (19.8 / 24.3) |
 | `SPK`, meter on AC | below 1 mV; up to 3 mV with an LM1875 at the limit of its data sheet. 10 mV and more: the centre tap, or a second ground wire |
 
-TRM linked to G, VOLUME full: turn the signal up. With about 72 mV peak (51 mV on the meter) at the input `SPK` reaches 12.5 V peak (8.8 V) and
-begins to flatten: full power, about 10 W. `+33V5` then sags to [29.8 V](../spice/results/full_amp.txt "power.120V.rail_mean =").
+TRM linked to G, VOLUME full: turn the signal up. With about 74 mV peak (53 mV on the meter) at the input `SPK` reaches 12.3 V peak (8.7 V) and
+begins to flatten: full power, about 9 to 10 W. `+33V5` then sags to [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =").
 
 ## 10. The loudspeaker
 
 First fill in the form below, with the load resistor. Then plug out, take the TRM link off `FS1` (with it there is no tremolo), loudspeaker to
 `LS1`, VOLUME 0, switch on.
 
-- A soft thump is right: about 3 V for some milliseconds, [4.2 V](../spice/results/full_amp.txt "switch.cold.worst_peak =") at worst.
-- Off for 2 to 12 seconds and on again gives one loud bang: 9 to 23 V, up to [25.0 V](../spice/results/full_amp.txt "switch.after_cut.worst_peak ="), VOLUME at 0 or not.
-- Loud hum and a cone that stands out: `C_out` is shorted, 12 V DC is on the loudspeaker. Switch off at once; no fuse opens in time.
-- If the old loudspeaker matters to you, put a ready-made protection relay between `LS1` and the loudspeaker. It covers both cases if its supply is
-  switched together with the amplifier ([docs/03](../docs/03-wiring-harness.md#loudspeaker)).
+- Sound comes about 0.6 seconds after switching on. Until then the board mutes itself.
+- Switching on and off, also off for a few seconds and on again: at most a soft thump, below 2 V as a rule and up to
+  [3.8 V](../spice/results/full_amp.txt "switch.worst.off =") at worst, when the mains goes.
+- A loud bang is a fault: the mute or the mains detector does not work ([docs/03](../docs/03-wiring-harness.md#troubleshooting--oscillation-bangs-burnt-parts)).
+  Without them this circuit gives 25 V after a power cut of some seconds (errata #66). Do the last lines of the form with the load resistor before you connect the loudspeaker.
+- Loud hum and a cone that stands out: `C_out` is shorted, 11 V DC is on the loudspeaker. Switch off at once; no fuse opens in time.
 
 ## Trim
 
@@ -218,11 +221,12 @@ The simulation cannot settle these points. Write them down:
 | Question | Expected | Your reading |
 |---|---|---|
 | Mains voltage, read on a plug-in power meter | 108 to 132 V | |
-| `+33V5` at rest / at full power | 33.2 V / 29.8 V | |
+| `+33V5` at rest / at full power | 33.2 V / 29.9 V | |
 | `Q1D` / `Q2D` / `QRD` | 8.5 to 14 V | |
 | Scope at `PA_OUT`, no signal and 4 V peak (1 W), with the load. Then plug out, load off, once more: any oscillation? | none | |
-| Scope at `SPK`, 8 Ω: peak at switch-on from cold | about 3 V | |
-| The same after 3 seconds off (only with the resistor) | 12 to 25 V | |
+| Scope at `SPK`, 8 Ω resistor: peak at switch-on from cold | about 0.5 V, 1.5 V at most | |
+| The same after 1, 3 and 10 seconds off | about 0.5 V, 1.5 V at most | |
+| The same after a quarter of a second off, a loud tone until then | about 2 V, 3.5 V at most | |
 | Hum at `SPK`, VOLUME 0 | below 1 mV, 3 mV at most | |
 | Scope at `TREM`, DEPTH full, SPEED slowest: largest divided by smallest level | about 8 | |
 | Heatsink after ten loud minutes | up to 20 K above the air with 2.5 K/W, 30 K with 4 K/W | |

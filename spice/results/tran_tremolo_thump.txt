@@ -1,8 +1,8 @@
 # TREMOLO: what reaches the loudspeaker with NO audio -- LFO feed-through and switching thumps
 --- tremolo running, pedal closes at 5 s and opens at 9 s
-running depth_pot=1 | LFO at the speaker=4.64 mV pp | pedal closes=0.44 mV pp | pedal opens=16.72 mV pp | VBIAS_T moves 0.5 V pp
-running depth_pot=0.5 | LFO at the speaker=0.35 mV pp | pedal closes=0.38 mV pp | pedal opens=0.95 mV pp | VBIAS_T moves 0.5 V pp
-running depth_pot=0 | LFO at the speaker=0.01 mV pp | pedal closes=1.14 mV pp | pedal opens=0.01 mV pp | VBIAS_T moves 0.5 V pp
+running depth_pot=1 | LFO at the speaker=3.52 mV pp | pedal closes=0.35 mV pp | pedal opens=13.72 mV pp | VBIAS_T moves 0.5 V pp
+running depth_pot=0.5 | LFO at the speaker=0.22 mV pp | pedal closes=0.28 mV pp | pedal opens=0.66 mV pp | VBIAS_T moves 0.5 V pp
+running depth_pot=0 | LFO at the speaker=0.01 mV pp | pedal closes=0.96 mV pp | pedal opens=0.01 mV pp | VBIAS_T moves 0.5 V pp
 --- pedal closed for minutes (LED dark, TREM_S at its final DC level), opened at 3 s; the same without R_tb
-engage R_tb=220k | TREM_S had floated to 8.2 mV | thump=13 mV pp
-engage R_tb=1e12 | TREM_S had floated to 1453.5 mV | thump=2356.2 mV pp
+engage R_tb=220k | TREM_S had floated to 8.2 mV | thump=9.9 mV pp
+engage R_tb=1e12 | TREM_S had floated to 1453.5 mV | thump=1793.7 mV pp

@@ -58,7 +58,7 @@ LOOPS = {
   "speaker":    ([("LS1.2", "C_main.2", 1.0)], "loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir)"),
   "speaker-IC": ([("LS1.2", "IC_PA.3", 1.0)], "loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker)"),
 }
-REF = "C_gain.2"                 # the power amplifier's feedback ground: what "the same potential" means below
+REF = "C_foot.2"                 # the power amplifier's feedback ground: what "the same potential" means below
 # ---- the rectifier
 MAINS_HZ = 50.0                  # the worse case: 20 % more ripple than at 60 Hz
 V_SEC_PK = 25.0 * math.sqrt(2)   # each half of the secondary, no load (AnTek AS-0524 at 120 V)
@@ -398,7 +398,7 @@ def picture(ret, png, layer="In1.Cu", scale=6):
     d = ImageDraw.Draw(img); font = _font(15); pt = lambda q: ((q[0] - net.x0) / net.px * s, (q[1] - net.y0) / net.px * s)
     for nm, g in net.graphs.items():                       # power ground and speaker return, drawn over the plane
         for a, e, w, _ in g.S: d.line([pt(a), pt(e)], fill=(255, 120, 220) if nm == "PGND" else (120, 220, 255), width=max(1, int(w / net.px * s)))
-    for key in ["C_main.2", "T1.2", "LS1.2", "IC_PA.3", "J_IN1.2", "REV1.4", "C_rec_byp.2", "C_pre.2", "R_s1.2", "C_gain.2", "POT_VOL.1"]:
+    for key in ["C_main.2", "T1.2", "LS1.2", "IC_PA.3", "J_IN1.2", "REV1.4", "C_rec_byp.2", "C_pre.2", "R_s1.2", "C_foot.2", "POT_VOL.1"]:
         if key not in net.pads: continue
         cx, cy = pt(net.pads[key][1:3]); d.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], outline=(255, 255, 255), width=2)
         d.text((cx + 9 if cx < img.width - 110 else cx - 9 - d.textlength(key, font=font), cy - 9), key, fill=(255, 255, 255), font=font)

@@ -35,12 +35,15 @@ BRING_UP = "production/BRING-UP.md"        # the first tests and their order: wh
 # Read from the library drawings themselves (EasyEDA footprint of the LCSC number, 2026-12-23; mm, x to the
 # right, y up, part not rotated) and compared with the pads of KiCad's footprint:
 #   SOT-23   C2830807 MMBF5457, C20526 MMBT3904   pin 1 (+1.0, -0.95)  2 (+1.0, +0.95)  3 (-1.0, 0): KiCad's turned by 180
+#            C891686 MMBFJ113 (2026-12-24)         the same
 #   SMA      C95872 M7                             K (-2.2, 0)  A (+2.2, 0): as in KiCad
 #   0805     C17414, C28233                        1 (-1.0, 0)  2 (+1.0, 0): as in KiCad
 #   1206     C1848, C50254, C170182, C7500389      1 (-1.6, 0)  2 (+1.6, 0): as in KiCad
+#   SOD-123  C19077424 MMSZ5235B, C66199 MMSZ5235BT1G (2026-12-24)   K (-1.64, 0)  A (+1.64, 0): as in KiCad. That is so for these
+#            two, not for every zener: C22395555 (MMSZ5234B, same maker) is drawn with the cathode on the right
 #   SOD-523  C20615818 H5VND5B                     pads as KiCad's at the same angle, 0.00 mm off. The part works in both directions
 # order_checks.py puts these pins on the board's pads with the finished file: a second, separate look.
-ROTATION_FIX = [(r"^SOT-23", 180), (r"^D_SMA$", 0), (r"^(R|C)_(0805|1206)_", 0), (r"^D_SOD-523$", 0)]
+ROTATION_FIX = [(r"^SOT-23", 180), (r"^D_SMA$", 0), (r"^(R|C)_(0805|1206)_", 0), (r"^D_SOD-(523|123)$", 0)]
 
 def run(cmd):
     # an empty settings folder: the owner's colour theme must not end up in the pictures
@@ -325,13 +328,13 @@ def readme(profile, f, comps, got, bom, name):
     if smd:
         t += ("  Two or three more unplated holes of 1.15 mm near the corners, in this file or only on the finished boards, are right: JLCPCB's tooling holes for the assembly.\n  None may sit on a track.\n")
         t += ("- **\"Confirm Parts Placement\".** This, not the preview, is what the boards are assembled from. Look at each of these parts, not only at the first of a kind:\n"
-              "  - `D1`, `D2`: \"−\" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.\n"
-              "  - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the single pad.\n"
+              "  - `D1`, `D2`, `D_ref`, `D_det`, `D_mute`: \"−\" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.\n"
+              "  - `Q1`, `Q2`, `Q_rec`, `Q_trem`, `Q_mute`: the single pin on the single pad.\n"
               "  - `D_in`, `D_fst`: along their two pads; the direction does not matter.\n\n"
               "  If one is wrong choose \"No, modification needed\" and write what is right, for example: D1, cathode at the K. The angles in the placement file were worked out from\n"
               "  JLCPCB's own library drawings (2026-12-23). Where file and silkscreen disagree JLCPCB follows the silkscreen, and here both say the same.\n")
     t += "\n"
-    placed = f"- **JLCPCB places {f['placements']} parts**, all on the top side: every 0805 and 1206 resistor and capacitor, the diodes `D1`, `D2`, `D_in`, `D_fst` and the transistors `Q1`, `Q2`, `Q_rec`, `Q_trem`.\n" if smd else ""
+    placed = f"- **JLCPCB places {f['placements']} parts**, all on the top side: every 0805 and 1206 resistor and capacitor, the diodes `D1`, `D2`, `D_ref`, `D_det`, `D_mute`, `D_in`, `D_fst` and the transistors `Q1`, `Q2`, `Q_rec`, `Q_trem`, `Q_mute`.\n" if smd else ""
     t += ("## What JLCPCB places, and what you solder\n\n" if smd else "## What you solder\n\n") + placed
     t += (f"- **Never fitted unless you know why:** {', '.join(f'`{r}`' for r in dnp)}. The capacitors are voicing options (`kicad/PCB-NOTES.md`).\n"
           "  `JP_BR` stays **open** with a centre-tapped transformer (the original has one): fitted, it shorts half the winding (errata #26).\n"

@@ -4,6 +4,15 @@
 * Bridge KBP410G: 0.94 V at 4 A (sheet DS39310). Clamp diodes 1N4007.
 .model DKBP D(Is=3.2e-9 N=1.68 Rs=0.0075 Cjo=60p Bv=1000)
 .model D4007 D(Is=1e-9 N=1.8 Rs=0.05 Cjo=15p Bv=1000)
+* 1N4148 / 1N4148W: 0.66 V at 5 mA, 4 pF (sheet: 0.62 to 0.72 V, at most 4 pF).
+.model D4148 D(Is=2.52n N=1.752 Rs=0.57 Cjo=4p M=0.4 Tt=20n Bv=100)
+* J113 / MMBFJ113 (sheet): pinch-off 0.5 to 3 V, on-resistance at most 100 ohm, 28 pF from gate to channel when on. One in the
+* middle and the two ends of the sheet. On-resistance = 1 / (2 Beta |Vto|) + 2: 41, 35 and 41 ohm.
+.model J113      NJF(Vto=-1.4 Beta=9.1m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
+.model J113_LOW  NJF(Vto=-0.5 Beta=30m  Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
+.model J113_HIGH NJF(Vto=-3.0 Beta=4.3m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
+* Zener diode of 6.8 V, for the few uA it gets here
+.model DZ6V8 D(Is=1e-14 Bv=6.8 Ibv=20u Rs=50 Cjo=60p)
 * ESD suppressor of the input and the pedal line: two of these back to back, cathodes together, clamp near +-7 V.
 .model DESD D(Is=1e-15 N=1 Bv=6.5 Ibv=1m Cjo=40p Rs=0.5)
 * The vactrol's LED: 1.5 V at 1 mA, 1.7 V at 20 mA (its sheet: 1.65 V typical at 20 mA).
@@ -47,13 +56,14 @@ L2 d OUTH 0.3567
 C2 OUTH OUTG 200p
 .ends TANK_4FB2A1C
 *
-* A 10 inch 8 ohm guitar loudspeaker: 6.4 ohm coil, 0.5 mH, resonance near 105 Hz (assumed, no sheet for this driver).
-.subckt SPK_10IN P N
-R1 P a 6.4
-L1 a b 0.5m
-R2 b N 40
-L2 b N 15m
-C2 b N 153u
+* A 10 inch guitar loudspeaker, 8 ohm: 6.4 ohm coil, 0.5 mH, resonance near 105 Hz (assumed, no sheet for this driver).
+* z = 0.5: the same with 4 ohm, which is what the original amplifier has (its schematic: "10 inch 4 ohm").
+.subckt SPK_10IN P N PARAMS: z=1
+R1 P a {6.4*z}
+L1 a b {0.5m*z}
+R2 b N {40*z}
+L2 b N {15m*z}
+C2 b N {153u/z}
 .ends SPK_10IN
 *
 * A guitar with its controls open: pickup 6 k + 2.5 H, 470 pF of cable (assumed, a common single coil).

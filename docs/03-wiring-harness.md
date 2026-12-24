@@ -331,16 +331,8 @@ Never the tap and the link together: each half of the winding would be shorted t
 
 Both wires to `LS1`, 8 Ω. Connect it, or the load resistor, before you switch on.
 
-If the old loudspeaker matters to you, put a ready-made protection module with a relay between `LS1` and the
-loudspeaker. Its relay must open as soon as the amplifier is switched off, and close again only when the amplifier has
-been on for some seconds and no DC is left. Then it keeps the bang after a short power cut away from the loudspeaker
-(errata #50) and disconnects it if `C_out` ever fails (errata #51). The board needs no change for that.
-
-- Give the module a small supply of its own that is switched together with the amplifier: behind the mains fuse and the
-  power switch. A wall adapter that stays on will not do, because the relay would stay closed.
-- The module's ground must not become a second link between the grounds of the board.
-- It can take up to ten seconds until the relay closes. That is no fault: without the loudspeaker `C_out` charges through
-  1 kΩ only.
+The board mutes itself while it is switched on and off, also after a short power cut (errata #66). A relay module in front
+of the loudspeaker is not needed.
 
 ### MRB inductor
 
@@ -414,7 +406,7 @@ minutes, measure.
 
 | Measure | Right | If not |
 |---|---|---|
-| all supply points | as below | **All about 0 V although the transformer is good: the ground link `R_spk_rtn` is missing** (THT board: or `R_gnd`). `PGND` then stands at [−34 V](../spice/results/full_amp.txt "fault.R_spk_rtn_missing.120V.PGND ="), and `C_main` holds 33 V all the same: measure from `+33V5` to `PGND` before you touch anything |
+| all supply points | as below | **All about 0 V although the transformer is good: the ground link `R_spk_rtn` is missing** (THT board: or `R_gnd`). `PGND` then stands at [−32 V](../spice/results/full_amp.txt "fault.R_spk_rtn_missing.120V.PGND ="), and `C_main` holds 33 V all the same: measure from `+33V5` to `PGND` before you touch anything |
 | `AC` pads to `CT`, meter on AC | 24.9 V (22 to 27) | mains fuse, power switch, transformer, its wires |
 | `VRAW` | [33 V](../spice/results/full_amp.txt "dc.120V.VRAW =") (30 to 37) | **above 40 V: switch off at once**, `CT` and `AC` are exchanged or the transformer does not fit. Too low: `BR1`, a wire of `T1` |
 | `+33V5` | the same as `VRAW` | 0 V: `F1` is open. Find the short behind it before you put in a new one |
@@ -423,11 +415,11 @@ minutes, measure.
 | `VB_3`, `VB_R`, `VB_T` | 8.5 V | its two 4.7 kΩ resistors, or its 47 µF turned round |
 | `Q1D`, `Q2D`, `QRD` | 8.5 to 14 V, typically [12 V](../spice/results/full_amp.txt "dc.120V.Q1D =") | "Trim" in [BRING-UP](../production/BRING-UP.md) |
 | `TMK`, `BLEND`, `PA_IN` | 8.5 V | `TMK`: `IC3`. `BLEND`: `IC1`. `PA_IN`: `IC2`. Turned round, bad contact in the socket, a joint |
-| `PA_B` | half of `+33V5`, 16.6 V | `R_bias1`, `R_bias2`, `C_bref` |
-| `PA_OUT` | within 0.6 V of `PA_B` | `IC_PA`, `R_fb`, `C_gain`, a joint |
-| `SPK` | 0 V | [12 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC, loud hum, a cone that stands out: `C_out` is shorted. **Switch off at once**, no fuse opens in time |
+| `PA_B` | half of `VREG`, 15.4 V | `R_bias1`, `R_bias2`, `C_bref`. Far too low: the mains detector pulls it down. The + leg of `C_det` must have 22 V: `D_det`, `R_det1`, `C_det`, `D_ref` |
+| `PA_OUT` | half of `+33V5`, 16.2 V, within 1 V | `IC_PA`, `R_fb`, `C_gain`, a joint |
+| `SPK` | 0 V | [11 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC, loud hum, a cone that stands out: `C_out` is shorted. **Switch off at once**, no fuse opens in time |
 
-Without a loudspeaker or load `SPK` starts near 10 V and needs ten seconds to fall. That is normal.
+Without a loudspeaker or load `SPK` starts near 6 V and needs ten seconds to fall. That is normal.
 
 **All voltages right and still no sound:** put the test tone from [BRING-UP](../production/BRING-UP.md) on input 1 and
 follow it from point to point. The levels are in the table there.
@@ -442,7 +434,7 @@ follow it from point to point. The levels are in the table there.
 | `BLEND` | `TREM` | `R_trem1`, `C_dc_blk`, `VTL1` |
 | `TREM` | `MRB` | `C_mrb_in`, `R_mrb_ser`, `C_mrb_out` |
 | `MRB` | `PA_IN` | `C_obuf_in`, `R_rf3`, `IC2` |
-| `PA_IN` | `PA_OUT` | `C_in_pa`, `R_lp`, `IC_PA` |
+| `PA_IN` | `PA_OUT` | `C_in_pa`, `R_lp`, `IC_PA`. Or the mute is closed: the `K` end of `D_mute` must have 6.8 V, else `R_mute`, `D_mute`, `Q_mute` |
 | `PA_OUT` | the loudspeaker | `C_out`, the wires of `LS1` |
 
 ## Troubleshooting — wiring mistakes
@@ -473,7 +465,7 @@ follow it from point to point. The levels are in the table there.
 | harsh buzz (120 Hz) | the charging pulses run through signal ground | rule 3: is the centre tap on `CT` only? Then `C_main` |
 | it follows VOLUME | it comes in before the volume control | screened cable to the jacks, rule 5 |
 | only with REVERB turned up | the tank picks it up | rule 6; move or turn the tank |
-| it is there with VOLUME and REVERB at 0 | the supply, or a second ground link | rules 2, 3 and 4; `C_main`, `C_bref`. Up to 3 mV at the loudspeaker is normal for an LM1875 at the limit of its data sheet |
+| it is there with VOLUME and REVERB at 0 | the supply, or a second ground link | rules 2, 3 and 4; `C_main`, `C_filt1`, `C_bref`. Up to 3 mV at the loudspeaker is normal for an LM1875 at the limit of its data sheet |
 | a throb in the rhythm of the tremolo | wires of SPEED or DEPTH beside signal wires | separate them |
 | a thump when the tremolo is switched on, a click from MID CUT | an open joint at the resistor that keeps a capacitor at its resting voltage | `R_tb` for the tremolo, `R_midb` for MID CUT (errata #38, #39) |
 
@@ -484,5 +476,5 @@ follow it from point to point. The levels are in the table there.
 | a squeal, or an LM1875 that gets hot without a signal | the LM1875 oscillates | `R_zobel`, `C_zobel`, `C_byp1` and their joints. Loudspeaker wires away from the input wiring. **Never a capacitor across `R_fb`**: it makes it worse (errata #35) |
 | slow put-put ("motorboating") | feedback through the supply of the small stages | `C_pre`, `C_reg_out1`, `C_vb3`, `C_vbr`, `C_vbt`, `C_bref`: joints and polarity |
 | `R_zobel` is burnt | `C_zobel` is shorted; the resistor is made to open like a fuse | replace both. The amplifier may still play without them, but the LM1875 is no longer kept from oscillating |
-| a soft thump at switch-on | normal: about 3 V for some milliseconds | nothing |
-| one loud bang when it is switched on again after some seconds | normal for this circuit after a cut of 2 to 12 seconds (errata #50) | after switching off wait half a minute before switching on again; or the relay module above |
+| a soft thump when it is switched on or off | normal: below 2 V as a rule, 4 V at most | nothing |
+| a loud bang when it is switched on, or on again after some seconds | the mute or the mains detector does not work (errata #66) | direction and joints of `Q_mute`, `D_mute`, `R_mute`, `C_foot`, `R_foot`, `D_ref`, `D_det`, `C_det` |

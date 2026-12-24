@@ -13,6 +13,7 @@ TREMOLO: what reaches the loudspeaker with NO audio -- LFO feed-through and swit
 .include models/opamp_rail.sub
 .include models/tremolo.lib
 .include models/coils.lib
+.include models/amp_parts.lib
 .param POT_SPD_A=250k POT_SPD_B=250k POT_DPT=100k
 .param speed=0.85 dpt=1 t_open=1 t_close=5
 .param ra={(1-speed)*POT_SPD_A+1} rb={(1-speed)*POT_SPD_B+1}
@@ -71,15 +72,20 @@ R_rf3 OBUF_IN OBUF_P 100k
 C_rf3 OBUF_P 0 100p
 R_obuf_b OBUF_P VBIAS_R 100k
 XIC2B OBUF_P PA_IN PA_IN P17 0 OPAMP_RAIL
-C_in_pa PA_IN PA_LP 1u
-R_lp PA_LP PA_BIAS 1k
-C_lp PA_BIAS 0 22n
+C_in_pa PA_IN PA_LP 100n
+R_lp PA_LP PA_BIAS 10k
+C_lp PA_BIAS 0 2.2n
 V_bref PA_BREF 0 16.4
-R_bias3 PA_BREF PA_BIAS 22k
+R_bias3 PA_BREF PA_BIAS 100k
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 E_pa PA_OUT 0 PA_BIAS PA_INV 1e5
 R_fb PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 C_out PA_OUT SPK_P 2200u
 R_spk_bl SPK_P 0 1k
 R_spk SPK_P 0 8

@@ -790,6 +790,10 @@
       {
         "netclass": "HiZ",
         "pattern": "PA_INV"
+      },
+      {
+        "netclass": "HiZ",
+        "pattern": "MUTE_G"
       }
     ]
   },

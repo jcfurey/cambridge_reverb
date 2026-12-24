@@ -1,18 +1,18 @@
 {
  "board": "kicad/cambridge_reverb.kicad_pcb",
- "board_sha256": "18b61e2be2808ee4a08787254d766564fff1ec5f1e7aa63d66ce3ca880d68381",
+ "board_sha256": "2999cc8ffb795ed6779340d9e9df2214f27a95e17b4786f67cfc6ea5523bff07",
  "bom_lines": 0,
  "fiducials": 0,
  "files": {
-  "README.md": "30e60077f6f1ae056c99b6fd47e5a0433ef8515d0f2541820ac3b5615bf14d16",
-  "cambridge_reverb_tht-assembly.pdf": "cff082bcf5c568c824c806d280bde5f8c630a82add2862ea2c7be5dfb1b0c874",
-  "cambridge_reverb_tht-gerbers.zip": "29d60ea28d4a215b179e02ee6ee302cad4a4b0dccada18a28fda9198b5a5ea8a",
-  "cambridge_reverb_tht-view-B_Cu.svg": "0af1dba40f6389e588db74e3920e00941f8f0a7eb7be279d1a76b57927ca376a",
-  "cambridge_reverb_tht-view-F_Cu.svg": "21113180c4dc155f023eb59c8a460fe7af4e114aaa2aec62c9e4701dccf220b2",
-  "cambridge_reverb_tht-view-In1_Cu.svg": "94de40f1f6960dddac4b172187cfbd9fa7beddc30048673f31781ac2388ce4c0",
-  "cambridge_reverb_tht-view-In2_Cu.svg": "4c618fb27a3fdb816ba4375bab2065ec5b5e4bce6799c35b2fabbce227987f9e",
-  "cambridge_reverb_tht-view-bottom.svg": "78a375b079887eff536c23bd256c445ac0025c889c2bdd308d1749b4e9c2a66d",
-  "cambridge_reverb_tht-view-top.svg": "09ce332691c88957d980f8966a2229a55f43964740d4ff40ee176c2c2f15e2d6"
+  "README.md": "6bbd057659b47a35325f0263ada2eb38b0bf37984c1aa7286dc477b15551a734",
+  "cambridge_reverb_tht-assembly.pdf": "401005627631b1a5f850bb2b732f1cdf8a6d85f5cb4f016d9b7034e01d8c7f0b",
+  "cambridge_reverb_tht-gerbers.zip": "875e5a386ea905c5d4f5ccc5d8a6cded30f8fc439872bf58fb94375e4bc21b33",
+  "cambridge_reverb_tht-view-B_Cu.svg": "c5ea20efa5fa32e6ed0a308352c5991d632c8aa986d5caf1fe2efcbe49c30b58",
+  "cambridge_reverb_tht-view-F_Cu.svg": "b628d3e453faea28884c49298384649ccce8d2e929304d662482b84321a0463a",
+  "cambridge_reverb_tht-view-In1_Cu.svg": "15485d79351510a817097d6a48fb5f10c9e252debe3d5e2e8792f7e52645a6a8",
+  "cambridge_reverb_tht-view-In2_Cu.svg": "c7fab29b535e57a0c197758210bc517c4d971ea4aeaa1ce930760da9cb69fc81",
+  "cambridge_reverb_tht-view-bottom.svg": "331693b348a602eb4b12b59de3a49ceb75625028108076c841141dce0fb85c30",
+  "cambridge_reverb_tht-view-top.svg": "9ef077590660728ada499b079fae3ef346a6049bbf27c2d3f361d65658817b6d"
  },
  "gerber_files": [
   "cambridge_reverb-B_Cu.gbl",
@@ -38,10 +38,10 @@
  "min_via_drill": 0.4,
  "npth": 4,
  "placements": 0,
- "pth": 414,
+ "pth": 435,
  "thickness": 1.6,
  "via_in_pad": 0,
- "vias": 434,
+ "vias": 441,
  "w": 190.15,
  "x0": -0.075,
  "y0": -0.075

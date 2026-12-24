@@ -6,27 +6,34 @@
 * An earlier version had R_gain and C_gain in parallel instead of in series. The feedback then amplifies the bias
 * voltage as well, 23 times, and the output lies at the supply (errata #59). It also had the bias of before errata #21.
 *
-* What to see: PA_OUT rests at half the supply; SPK_P swings +-10.7 V; the rail is taken as 30 V, its value at full power.
+* What to see: PA_OUT rests near half the supply; SPK_P swings +-10.7 V; the rail is taken as 30 V, its value at full power.
 * Turn V_in up to 0.65 V to see it clip. For the frequency response take the star from the .ac line and put it before .tran.
 
 .param VRAIL=30
 V_33    P33 0 {VRAIL}
-V_in    PA_IN 0 SIN(0 0.5 1000) AC 1
+E_reg   VREG_IN 0 P33 0 0.915
+V_in    PA_IN 0 SIN(0 0.525 1000) AC 1
 
-* input coupling and the treble roll-off (-3 dB at 7.8 kHz), which was a capacitor across R_fb in the old circuit (errata #35)
-C_in_pa PA_IN PA_LP 1u
-R_lp    PA_LP PA_BIAS 1k
-C_lp    PA_BIAS 0 22n
-* half the supply for the + input, freed from ripple by C_bref (errata #21)
-R_bias1 P33 PA_BREF 22k
-R_bias2 PA_BREF 0 22k
-C_bref  PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
-* gain 1 + 220k/10k = 23; C_gain makes it 1 for DC
+* input coupling and the treble roll-off (-3 dB at 8.1 kHz), which was a capacitor across R_fb in the old circuit (errata #35)
+C_in_pa PA_IN PA_LP 100n
+R_lp    PA_LP PA_BIAS 10k
+C_lp    PA_BIAS 0 2.2n
+* half the supply for the + input, from the filtered supply of the small stages (VREG_IN); C_bref lets it rise slowly (errata #66)
+R_bias1 VREG_IN PA_BREF 100k
+R_bias2 PA_BREF 0 100k
+C_bref  PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
+* the mute that keeps the amplifier quiet while its supplies come up: off here, the gate is 7 V below the channel (errata #66)
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute  PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
+* gain 1 + 220k/10k = 23; C_gain makes it 1 for DC. Its foot, PA_FOOT, moves with the bias (errata #66)
 XIC_PA  PA_BIAS PA_INV 0 PA_OUT P33 LM1875B
 R_fb    PA_OUT PA_INV 220k
 R_gain  PA_INV PA_GAIN 10k
-C_gain  PA_GAIN 0 2.2u
+C_gain  PA_GAIN PA_FOOT 2.2u
+C_foot  PA_FOOT 0 10u
+R_foot  PA_FOOT PA_BREF 1k
 * Zobel network, protection diodes, output capacitor and its bleeder, loudspeaker
 R_zobel PA_OUT ZOB 10
 C_zobel ZOB 0 100n
@@ -49,6 +56,8 @@ Eo  O VM P VM 1
 Ro  O OUT 0.1
 .ends LM1875B
 .model D4007 D(Is=1n N=1.8 Rs=0.05 Cjo=15p Bv=1000)
+.model DZ6V8 D(Is=1e-14 Bv=6.8 Ibv=20u Rs=50 Cjo=60p)
+.model J113 NJF(Vto=-1.4 Beta=9.1m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
 
 .tran 1u 200m 198m 1u
 * .ac dec 100 1 100k

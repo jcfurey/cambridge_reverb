@@ -1,7 +1,7 @@
 # BOM cross-check (2026-06-14)
 
 > **History.** This note describes the lists and the circuit of June 2026. Since then R_fb is 220k, R_gain 10k and C_gain 2.2 µF (errata #50); the
-> bias network and the roll-off of the power amplifier have changed (#21, #35); R_s1, R_s2 and R_rec2 stay at 2.2k (#52); input 3 is a tap, not an
+> bias network and the roll-off of the power amplifier have changed (#21, #35, #66); R_s1, R_s2 and R_rec2 stay at 2.2k (#52); input 3 is a tap, not an
 > effects loop (#63). The values that count are in the schematic and in `bom-smd.csv` / `bom.csv`, which `verify.py` compares with it.
 
 Cross-checked `bom.csv` against the recovered component values in

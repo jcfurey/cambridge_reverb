@@ -57,7 +57,7 @@ kicad-cli sch export pdf -o schematic.pdf kicad/smd/cambridge_reverb_smd.kicad_s
 | 5 Reverb | IC1 (TL072): tank driver and dry / wet summer; tank; recovery stage |
 | 6 Tremolo | IC2 (TL072): oscillator (LFO) and output buffer; depth, LED driver, vactrol |
 | 7 MRB | the band-pass that the pedal switches in |
-| 8 Power Amp | LM1875 |
+| 8 Power Amp | LM1875; the mute that keeps the loudspeaker quiet at switch-on and switch-off, with its mains detector |
 | 9 Switching / I-O | input jacks, footswitch socket, loudspeaker, the point where the grounds meet |
 
 ## In KiCad: what you may do and what not

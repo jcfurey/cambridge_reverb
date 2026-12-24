@@ -11,7 +11,7 @@ Noise, hum, tremolo depth, crosstalk and heat: [Part 6c](06c-noise-hum-crosstalk
 
 | Part | What it does |
 |---|---|
-| `R_lp` 1 k and `C_lp` 22 nF, in front of the LM1875 | Treble roll-off, −3 dB at 7.8 kHz. It takes the harsh top end off |
+| `R_lp` 10 k and `C_lp` 2.2 nF, in front of the LM1875 | Treble roll-off, −3 dB at 8.1 kHz. It takes the harsh top end off |
 | `C_treble` 470 pF, at the VOLUME pot | "Bright cap": keeps the treble when you turn the volume down. It is fitted by hand, so you can leave it out or change it by ear |
 | `C_pres` 100 pF, at the drain of Q2 | A radio filter. It acts at 159 kHz and changes nothing you can hear |
 
@@ -27,12 +27,14 @@ The simulations use this guitar and this loudspeaker. Both are typical values, n
 
 | From `PA_IN` to the loudspeaker | Simulated |
 |---|---|
-| Gain | [26.6 dB](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... 1 kHz="), 21.3 times. `R_fb` and `R_gain` give 23 times; the input filter takes 0.6 dB |
-| Low corner (−3 dB) | [14 Hz](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... SPK_P="); 18 Hz when the electrolytics have lost 20 % |
-| High corner (−3 dB) | 7.8 kHz |
-| At 5 kHz and 20 kHz | −1.5 dB and −8.9 dB |
+| Gain | [26.2 dB](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... 1 kHz="), 20.4 times. `R_fb` and `R_gain` give 23 times; `R_bias3` and `R_lp` take 1 dB |
+| Low corner (−3 dB) | [19 Hz](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... SPK_P="); 25 Hz into 8 Ω when the electrolytics have lost 20 % |
+| High corner (−3 dB) | 8.1 kHz |
+| At 5 kHz and 20 kHz | −1.4 dB and −8.5 dB |
 
 Three parts make the low corner together: `C_in_pa`, `C_gain` and `C_out`.
+`C_in_pa` 100 nF is no mistake: with `R_bias3` it lets the + input follow the bias voltage quickly, and that belongs to the cure of the bang at switch-on ([errata #66](errata.md)).
+The lowest string of a guitar is at 82 Hz; there the response is flat within 0.2 dB.
 
 ### Is it stable?
 
@@ -58,4 +60,4 @@ Three models are used, all made from its data sheet (TI SNAS524A):
 - For output power, switch-on and faults, the circuit inside the chip, transistor by transistor: `spice/models/lm1875.sub`. [`spice/README.md`](../spice/README.md) compares it with the data sheet.
 
 To look around by hand, open `spice/power_amp_lm1875.cir` in LTspice, run it, and click `PA_BREF`, `PA_OUT` and `SPK_P`.
-`PA_OUT` should rest at half the supply, and the loudspeaker should get 10.7 V peak. The file needs no library. It has been tried in ngspice only.
+`PA_OUT` should rest near half the supply, and the loudspeaker should get 10.7 V peak. The file needs no library. It has been tried in ngspice only.

@@ -34,6 +34,8 @@ NPN = dict(gm=0.1, beta=100.0)                  # 2N3904 at 2.6 mA, the middle o
 LED_OHM = 20.0                                  # vactrol LED at the same current
 LDR_OHM = 50e6                                  # VTL5C1 in the dark (data sheet): the tremolo's loudest moment
 ESD_F = 20e-12                                  # H5VND5B, junction capacitance at 0 V, maximum of its sheet
+SWITCH_PF = 5e-12                               # J113 as a switch, open: gate to drain and gate to source (onsemi's sheet: 5 pF at most)
+ZENER_OHM = 5e3                                 # a zener diode at the few uA it gets here: dynamic resistance (assumed)
 FUSE_OHM = {"F1": 0.07, "F2": 3.5}              # T1.6A cold; MF-R010 2.5 to 4.5 ohm as delivered
 # ---- what is connected from outside
 PICKUP = dict(r=6e3, l=2.5, c=470e-12)          # single coil, controls open, 5 m of cable (assumed)
@@ -62,7 +64,7 @@ def kind(ref, value=""):
     """What a part is, from its reference: the board file has no symbol names."""
     if ref in ("R_gnd", "R_spk_rtn", "R_tg"): return "ground link"       # ground_audit.py has these in the copper
     if ref == "J_CHS" or ref.startswith(("TP_", "H", "FID")): return "pad"
-    for start, k in (("IC_PA", "LM1875"), ("IC", "opamp"), ("U", "LM317"), ("POT_", "pot"), ("Q_trem", "NPN"), ("Q", "JFET"), ("LED_", "LED"),
+    for start, k in (("Q_mute", "JFET switch"), ("D_mute", "zener"), ("D_det", "diode"), ("D_ref", "diode"), ("IC_PA", "LM1875"), ("IC", "opamp"), ("U", "LM317"), ("POT_", "pot"), ("Q_trem", "NPN"), ("Q", "JFET"), ("LED_", "LED"),
                      ("LS", "speaker"), ("REV", "tank"), ("VTL", "vactrol"), ("BR", "bridge"), ("SW_", "switch"), ("FS", "pedal"), ("J_IN", "jack"),
                      ("JP_", "option"), ("T", "transformer"), ("F", "fuse"), ("L", "coil"), ("D_", "ESD"), ("D", "diode"), ("R", "R"), ("C", "C")):
         if ref.startswith(start): return k
@@ -88,11 +90,13 @@ class Amp:
                 if pins[p] in self.n: return ("n", self.n[pins[p]])
                 return ("g", self.gpads.setdefault(f"{ref}.{p}", len(self.gpads)))
             if "(opt)" in value and not (hot and ref in ("C_s1", "C_s2")): continue
-            if k in ("ground link", "pad", "option", "bridge", "diode", "LED"): continue    # open for small signals: the bridge conducts for 2 ms per half-cycle
+            if k in ("ground link", "pad", "option", "bridge", "diode", "LED"): continue    # open for small signals: the bridge conducts for 2 ms per half-cycle, D_det too
             if k in ("R", "C", "coil") and v is None or k == "?": self.unknown.append(f"{ref} ({value})"); continue
             if k == "R": self.el.append((end("1"), end("2"), "R", max(v, 1e-3), 0.0))
             elif k == "C": self.el.append((end("1"), end("2"), "C", v, 0.0 if v < 10e-6 else 0.1))   # electrolytics: 0.1 ohm in series (assumed)
             elif k == "ESD": self.el.append((end("1"), end("2"), "C", ESD_F, 0.0))
+            elif k == "zener": self.el.append((end("1"), end("2"), "R", ZENER_OHM, 0.0))
+            elif k == "JFET switch": self.el += [(end("3"), end(p), "C", SWITCH_PF, 0.0) for p in ("1", "2")]     # open while the amplifier plays
             elif k == "coil": self.el.append((end("1"), end("2"), "L", v, COIL_OHM))
             elif k == "fuse": self.el.append((end("1"), end("2"), "R", FUSE_OHM.get(ref, 0.1), 0.0))
             elif k == "pot":

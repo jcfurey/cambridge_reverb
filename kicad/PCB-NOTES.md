@@ -59,12 +59,12 @@ Seen from the component side:
 order (`../docs/07-chassis-measurement.md`), then drill the chassis for the board, use an adapter plate, or change the
 board. Leave about 26 mm behind the top edge for the heatsink, which is 76 mm tall.
 
-The parts fit on these sizes, and on all larger ones:
+The parts fit on these sizes, and on larger ones:
 
 | Board | Sizes, width x height in mm |
 |---|---|
-| SMD | 163 x 103, **170 x 105** (101 is enough), 174 x 97, 184 x 92, 204 x 85 |
-| THT | **190 x 115**, 193 x 110, 209 x 105 |
+| SMD | 163 x 103, **170 x 105** (101 is enough), 174 x 99, 194 x 92, 204 x 90 |
+| THT | **190 x 115**, 207 x 110, 224 x 105 |
 
 The SMD board cannot be narrower than 163 mm, the THT board not narrower than 190 mm. 155 x 90 mm is too small for
 both. Only the two sizes in bold have been routed; for the others the parts were placed and no more.
@@ -169,7 +169,7 @@ the signal: more gain, sooner distorted. All values are simulated:
 
 | Fitted | Gain of the preamp | Distortion at 0.1 / 0.2 / 0.3 V peak | Full output from about | Character |
 |---|---:|---:|---:|---|
-| neither | [20.7 dB](../spice/results/tran_preamp_headroom.txt "build=as_built in=0.1 V ... gain=") | 0.5 / 1.1 / 1.8 % | 72 mV peak | clean |
+| neither | [20.7 dB](../spice/results/tran_preamp_headroom.txt "build=as_built in=0.1 V ... gain=") | 0.5 / 1.1 / 1.8 % | 74 mV peak | clean |
 | `C_s1` | [32.6 dB](../spice/results/tran_preamp_headroom.txt "build=cs1_only in=0.02 V ... gain=") | 1 / 14 / 22 % | 18 mV | breaks up with humbuckers or hard picking |
 | both | [44.4 dB](../spice/results/tran_preamp_headroom.txt "build=both_caps in=0.02 V ... gain=") | 35 / 43 / 51 % | 5 mV | overdriven at any level: 8 % already at 20 mV |
 
@@ -207,7 +207,7 @@ This table is for looking things up. In which order to measure, and what to do a
 | Print | What it is | DC | Remark | Signal, peak |
 |---|---|---|---|---|
 | `VRAW` | rectifier, in front of `F1` | 33.2 V (29.7 / 36.7) | the same as `+33V5` within 0.1 V | |
-| `+33V5` | supply of the LM1875 | [33.2 V](../spice/results/full_amp.txt "dc.120V.+33V5 =") (29.7 / 36.7) | 29.8 V at full power | |
+| `+33V5` | supply of the LM1875 | [33.2 V](../spice/results/full_amp.txt "dc.120V.+33V5 =") (29.7 / 36.7) | 29.9 V at full power | |
 | `VREG` | input of `U1` | [30.7 V](../spice/results/full_amp.txt "dc.120V.VREG_IN =") (27.2 / 34.2) | 2 to 3 V below `+33V5` | |
 | `+17V` | supply of all small stages | [17.0 V](../spice/results/full_amp.txt "dc.120V.+17V =") | right from 16.4 to 17.7 V | |
 | `VB_3`, `VB_R` | half of +17 V, for `IC3`; for `IC1` and `PA_IN` | 8.5 V | right from 8.2 to 8.9 V | |
@@ -225,22 +225,22 @@ This table is for looking things up. In which order to measure, and what to do a
 | `TREM` | behind the tremolo | 8.5 V | | 174 mV |
 | `MRB` | behind the MRB filter | 0 V | | 162 mV |
 | `PA_IN` | input of the power amplifier | 8.5 V | | 81 mV |
-| `PA_B` | pin 1 of the LM1875 | 16.6 V (14.9 / 18.3) | half of `+33V5` | 75 mV |
-| `PA_OUT` | output, pin 4 | [16.5 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (14.8 / 18.3) | within 0.6 V of `PA_B` | 1.73 V |
-| `SPK` | loudspeaker, behind `C_out` | 0 V | below 0.05 V | [1729 mV](../spice/results/full_amp.txt "sig.SPK_P =") |
-| `PGND` | power ground (SMD board) | 0 V | −34 V means that `R_spk_rtn` is missing | |
+| `PA_B` | pin 1 of the LM1875 | [15.4 V](../spice/results/full_amp.txt "dc.120V.PA_BIAS =") (13.7 / 17.1) | half of `VREG_IN` | 72 mV |
+| `PA_OUT` | output, pin 4 | [16.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (14.3 / 18.1) | half of `+33V5` | 1.65 V |
+| `SPK` | loudspeaker, behind `C_out` | 0 V | below 0.05 V | [1647 mV](../spice/results/full_amp.txt "sig.SPK_P =") |
+| `PGND` | power ground (SMD board) | 0 V | −32 V means that `R_spk_rtn` is missing | |
 
 **Points that need something connected**
 
 - `SPK`: without a load `C_out` charges through `R_spk_bl` only. The meter then shows
-  [10 V](../spice/results/full_amp.txt "switch.no_loudspeaker.SPK_after_1s =") after one second and 0.3 V after ten.
+  [6 V](../spice/results/full_amp.txt "switch.no_loudspeaker.SPK_after_1s =") after one second and 0.4 V after ten.
   That is no fault.
 - `TK_IN`, `TK_OUT`: only with the tank connected. Without it they float.
 
 **What your instrument changes**
 
 - `PRE` and `PA_B` sit behind large resistors. A 10 M multimeter hardly matters. An oscilloscope probe set to 1:1
-  (1 M) shows about 7.1 V at `PRE` and 0.5 V too little at `PA_B`. Both are right; use 10:1.
+  (1 M) shows about 7.1 V at `PRE` and 2 V too little at `PA_B`. Both are right; use 10:1.
 - Put the probe's ground clip on a `GND` point only. On `PGND` or `LS1` − it is a second link between the grounds.
 
 ## What the checks measured

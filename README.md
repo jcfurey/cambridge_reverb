@@ -13,13 +13,13 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
   hand completely.
 - **Both boards are drawn, routed and checked.** The result is in `kicad/reports/verify-smd.txt` and `verify-tht.txt`.
   Order a board only if the last line of its report says that all checks passed.
-- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #65).
+- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #66).
   Circuit and boards have changed. **Do not order from files of November 2026.**
 
 ## What it should do
 
 - **Power: about 10 W** into 8 ohm at 120 V mains, with the transformer on the parts list:
-  [9.7 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
+  [9.4 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
   [11 W](spice/results/full_amp.txt "power.120V.first_20ms =") in its first moment.
 - **Preamp:** two JFET stages, [20.7 dB](spice/results/dc_preamp_jfet.txt "bypass_caps=none ... preamp=") of gain, clean.
   Nothing to trim: 8.5 to 14 V at the drains is right, and the source resistors stay 2.2 kΩ.
@@ -34,9 +34,9 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
   [13 dB](spice/results/ac_mrb.txt "smd ... closed - open ... chord 1/n=-") quieter.
 - **Input 3 is no input.** It is a tap behind the volume control. Leave it unwired, or use it as a line
   output into 100 kΩ or more.
-- **After switching off wait half a minute before switching on again.** Otherwise one loud bang can follow, up to
-  [25 V](spice/results/full_amp.txt "switch.after_cut.worst_peak =") at the loudspeaker. From cold it is a thump of about
-  [3 V](spice/results/full_amp.txt "switch.cold.120V.peak =").
+- **No bang when you switch it on or off**, not even after a short power cut: the board mutes itself, and no relay is
+  needed. The loudspeaker gets about [0.5 V](spice/results/full_amp.txt "switch.typical.cold =") for a moment, and
+  [4 V](spice/results/full_amp.txt "switch.worst.off =") in the worst case calculated (errata #66).
 
 ## What to do next
 
@@ -69,8 +69,6 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
 - [ ] The vactrol VTL5C1 is ordered, two pieces. It comes first: only small dealers have it, and nothing else fits. The
       parts list names two dealers.
 - [ ] JLCPCB makes at least five boards. Have only two of them assembled: nobody has tested this design yet.
-- [ ] You have decided about the loudspeaker: a ready-made protection relay in front of it, or the half-minute rule alone.
-      If the old loudspeaker matters to you, take the relay.
 
 ## What only a real board can show
 

@@ -1,9 +1,9 @@
 POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
-* Gain 23 (27.2 dB) by R_fb / R_gain, feedback purely resistive; about 0.6 dB is lost in front of the + input (R_lp against
+* Gain 23 (27.2 dB) by R_fb / R_gain, feedback purely resistive; about 1 dB is lost in front of the + input (R_lp against
 * R_bias3, C_in_pa against C_lp). The guitar roll-off at the top is the input low-pass R_lp / C_lp (errata #35), not a
 * capacitor across R_fb (ac_pa_stability.cir shows why).
-* The bottom end is three high-passes in a row: C_in_pa into R_bias3 (7 Hz), C_gain / R_gain (7 Hz), and C_out into the
-* loudspeaker (9 Hz at 8 ohm). The last one is outside the feedback and outside PA_OUT, so the corner at PA_OUT is not the
+* The bottom end is three high-passes in a row: C_in_pa into R_lp and R_bias3 (14 Hz), R_gain into C_gain and C_foot
+* (8 Hz), and C_out into the loudspeaker (9 Hz at 8 ohm). The last one is outside the feedback and outside PA_OUT, so the corner at PA_OUT is not the
 * corner at the loudspeaker; both are printed.
 *   load     speaker  10 inch model of amp_parts.lib      8ohm, 4ohm  a resistor
 *            aged     8 ohm, all electrolytics 20 % low (their tolerance; C_in_pa is film or X7R, 10 %)
@@ -13,18 +13,21 @@ POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
 .include models/amp_parts.lib
 
 V_33   P33 0 33
+V_reg  VREG_IN 0 30.7                                 ; the supply of the small stages, at idle
 V_in   PA_IN 0 DC 0 AC 1
-C_in_pa PA_IN PA_LP 1u
-R_lp   PA_LP PA_BIAS 1k                               ; input low-pass and RF stopper
-C_lp   PA_BIAS 0 22n
-R_bias1 P33 PA_BREF 22k                               ; half the supply, smoothed by C_bref, into the + input through R_bias3
-R_bias2 PA_BREF 0 22k
-C_bref PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
+C_in_pa PA_IN PA_LP 100n
+R_lp   PA_LP PA_BIAS 10k                              ; input low-pass and RF stopper
+C_lp   PA_BIAS 0 2.2n
+R_bias1 VREG_IN PA_BREF 100k                            ; about half of P33, smoothed by C_bref, into the + input through R_bias3
+R_bias2 PA_BREF 0 100k
+C_bref PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
 XIC_PA PA_BIAS PA_INV PA_OUT OPAMP1P
 R_fb   PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 R_zobel PA_OUT ZOB 10
 C_zobel ZOB 0 100n
 DD1    PA_OUT P33 D4007                               ; clamp diodes, off here
@@ -33,6 +36,10 @@ C_out  PA_OUT SPK_P 2200u
 R_spk_bl SPK_P 0 1k                                   ; keeps C_out charged with the loudspeaker unplugged (errata #50)
 R_load SPK_P 0 8
 X_spk  SPK_P 0 SPK_10IN
+* ---- the mute, off as long as the amplifier plays (errata #66)
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 
 .control
 define r1(x) (floor((x)*10+0.5)/10)
@@ -54,8 +61,9 @@ foreach load speaker 8ohm 4ohm aged
     alter r_load = 4
   end
   if $c = 0
-    alter c_bref = 80u
+    alter c_bref = 8u
     alter c_gain = 1.76u
+    alter c_foot = 8u
     alter c_out = 1760u
   end
   ac dec 200 1 100k

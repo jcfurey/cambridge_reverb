@@ -3,6 +3,8 @@ POWER AMP, clean output into 8 ohm against the voltage of the +33.5 V rail
 * The voltage meant here is the one at the chip DURING the note. The transformer gives 33 V at idle and 30 V at full power
 * (results/full_amp.txt, power.*: 26.8 / 29.8 / 32.9 V at 108 / 120 / 132 V mains), so the line that counts is rail=30.
 * full_amp.py finds the same power with the real, sagging supply in front of it.
+* The bias comes from VREG_IN, 2.75 V below the rail (26.5 mA through F2 and R_27V): half of the rail only near 30 V, so that a
+* lower rail costs a little more at the bottom of the swing and a higher one at the top.
 *   clean output   the sine power with 1 % distortion, from steps of 2 % in level
 *   supply current  the average the rail delivers then
 * LM1875 on transistor level (models/lm1875.sub). Against figure 5 of the data sheet its output power is right at 30 V,
@@ -11,18 +13,24 @@ POWER AMP, clean output into 8 ohm against the voltage of the +33.5 V rail
 .include models/lm1875.sub
 .include models/amp_parts.lib
 V_33   P33 0 30
+E_reg  VREG_IN 0 vol='v(P33)-2.75'
 V_in   PA_IN 0 SIN(0 0.4 1000)
-C_in_pa PA_IN PA_LP 1u
-R_lp   PA_LP PA_BIAS 1k
-C_lp   PA_BIAS 0 22n
-R_bias1 P33 PA_BREF 22k
-R_bias2 PA_BREF 0 22k
-C_bref PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
+C_in_pa PA_IN PA_LP 100n
+R_lp   PA_LP PA_BIAS 10k
+C_lp   PA_BIAS 0 2.2n
+R_bias1 VREG_IN PA_BREF 100k
+R_bias2 PA_BREF 0 100k
+C_bref PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 XIC_PA PA_BIAS PA_INV 0 PA_OUT P33 LM1875T
 R_fb   PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 R_zobel PA_OUT ZOB 10
 C_zobel ZOB 0 100n
 DD1    PA_OUT P33 D4007
@@ -51,7 +59,7 @@ let top = 0
 let bot = 0
 foreach vs 26 28 30 32 33 34 36
   alter v_33 = $vs
-  let const.amp = ($vs/2-3.5)/21.4
+  let const.amp = ($vs/2-3.5)/20.3
   let const.d1 = 0
   while const.d1 < 1
     let const.d0 = const.d1

@@ -9,8 +9,8 @@ Rebuild everything with `kicad/gen/build.sh smd`. A zip whose name ends in `-NOT
 | File | What it is | Where it goes |
 | --- | --- | --- |
 | `cambridge_reverb_smd-gerbers.zip` | 13 files: `F_Cu` (signal + ground pour), `In1_Cu` (ground plane), `In2_Cu` (signal), `B_Cu` (ground plane), mask, paste, silkscreen, `Edge_Cuts`, plated and unplated Excellon drill | "Add gerber file" |
-| `bom-jlcpcb.csv` | Assembly BOM: 32 lines, 113 parts, an LCSC part number on every line | PCB Assembly, "Add BOM File" |
-| `cambridge_reverb_smd-cpl.csv` | Placement file: 113 parts, all on the top side; parts that are not fitted are left out | PCB Assembly, "Add CPL File" |
+| `bom-jlcpcb.csv` | Assembly BOM: 33 lines, 121 parts, an LCSC part number on every line | PCB Assembly, "Add BOM File" |
+| `cambridge_reverb_smd-cpl.csv` | Placement file: 121 parts, all on the top side; parts that are not fitted are left out | PCB Assembly, "Add CPL File" |
 | `cambridge_reverb_smd-assembly.pdf` | Drawing of the parts you solder, with name and value; crossed out = do not fit | print it |
 | `cambridge_reverb_smd-assembly-smd.pdf` | The same for the parts JLCPCB places | for measuring and fault finding |
 | `cambridge_reverb_smd-view-*.svg` | `top`, `bottom` (seen from below), and each copper layer (seen from above) | compare with JLCPCB's Gerber viewer |
@@ -60,14 +60,15 @@ Names as on JLCPCB's page on 2026-12-24; some are shown only after the zip is up
 
 Leave everything that is not named here as it is preset.
 
-Holes: 193 plated pads + 448 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
+Holes: 197 plated pads + 446 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
 control, no blind or buried vias, no via in a pad, no edge plating.
 
 ## Before you pay: two things only you can check
 
 1. **Stock and part numbers.** `python3 kicad/gen/jlc_parts.py --check` asks JLCPCB again, for each line: is it the right part, is it in stock?
-   On 2026-12-23 every line was in stock; the lowest was MMBF5457 N-JFET SOT-23
-   (`C2830807`) with 39329 pieces, five boards need 20. Replacements of the same value, size and voltage, in stock on that day:
+   On 2026-12-24 every line was in stock; the lowest was MMBFJ113 N-JFET SOT-23
+   (`C891686`) with 10967 pieces, five boards need 7. Replacements of the same value, size and voltage, in stock on that day:
+   - MMSZ5235B zener 6.8 V 5% SOD-123: `C66199` (MMSZ5235BT1G)
    - H5VND5B ESD diode, 5 V, 20 pF, bidirectional, SOD-523: `C42413899` (H5VND5BA)
    - 100nF 50V C0G 5% 1206: `C97946` (GRM31C5C1H104JA01L)
    - 22nF 50V C0G 5% 1206: `C7500389` (CC1206JRNPO9BN223)
@@ -76,12 +77,12 @@ control, no blind or buried vias, no via in a pad, no edge plating.
 
 ## What it costs
 
-Assembly and its parts: about **$44 for five boards** at the prices of 2026-12-23 (fees $21.21, parts $22.34 with JLCPCB's minimum
+Assembly and its parts: about **$48 for five boards** at the prices of 2026-12-24 (fees $24.42, parts $23.52 with JLCPCB's minimum
 quantities and losses; `python3 kicad/gen/jlc_cost.py`). **Not included:** the bare boards, shipping and duty, and the parts you buy and solder yourself (bom/bom-smd-grouped.csv).
 The bare boards are about $35 to 60 for five (an estimate, no quote). For an address in the USA JLCPCB also collects the import fees in advance.
-JLCPCB makes at least five boards but assembles as few as two of them: then about $32. For a design that nobody has tested yet two are enough to begin with;
+JLCPCB makes at least five boards but assembles as few as two of them: then about $36. For a design that nobody has tested yet two are enough to begin with;
 the other three may come back with tin on their pads (they can go through the same oven), so order five if you want to use them all.
-3 of the 32 lines are "extended" parts ($3.07 loading fee each per order): 100nF 50V C0G 5% 1206, 22nF 50V C0G 5% 1206, MMBF5457 N-JFET SOT-23.
+4 of the 33 lines are "extended" parts ($3.07 loading fee each per order): 100nF 50V C0G 5% 1206, 22nF 50V C0G 5% 1206, MMBF5457 N-JFET SOT-23, MMBFJ113 N-JFET SOT-23.
 
 ## After you have paid
 
@@ -92,8 +93,8 @@ Both files are in "Order History" when JLCPCB's engineers have made them. An ord
   Two or three more unplated holes of 1.15 mm near the corners, in this file or only on the finished boards, are right: JLCPCB's tooling holes for the assembly.
   None may sit on a track.
 - **"Confirm Parts Placement".** This, not the preview, is what the boards are assembled from. Look at each of these parts, not only at the first of a kind:
-  - `D1`, `D2`: "−" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.
-  - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the single pad.
+  - `D1`, `D2`, `D_ref`, `D_det`, `D_mute`: "−" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.
+  - `Q1`, `Q2`, `Q_rec`, `Q_trem`, `Q_mute`: the single pin on the single pad.
   - `D_in`, `D_fst`: along their two pads; the direction does not matter.
 
   If one is wrong choose "No, modification needed" and write what is right, for example: D1, cathode at the K. The angles in the placement file were worked out from
@@ -101,16 +102,16 @@ Both files are in "Order History" when JLCPCB's engineers have made them. An ord
 
 ## What JLCPCB places, and what you solder
 
-- **JLCPCB places 113 parts**, all on the top side: every 0805 and 1206 resistor and capacitor, the diodes `D1`, `D2`, `D_in`, `D_fst` and the transistors `Q1`, `Q2`, `Q_rec`, `Q_trem`.
+- **JLCPCB places 121 parts**, all on the top side: every 0805 and 1206 resistor and capacitor, the diodes `D1`, `D2`, `D_ref`, `D_det`, `D_mute`, `D_in`, `D_fst` and the transistors `Q1`, `Q2`, `Q_rec`, `Q_trem`, `Q_mute`.
 - **Never fitted unless you know why:** `C_mrb_450`, `C_mrb_750`, `C_s1`, `C_s2`, `JP_BR`. The capacitors are voicing options (`kicad/PCB-NOTES.md`).
   `JP_BR` stays **open** with a centre-tapped transformer (the original has one): fitted, it shorts half the winding (errata #26).
-- **You solder 37 parts** and the wire link `R_spk_rtn`, then the wires to the labelled pads (controls, jacks, transformer, tank,
+- **You solder 39 parts** and the wire link `R_spk_rtn`, then the wires to the labelled pads (controls, jacks, transformer, tank,
   footswitch, loudspeaker, and the inductor `L1`, which is mounted beside the board). Shopping list: `bom/bom-smd-grouped.csv`; one row per part with remarks: `bom/bom-smd.csv`.
   The 29 test points take a header pin or a loop of wire if you want one.
 
 | What | Where |
 | --- | --- |
-| Electrolytic capacitor | `C_adj`, `C_bref`, `C_byp2`, `C_dpt`, `C_drv`, `C_filt1`, `C_filt2`, `C_gain`, `C_main`, `C_out`, `C_pre`, `C_rec_byp`, `C_reg_in`, `C_reg_out1`, `C_rev1`, `C_vb3`, `C_vbr`, `C_vbt` |
+| Electrolytic capacitor | `C_adj`, `C_bref`, `C_byp2`, `C_det`, `C_dpt`, `C_drv`, `C_filt1`, `C_filt2`, `C_foot`, `C_gain`, `C_main`, `C_out`, `C_pre`, `C_rec_byp`, `C_reg_in`, `C_reg_out1`, `C_rev1`, `C_vb3`, `C_vbr`, `C_vbt` |
 | Resistor 1/4 W 1 %, metal film | `R_rec2`, `R_s1`, `R_s2` |
 | Dual JFET-input op-amp, DIP-8 + Socket DIP-8, machined pins | `IC1`, `IC2` |
 | LED 3 mm, plain red | `LED_lim`, `LED_rate` |

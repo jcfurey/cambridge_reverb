@@ -19,7 +19,8 @@ The runs, all of the SMD board's schematic; dc and signal are repeated with the 
   signal   1 kHz from the input jack: level at every test point and the frequency response of the whole chain
   range    lowest and highest input voltage of every op-amp with a loud guitar (errata #46)
   power    clean output into 8 ohm with the supply sagging: sustained, and at the start of a note
-  switch   the bang at switch-on, cold and after a short power cut (errata #50)
+  switch   the thump at switching on, off and after power cuts of 0.05 to 30 s, played into and not; and the bang without
+           the parts that prevent it (errata #66)
   fault    shorts and opens in the supply and at the output: what burns, what opens (errata #51)
   model    the LM1875 model on the test circuit of its data sheet, against the data sheet's figures
 
@@ -48,8 +49,10 @@ POT_OHM = {"POT_REV": 100e3}    # its value says "reuse": the pot of the old amp
 L_OHM = {"L1": 75.0}            # winding resistance of the 1 H toroid (assumed)
 LAMP = 40                       # ohm: a 60 W / 120 V bulb is 240 ohm hot and about 16 cold; at the 50 mA of an idling amplifier in between (estimate)
 # What the model of each part stands for. Another value in the schematic is another part: the tool stops, it does not simulate the old one.
-MODEL_OF = dict(NJFET="5457", NPN="3904", OPAMP8="TL072", OPAMP14="TL074", LM1875="LM1875", LM317="LM317", BRIDGE="KBP410", D="1N4007",
+MODEL_OF = dict(NPN="3904", OPAMP8="TL072", OPAMP14="TL074", LM1875="LM1875", LM317="LM317", BRIDGE="KBP410",
                 LED="red", ESD="H5VND5B", VTL5C1="VTL5C1", Reverb_Tank_4FB2A1C="4FB2A1C", XFMR="AS-0524")
+JFET_OF = {"5457": "2N5457", "J113": "J113"}; DIODE_OF = {"4007": "D4007", "4148": "D4148"}      # part of the value -> model
+J113S = {"typ": "J113", "low": "J113_LOW", "high": "J113_HIGH"}                                  # pinch-off 1.4 V; 0.5 and 3 V, the ends of the sheet
 OPAMPS = {"old": "cmlo=3 rev=1", "old4": "cmlo=4 rev=1", "new": "cmlo=1.5 rev=0"}   # see models/tl07x.sub
 
 class Fail(Exception): pass
@@ -117,15 +120,17 @@ def audio(k):
     return 0.15 * k / 0.5 if k <= 0.5 else 0.15 + 0.85 * (k - 0.5) / 0.5
 
 def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False, ripple=0, on=None, vol=1.0, bass=0.5, treb=0.5,
-         rev=0.0, depth=0.0, speed=0.5, pedal="", lamp=0, r8=1.7e3, opamp="old", spk="real", jack=None, change=None, remove=(),
-         move=None, extra=()):
+         rev=0.0, depth=0.0, speed=0.5, pedal="", lamp=0, r8=1.7e3, opamp="old", j113="typ", spk="real", jack=None, change=None, remove=(),
+         move=None, extra=(), det=None):
     """The ngspice deck of `parts` as a string.
     rail    the operating point is calculated with +33V5 held at this voltage by a source that lets go at t = 0;
             hold=True: it never does (an ideal supply; `ripple` = its AC voltage for .ac). rail=None: everything starts at 0 V.
+            The mains detector, C_det, is held with it at `det` (None: 0.64 x the rail, about what it settles at): without, the
+            operating point would be that of an amplifier which has just lost the mains.
     on      switching times of the mains, starting with "on" (None: on from t = 0; () = never)
     vol .. speed   pots, 0 .. 1 clockwise;  pedal: letters of the closed contacts, T = tremolo off, R = reverb off, M = MRB on
-    lamp    ohms in series with the transformer's primary;  r8: mute threshold of the LM1875 (lm1875.sub);  opamp: key of OPAMPS
-    spk     "real", "none", or ohms;  jack: source card of a generator plugged into the input (None: nothing plugged)
+    lamp    ohms in series with the transformer's primary;  r8: mute threshold of the LM1875 (lm1875.sub);  opamp: key of OPAMPS;  j113: key of J113S
+    spk     "real" (a loudspeaker of 8 ohm), "real4" (4 ohm), "none", or the ohms of a resistor;  jack: source card of a generator plugged into the input (None: nothing plugged)
     change  {ref: value}, remove: refs, move {(ref, pin): net}, extra: lines -- faults and what-ifs"""
     change, move = change or {}, move or {}
     lost = [r for r in (*change, *remove) if r not in parts] + [f"{r} pin {q}" for r, q in move if q not in parts.get(r, {}).get("pins", {})]
@@ -137,7 +142,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
         c = parts[ref]; kind = c["kind"]
         p = {k: node(move.get((ref, k), n)) for k, n in c["pins"].items()}
         if ref in remove or kind in ("TP", "PWR_FLAG", "JACK") or "(opt)" in c["value"] or c["value"] == "chassis bond": continue     # (opt) = not fitted
-        known = FUSE_OHM if kind == "FUSE" else (MODEL_OF.get(kind, ""),)
+        known = {"FUSE": FUSE_OHM, "NJFET": JFET_OF, "D": DIODE_OF}.get(kind) or (MODEL_OF.get(kind, ""),)
         if not any(k in c["value"] for k in known):
             raise Fail(f"{ref} is a '{c['value']}', and spice/full_amp.py has a model of {' and '.join(known)} only: add one, or the simulation is not of this circuit")
         v = change.get(ref)
@@ -153,7 +158,8 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
             if p["2"] != p["1"]: L.append(f"R{ref}_l {p['2']} {p['1']} {max(r * k, 0.5):.6g}")
         # Active parts by the pin NUMBERS of their data sheets, not by the names the symbol gives them: a symbol with
         # wrong numbers then is a dead amplifier here, as it would be on the bench.
-        elif kind == "NJFET": L.append(f"J{ref} {p['1']} {p['3']} {p['2']} 2N5457")
+        elif kind == "NJFET":
+            m = next(x for k, x in JFET_OF.items() if k in c["value"]); L.append(f"J{ref} {p['1']} {p['3']} {p['2']} {J113S[j113] if m == 'J113' else m}")
         elif kind == "NPN": L.append(f"X{ref} {p['3']} {p['2']} {p['1']} Q2N3904")
         elif kind in ("OPAMP8", "OPAMP14"):
             vp, vm, secs = (("8", "4", "321 567") if kind == "OPAMP8" else ("4", "11", "3,2,1 5,6,7 10,9,8 12,13,14"))
@@ -167,7 +173,8 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
             L += [f"D{ref}1 {p['2']} {p['1']} DKBP", f"D{ref}2 {p['3']} {p['1']} DKBP", f"D{ref}3 {p['4']} {p['2']} DKBP",
                   f"D{ref}4 {p['4']} {p['3']} DKBP", f"R{ref} {p['4']} 0 10meg"]
         elif kind == "FUSE": L += [f"V{ref} {p['1']} {ref.lower()}_x 0", f"R{ref} {ref.lower()}_x {p['2']} {change.get(ref, FUSE_OHM[c['value']])}"]
-        elif kind == "D": L.append(f"D{ref} {p['2']} {p['1']} D4007")
+        elif kind == "D": L.append(f"D{ref} {p['2']} {p['1']} {next(x for k, x in DIODE_OF.items() if k in c['value'])}")
+        elif kind == "DZ": L += [f"D{ref} {p['2']} {p['1']} {ref}z", f".model {ref}z D(Is=1e-14 Bv={v or float(c['value'].rstrip('V')):g} Ibv=20u Rs=50 Cjo=60p)"]
         elif kind == "LED": L.append(f"D{ref} {p['2']} {p['1']} DLEDR")
         elif kind == "ESD": L += [f"D{ref}a {p['1']} {ref.lower()}_x DESD", f"D{ref}b {p['2']} {ref.lower()}_x DESD"]
         elif kind == "VTL5C1": L.append(f"X{ref} {p['1']} {p['2']} {p['3']} {p['4']} VTL5C1_TYP")
@@ -177,7 +184,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
             L += [f"R{ref}{k} {p[pin]} 0 {0.5 if k in pedal else 1e12:g}" for k, pin in (("R", "1"), ("T", "2"), ("M", "3"))]
         elif kind == "SPEAKER":
             L.append(f"Vspk {p['1']} spk_x 0")
-            L.append(f"X{ref} spk_x {p['2']} SPK_10IN" if spk == "real" else f"R{ref} spk_x {p['2']} {1e9 if spk == 'none' else spk:g}")
+            L.append(f"X{ref} spk_x {p['2']} SPK_10IN PARAMS: z={0.5 if spk == 'real4' else 1}" if str(spk).startswith("real") else f"R{ref} spk_x {p['2']} {1e9 if spk == 'none' else spk:g}")
         elif kind == "XFMR":     # A CT B
             sw = "DC 1" if on is None else "DC 0" if not on else \
                  "PWL(0 0 " + " ".join(f"{t:g} {i % 2} {t + 1e-5:.8g} {1 - i % 2}" for i, t in enumerate(on)) + ")"
@@ -187,6 +194,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
     if rail is not None:         # C_main's voltage, held for the operating point
         L += [f"Vhold hold pgnd DC {rail:.6g} AC {ripple:g}", "Bhold hold p33v5 I = v(hold_on)*(v(hold)-v(p33v5))*1000",   # (with a switch element ngspice finds no operating point)
               "Vhold_on hold_on 0 " + ("DC 1" if hold else "PWL(0 1 1u 1 2u 0)")]
+        if "C_det" in parts and "C_det" not in remove: L.append(f"Bhold_det pgnd {node(parts['C_det']['pins']['1'])} I = v(hold_on)*({det or 0.64 * rail:.6g} - v({node(parts['C_det']['pins']['1'])}) + v(pgnd))*10")
     L += list(extra)
     L += [".options method=gear reltol=2e-3 abstol=1e-9 vntol=1e-5 chgtol=1e-13 gmin=1e-11 rshunt=1e10 itl1=500 itl4=300",
           ".save " + " ".join(save) if save else ".save all", analysis, ".end"]
@@ -279,8 +287,8 @@ def rail_guess(mains): return 33.1 + 0.29 * (mains - 120)     # only a starting 
 def run_dc(run, B, out):
     """Operating point. The mains run gives the rail with its ripple; the operating point at that rail gives every other net as it
     is after minutes, whatever the capacitors behind it (C_dpt behind the DEPTH pot needs most of a minute)."""
-    P = B["smd"]; nets, _ = names(P); idle = dict(vol=0.5, rev=0.5, depth=0.0)
-    probe = ["v(vraw)", "v(p33v5)", "v(p17v)", "v(vreg_in)", "v(ac1)", "v(br_neg)", "i(vf1)", "i(vf2)", "i(vpin4)", "i(vpin5)", "v(pa_out)", "v(pgnd)"]
+    P = B["smd"]; nets, _ = names(P); idle = dict(vol=0.5, rev=0.5, depth=0.0); RIPPLING = ("VRAW", "AC_PK", "AC_OK")
+    probe = ["v(vraw)", "v(p33v5)", "v(p17v)", "v(vreg_in)", "v(ac1)", "v(br_neg)", "i(vf1)", "i(vf2)", "i(vpin4)", "i(vpin5)", "v(pa_out)", "v(pgnd)", "v(ac_pk)", "v(ac_ok)", "v(pa_bref)", "v(pa_bias)"]
     def supply(name, parts, mains, **k): return run.submit(name, deck(parts, ".tran 1m 0.6 0 0.1m", probe, mains=mains, rail=rail_guess(mains), **idle, **k))
     tr = {m: supply(f"dc_{m}", P, m) for m in MAINS}
     bare = [r for r in P if P[r]["kind"] in ("OPAMP8", "OPAMP14", "LM1875")]      # first power-up: the ICs still out of the board
@@ -292,29 +300,30 @@ def run_dc(run, B, out):
     for m, f in tr.items():
         d = f.result()[-1]; t = d["time"]; d = {k: d[k] for k in probe}
         sup[m] = d | {"t": t, "rail": mean(t, d["v(p33v5)"], a, b)}
-        op[m] = run.submit(f"op_{m}", deck(P, ".op", mains=m, rail=sup[m]["rail"], hold=True, **idle))
-    op["tht"] = run.submit("op_tht", deck(B["tht"], ".op", mains=120, rail=sup[120]["rail"], hold=True, **idle))
+        op[m] = run.submit(f"op_{m}", deck(P, ".op", mains=m, rail=sup[m]["rail"], hold=True, det=mean(t, d["v(ac_ok)"], a, b), **idle))
+    op["tht"] = run.submit("op_tht", deck(B["tht"], ".op", mains=120, rail=sup[120]["rail"], hold=True, det=mean(sup[120]["t"], sup[120]["v(ac_ok)"], a, b), **idle))
     yield
     out.note("dc: voltage to GND, no signal, nothing plugged in, loudspeaker connected, pots at half, DEPTH at 0, settled.")
-    out.note("VRAW and +33V5 are means of a rippling voltage; AC1 and AC2 carry AC (see idle.*) and BR_NEG, the unused pin of BR1, swings to its peak below GND.")
+    out.note("VRAW, +33V5, AC_PK and AC_OK are means of a rippling voltage; AC1 and AC2 carry AC (see idle.*) and BR_NEG, the unused pin of BR1, swings to its peak below GND.")
     V = {m: f.result()[-1] for m, f in op.items()}
     for m in MAINS:
         for n in nets:
             if n in ("AC1", "AC2", "BR_NEG"): continue
-            out.put(f"dc.{m}V.{n}", mean(sup[m]["t"], sup[m]["v(vraw)"], a, b) if n == "VRAW" else V[m][f"v({node(n)})"][0], "V")
+            out.put(f"dc.{m}V.{n}", mean(sup[m]["t"], sup[m][f"v({node(n)})"], a, b) if n in RIPPLING else V[m][f"v({node(n)})"][0], "V")
     for m in MAINS:
         d = sup[m]; t = d["t"]; k = f"idle.{m}V."; r = cut(t, d["v(p33v5)"], a, b)[1]
         i5 = mean(t, d["i(vpin5)"], a, b); i2 = mean(t, d["i(vf2)"], a, b); vi, vo = mean(t, d["v(vreg_in)"], a, b), mean(t, d["v(p17v)"], a, b)
         out.put(k + "AC1_rms", rms(t, d["v(ac1)"], a, b), "V", 1)
         out.put(k + "BR_NEG_peak", cut(t, d["v(br_neg)"], a, b)[1].min(), "V", 1)
         out.put(k + "ripple_+33V5", np.ptp(r), "V pp"); out.put(k + "ripple_+33V5_rms", r.std(), "V rms", 3)
+        out.put(k + "AC_OK_lowest", cut(t, d["v(ac_ok)"], a, b)[1].min(), "V", 1); out.put(k + "AC_OK_above_PA_BREF", (d["v(ac_ok)"] - d["v(pa_bref)"])[t > a].min(), "V", 1)
         out.put(k + "F1_rms", rms(t, d["i(vf1)"], a, b), "A"); out.put(k + "F2", i2 * 1e3, "mA", 1)
         out.put(k + "LM1875_current", i5 * 1e3, "mA", 1); out.put(k + "LM1875_power", mean(t, (d["v(p33v5)"] - d["v(pgnd)"]) * d["i(vpin5)"], a, b), "W")
         out.put(k + "LM317_power", i2 * (vi - vo), "W"); out.put(k + "R_27V_power", i2 ** 2 * number("R_27V", P["R_27V"]["value"]), "W", 3)
     out.note(f"first power-up: the rails with IC1, IC2, IC3 and IC_PA not fitted (ics_out), and with a lamp in the mains lead ({LAMP} ohm, a 60 W / 120 V bulb that hardly glows)")
     for k, f in first.items():
         d = f.result()[-1]
-        for n in ("+33V5", "VREG_IN", "+17V") + (("PA_OUT",) if k == "lamp" else ()): out.put(f"dc.{k}.{n}", mean(d["time"], d[f"v({node(n)})"], a, b), "V")
+        for n in ("+33V5", "VREG_IN", "+17V", "AC_OK", "PA_BIAS") + (("PA_OUT",) if k == "lamp" else ()): out.put(f"dc.{k}.{n}", mean(d["time"], d[f"v({node(n)})"], a, b), "V")
     # the THT board's schematic: the same circuit, so the same voltages
     com = [n for n in names(B["tht"])[0] if n in nets and f"v({node(n)})" in V["tht"]]
     out.put("boards.dc_largest_difference", max(abs(V["tht"][f"v({node(n)})"][0] - V[120][f"v({node(n)})"][0]) for n in com) * 1e3, "mV", 1)
@@ -380,34 +389,36 @@ def run_range(run, B, out):
     if len(up) < 2 or np.ptp(v) < 0.1: raise Fail(f"range: LFO_OUT swings by {np.ptp(v):.2f} V and passes its mean {len(up)} times upwards in 2 s: the tremolo oscillator is dead or far too slow")
     out.put("lfo.LFO_OUT.min", v.min(), "V", 1); out.put("lfo.LFO_OUT.max", v.max(), "V", 1); out.put("lfo.frequency_SPEED_half", (len(up) - 1) / (g[up[-1]] - g[up[0]]), "Hz", 1)
 
-LOADED = {108: 27.0, 120: 30.0, 132: 33.2}      # V, about: the rail at full power, where the "sustained" runs start
+LOADED = {8: {108: 27.0, 120: 30.0, 132: 33.2}, 4: {108: 25.2, 120: 28.1, 132: 31.0}}      # V, about: the rail at full power, where the "sustained" runs start
 def run_power(run, B, out):
     """A 1 kHz sine into 8 ohm resistive, straight into PA_IN (the output buffer unhooked), louder in steps up to 1 % distortion.
     first_20ms   out of idle: the reservoir is still full
     after_0.3s   the rail has sagged to what the transformer sustains, but C_bref still holds half of the idle rail, so the upper
                  half-wave clips first
-    sustained    after some seconds, when the bias has followed the rail"""
+    sustained    after some seconds, when the bias has followed the rail
+    And the sustained figures again for 4 ohm, the original amplifier's loudspeaker."""
     P = B["smd"]; probe = ["v(spk_p)", "v(spk_n)", "v(pa_out)", "v(p33v5)", "v(pgnd)", "i(vf1)", "i(vpin4)", "i(vpin5)"]
     buf = {("IC2", "6"): "buf_idle", ("IC2", "7"): "buf_idle"}; F = {}
     def go(kind, m, v, stop, rail, spk=8.0):
         F.setdefault((kind, m), {})[v] = run.submit(f"power_{kind}_{m}_{v:.3f}", deck(P, f".tran 1m {stop} 0 20u", probe, mains=m, rail=rail, spk=spk, move=buf,
                                                                                     extra=(f"Vdrive pa_in 0 SIN(8.51 {v:.4f} 1k 2m)",)))
     for m in MAINS:                                                                  # V peak at PA_IN; 4 V = all the buffer can give
-        k = (m / 120) ** 1.05
-        for a in (0.60, 0.62, 0.64, 0.66, 0.68, 0.71): go("start", m, a * k, 0.022, run.rail[m])
-        for a in (0.35, 0.40, 0.45, 0.50, 0.55, 0.57, 0.59, 0.61, 0.63, 0.66): go("loaded", m, a * k, 0.1, LOADED[m])      # the lower ones for the heat in the LM1875
-        go("over", m, 4.0, 0.1, LOADED[m])
-        for a in (0.32, 0.36, 0.40, 0.45, 0.50): go("speaker", m, a * k, 0.1, LOADED[m], "real")      # a loudspeaker has less than 8 ohm here: more heat, more current
-        go("speaker_over", m, 4.0, 0.1, LOADED[m], "real")
+        k = (m / 120) ** 1.05; r8, r4 = LOADED[8][m], LOADED[4][m]
+        for a in (0.57, 0.60, 0.63, 0.66, 0.69, 0.73): go("start", m, a * k, 0.022, run.rail[m])
+        for a in (0.37, 0.42, 0.47, 0.52, 0.56, 0.59, 0.62, 0.65, 0.68): go("loaded", m, a * k, 0.1, r8)      # the lower ones for the heat in the LM1875
+        for a in (0.34, 0.38, 0.43, 0.48): go("speaker", m, a * k, 0.1, r8, "real")      # a loudspeaker has less than 8 ohm here: more heat, more current
+        for a in (0.33, 0.38, 0.43, 0.47, 0.50, 0.53, 0.56): go("loaded4", m, a * k, 0.1, r4, 4.0)
+        for a in (0.28, 0.33, 0.38): go("speaker4", m, a * k, 0.1, r4, "real4")
+        for kind, rail, spk in (("over", r8, 8.0), ("speaker_over", r8, "real"), ("over4", r4 - 1.2, 4.0), ("speaker4_over", r4 - 1.2, "real4")): go(kind, m, 4.0, 0.1, rail, spk)
     for a in (0.50, 0.53, 0.56, 0.59, 0.62): go("sagged", 120, a, 0.3, run.rail[120])
     yield
     def read(kind, m, a, b):
         """{input level: figures between a and b}"""
-        r = {}
+        r = {}; ohm = 4 if "4" in kind else 8
         for v, f in F[kind, m].items():
             d = f.result()[-1]; t = d["time"]; amp, dist = tone(t, d["v(spk_p)"] - d["v(spk_n)"], 1000, a, b); rail = cut(t, d["v(p33v5)"], a, b)[1]
-            r[v] = dict(level=v, dist=dist, power=amp ** 2 / 16, rail=rail.mean(), low=rail.min(), ripple=rail.std(), irms=rms(t, d["i(vf1)"], a, b), imean=mean(t, d["i(vf1)"], a, b),
-                        heat=mean(t, (d["v(p33v5)"] - d["v(pgnd)"]) * d["i(vpin5)"] - (d["v(pa_out)"] - d["v(pgnd)"]) * d["i(vpin4)"], a, b))
+            r[v] = dict(level=v, dist=dist, power=amp ** 2 / 2 / ohm, rail=rail.mean(), low=rail.min(), ripple=rail.std(), irms=rms(t, d["i(vf1)"], a, b), imean=mean(t, d["i(vf1)"], a, b),
+                        peak=np.abs(cut(t, d["i(vpin4)"], a, b)[1]).max(), heat=mean(t, (d["v(p33v5)"] - d["v(pgnd)"]) * d["i(vpin5)"] - (d["v(pa_out)"] - d["v(pgnd)"]) * d["i(vpin4)"], a, b))
         return r
     def limit(r):
         """the figures at 1 % distortion, between two levels"""
@@ -417,69 +428,89 @@ def run_power(run, B, out):
     out.note("power: 1 kHz into 8 ohm, 1 % distortion, transformer AS-0524. In the first 20 ms out of idle; after 0.3 s, when the rail has sagged but")
     out.note("the bias of the LM1875 has not followed yet; sustained. Overdriven = 4 V peak at PA_IN, nearly a square wave. PA_IN, rail_*, F1_*: sustained.")
     out.note("LM1875_dissipation_worst = at the sine level at which the chip gets hottest, which is not full power. ..._loudspeaker = the same with the")
-    out.note("model of a 10 inch loudspeaker in place of the resistor: 6.8 ohm at 1 kHz, so more heat and more current.")
+    out.note("model of a 10 inch loudspeaker in place of the resistor: 6.8 ohm at 1 kHz, so more heat and more current. power4.* = into 4 ohm, the")
+    out.note("loudspeaker of the original amplifier. LM1875_peak_current: the chip limits at 4 A typical, 3 A at least (data sheet).")
     for m in MAINS:
-        k = f"power.{m}V."; r = read("loaded", m, 0.05, 0.1); q = limit(r); o = read("over", m, 0.05, 0.1)[4.0]
-        out.put(k + "first_20ms", limit(read("start", m, 0.002, 0.022))["power"], "W", 1)
-        if m == 120: out.put(k + "after_0.3s", limit(read("sagged", m, 0.25, 0.3))["power"], "W", 1)
-        out.put(k + "sustained", q["power"], "W", 1); out.put(k + "overdriven", o["power"], "W", 1); out.put(k + "PA_IN", q["level"], "V pk")
-        out.put(k + "rail_mean", q["rail"], "V", 1); out.put(k + "rail_lowest", q["low"], "V", 1); out.put(k + "rail_ripple", q["ripple"], "V rms")
-        out.put(k + "F1_rms", q["irms"], "A"); out.put(k + "F1_mean", q["imean"], "A"); out.put(k + "F1_rms_overdriven", o["irms"], "A"); out.put(k + "F1_mean_overdriven", o["imean"], "A")
-        w = max(r.values(), key=lambda x: x["heat"])
-        out.put(k + "LM1875_dissipation_sustained", q["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst", w["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst_at", w["power"], "W out", 1)
-        out.put(k + "LM1875_dissipation_worst_loudspeaker", max(x["heat"] for x in read("speaker", m, 0.05, 0.1).values()), "W", 1)
-        out.put(k + "F1_rms_overdriven_loudspeaker", read("speaker_over", m, 0.05, 0.1)[4.0]["irms"], "A")
+        for four in ("", "4"):
+            k = f"power{four}.{m}V."; r = read("loaded" + four, m, 0.05, 0.1); q = limit(r); o = read("over" + four, m, 0.05, 0.1)[4.0]
+            if not four:
+                out.put(k + "first_20ms", limit(read("start", m, 0.002, 0.022))["power"], "W", 1)
+                if m == 120: out.put(k + "after_0.3s", limit(read("sagged", m, 0.25, 0.3))["power"], "W", 1)
+            out.put(k + "sustained", q["power"], "W", 1); out.put(k + "overdriven", o["power"], "W", 1); out.put(k + "PA_IN", q["level"], "V pk")
+            out.put(k + "rail_mean", q["rail"], "V", 1); out.put(k + "rail_lowest", q["low"], "V", 1); out.put(k + "rail_ripple", q["ripple"], "V rms")
+            out.put(k + "F1_rms", q["irms"], "A"); out.put(k + "F1_mean", q["imean"], "A"); out.put(k + "F1_rms_overdriven", o["irms"], "A"); out.put(k + "F1_mean_overdriven", o["imean"], "A")
+            w = max(r.values(), key=lambda x: x["heat"]); z = read(f"speaker{four}_over", m, 0.05, 0.1)[4.0]
+            out.put(k + "LM1875_dissipation_sustained", q["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst", w["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst_at", w["power"], "W out", 1)
+            out.put(k + "LM1875_dissipation_worst_loudspeaker", max(x["heat"] for x in read("speaker" + four, m, 0.05, 0.1).values()), "W", 1)
+            out.put(k + "F1_rms_overdriven_loudspeaker", z["irms"], "A"); out.put(k + "LM1875_peak_current", max(o["peak"], z["peak"]), "A")
 
-def bang(d, t0):
-    """The loudspeaker after t0: (highest mean over 1 ms with its sign, ms above 8 V, energy in J). The mean leaves out spikes of a few
-    microseconds, which the simulation has where the LM1875 comes out of saturation and which move no cone."""
-    n = int((d["time"][-1] - t0) / 20e-6); g, v = cut(d["time"], d["v(spk_p)"] - d["v(spk_n)"], t0, d["time"][-1], n + 1); i = np.interp(g, d["time"], d["i(vspk)"])
-    c = np.concatenate([[0], np.cumsum(v)]); s = (c[50:] - c[:-50]) / 50; dt = g[1] - g[0]
-    return s[np.argmax(np.abs(s))], (np.abs(s) > 8).sum() * dt * 1e3, (v * i).sum() * dt
+def thump(d, a, b, w):
+    """The loudspeaker between the times a and b: its highest mean over w seconds, with the sign. 1 ms leaves out spikes of a few microseconds, which
+    the simulation has where the LM1875 comes out of saturation and which move no cone; one period of a note leaves out the note."""
+    b = min(b, d["time"][-1]); n = int((b - a) / 50e-6); g, v = cut(d["time"], d["v(spk_p)"] - d["v(spk_n)"], a, b, n + 1); k = max(1, round(w / 50e-6))
+    c = np.concatenate([[0], np.cumsum(v)]); s = (c[k:] - c[:-k]) / k; return s[np.argmax(np.abs(s))]
 
+NOTE = 220      # Hz
 def run_switch(run, B, out):
-    """Switching on with everything discharged, and after a power cut of a few seconds. Then the capacitors hold voltages that never
-    occur together otherwise: C_bref still holds the LM1875's input up, so its output follows the rising rail and charges C_out,
-    and an op-amp whose input is below its range throws PA_IN from one end to the other. With the output then going from the upper
-    end to the lower one, the loudspeaker sees the charge of C_out. Real loudspeaker, nothing plugged in, VOLUME full, no pedal."""
-    P = B["smd"]; probe = ["v(spk_p)", "v(spk_n)", "i(vspk)", "v(p33v5)", "v(pa_bref)"]; F = {}
-    def go(name, gap=0, mains=120, **k):
-        on, stop = ((1e-3, 0.2, 0.2 + gap), 2.2 + gap) if gap else ((1e-3,), 3)
-        F[name] = gap, run.submit("switch_" + name, deck(P, f".tran 1m {stop} 0 0.2m", probe, mains=mains, rail=run.rail[mains] if gap else None, on=on, **k))
-    for m in MAINS: go(f"cold.{m}V", 0, m)
-    for gap in (1, 2, 3, 4, 6, 12, 30): go(f"cut{gap}s.120V", gap)
-    for m in (108, 132): go(f"cut3s.{m}V", 3, m)
-    for n, gap in (("cold", 0), ("cut3s", 3)):
-        go(n + ".120V.opamps_from_4V", gap, opamp="old4"); go(n + ".120V.opamps_new_die", gap, opamp="new")
-        go(n + ".120V.unmute_early", gap, r8=850); go(n + ".120V.unmute_medium", gap, r8=1200)
-    go("cut6s.120V.opamps_new_die", 6, opamp="new")
-    F["open"] = 0, run.submit("switch_no_speaker", deck(P, ".tran 1m 12 0 1m", ["v(spk_p)"], on=(1e-3,), spk="none"))
+    """The loudspeaker when the mains comes on, goes and comes back, with and without a loud note played through it. After a power cut
+    the capacitors hold voltages that never occur together otherwise; what comes of it without the mute shows in the runs `without`:
+    the LM1875 wakes while the preamplifier's voltages are still on their way, and C_out charges through the loudspeaker (errata #66).
+    Real loudspeaker, VOLUME full, no pedal. The note stops when the mains comes back (it dies away like a string's)."""
+    P = B["smd"]; F = {}; off = 0.25; sides = {r: tuple(node(P[r]["pins"][p]) for p in "12") for r in ("C_gain", "C_foot", "C_bref", "C_det", "C_out")}
+    probe = sorted({f"v({n})" for q in sides.values() for n in q} | {"v(spk_p)", "v(spk_n)"} - {"v(0)"})
+    def go(name, gap=0, loud=False, mains=120, extra=(), **k):
+        on, stop = ((1e-3, off, off + gap), off + gap + 1.9) if gap else ((1e-3,), 2.6); back = off + gap
+        if loud: extra = (*extra, f"Bnote jack 0 V = 0.12*sin({2 * math.pi * NOTE:.6g}*time)*(time < {back:g} ? 1 : exp(-(time - {back:g})/0.05))", "Rjack jack guitar_in 100")
+        F[name] = gap, loud, run.submit("switch_" + name, deck(P, f".tran 1m {stop:g} 0 0.2m", probe, mains=mains, rail=run.rail[mains] if gap else None, on=on, extra=extra, **k))
+    for gap in (0.05, 0.1, 0.3, 0.7, 1.2, 1.6, 2, 2.8, 3.4, 4.5, 6, 30): go(f"cut{gap}s.120V", gap)
+    for gap in (0.05, 0.1, 0.15, 0.3, 0.6, 1.5, 3): go(f"note{gap}s.120V", gap, True)
+    farad = lambda r, k: {r: number(r, P[r]["value"]) * k}
+    corners = {"120V": {}, "108V": dict(mains=108), "132V": dict(mains=132), "120V.J113_0.5V": dict(j113="low"), "120V.J113_3V": dict(j113="high"),
+               "120V.D_mute_4.6V": dict(change={"D_mute": 4.6}), "120V.D_mute_7.1V": dict(change={"D_mute": 7.1}),      # may leak 3 uA at 5 V (sheet), gets 0.2 uA while it still counts
+               "120V.gate_low": dict(j113="low", change={"D_mute": 4.6}), "108V.gate_high": dict(mains=108, j113="high", change={"D_mute": 7.1}),      # the mute opens earliest, latest
+               "120V.opamps_from_4V": dict(opamp="old4"), "120V.opamps_new_die": dict(opamp="new"), "120V.unmute_early": dict(r8=850), "120V.unmute_medium": dict(r8=1200),
+               "120V.4ohm": dict(spk="real4"), "120V.C_foot_high": dict(change=farad("C_bref", .8) | farad("C_det", .8) | farad("C_foot", 1.2)),
+               "120V.C_foot_low": dict(change=farad("C_bref", 1.2) | farad("C_det", 1.2) | farad("C_foot", .8))}
+    for c, k in corners.items():
+        go(f"cold.{c}", 0, **k); go(f"cut2.4s.{c}", 2.4, **k); go(f"note0.2s.{c}", 0.2, True, **k)
+    foot = {("C_gain", next(q for q, n in P["C_gain"]["pins"].items() if n == "PA_FOOT")): "GND"}
+    for n, k in {"mute": dict(remove=("Q_mute",)), "detector": dict(remove=("D_ref",)), "foot": dict(move=foot), "all_three": dict(remove=("Q_mute", "D_ref"), move=foot)}.items():
+        go(f"without_{n}.cold", 0, **k); go(f"without_{n}.cut3s", 3, **k)
+    F["open"] = 0, False, run.submit("switch_no_speaker", deck(P, ".tran 1m 12 0 1m", ["v(spk_p)"], on=(1e-3,), spk="none"))
     yield
-    out.note("switch: the loudspeaker after the mains comes on, from cold and after the mains was off for 1 to 30 s.")
-    out.note("peak = highest mean over 1 ms. Variants: op-amps whose range starts at 4 V instead of 3 V, op-amps of the new die, which do not")
-    out.note("reverse, and a mute of the LM1875 that lets go earlier (what the data sheets leave open, see spice/models/).")
-    worst = {}
-    for name, (gap, f) in F.items():
+    out.note("switch: the highest voltage at the loudspeaker (mean over 1 ms) when the mains comes on: cold, and after a cut of 0.05 to 30 s; with a loud note at the")
+    out.note("input until then (note..., mean over one period of it); <...>.off = when it goes. Variants: the ends of what the data sheets allow. without_<part>: the")
+    out.note("same amplifier without the mute, without the mains detector, with the foot of the feedback on ground, and without all three.")
+    out.note("lowest_across: the electrolytic capacitors in all these runs with every part in place (+ against -; a volt or so of reverse is what they stand).")
+    worst, who, low, usual = {}, {}, {}, {}
+    for name, (gap, loud, f) in F.items():
         if name == "open": continue
-        d = f.result()[-1]; k = f"switch.{name}."; p, ms, e = bang(d, 0.2 + gap if gap else 1e-3)
-        out.put(k + "peak", p, "V", 1); out.put(k + "above_8V", ms, "ms", 0); out.put(k + "energy", e, "J")
-        if gap in (3, 6, 12, 30) and name.count(".") == 1 and "120V" in name:
-            out.put(k + "+33V5_at_restart", np.interp(0.2 + gap, d["time"], d["v(p33v5)"]), "V", 1); out.put(k + "PA_BREF_at_restart", np.interp(0.2 + gap, d["time"], d["v(pa_bref)"]), "V", 1)
-        g = "cold" if not gap else "after_cut"; worst[g] = max(worst.get(g, (0, 0, 0)), (abs(p), ms, e))
-    for g, (p, ms, e) in worst.items(): out.put(f"switch.{g}.worst_peak", p, "V", 1)
-    d = F["cut6s.120V"][1].result()[-1]; q = (d["time"] > 0.2) & (d["time"] < 6.2)         # switching off, before it comes on again
-    out.put("switch.off.120V.lowest", d["v(spk_p)"][q].min(), "V", 1); out.put("switch.off.120V.highest", d["v(spk_p)"][q].max(), "V", 1)
-    d = F["open"][1].result()[-1]
+        d = f.result()[-1]; w = 1 / NOTE if loud else 1e-3; p = thump(d, off + gap if gap else 1e-3, 99, w); out.put(f"switch.{name}.peak", p, "V")
+        q = thump(d, off, off + gap, w) if gap else 0
+        if gap and (name.count(".") - (int(gap) != gap)) == 1 and "120V" in name: out.put(f"switch.{name}.off", q, "V")
+        g = "without" if "without" in name else "note" if loud else "cut" if gap else "cold"
+        if g == "without": continue
+        for k, x in ((g, p), ("off", q)):
+            if abs(x) > worst.get(k, 0): worst[k], who[k] = abs(x), name
+            if name.endswith(".120V"): usual[k] = max(abs(x), usual.get(k, 0))
+        for r, (x, y) in sides.items(): low[r] = min(low.get(r, 99), (d[f"v({x})"] - (d[f"v({y})"] if y != "0" else 0)).min())
+    out.note("typical: the largest of all these at 120 V mains, into 8 ohm, with parts from the middle of their data sheets; worst: the largest of all variants")
+    for g, p in usual.items(): out.put(f"switch.typical.{g}", p, "V")
+    out.note("the worst of them: " + ", ".join(f"{g} = {n}" for g, n in who.items()))
+    for g, p in worst.items(): out.put(f"switch.worst.{g}", p, "V", 1)
+    for r, x in low.items(): out.put(f"switch.lowest_across.{r}", x, "V")
+    d = F["open"][2].result()[-1]
     for s in (1, 5, 10): out.put(f"switch.no_loudspeaker.SPK_after_{s}s", np.interp(s, d["time"], d["v(spk_p)"]), "V", 1)
 
 F2_CURVE = (0.2, 0.3, 0.5), (100, 9.5, 2.0)      # A, s: Bourns MF-R data sheet, typical time to trip of the MF-R010 at 23 C, read off the graph
 def run_fault(run, B, out):
     """One part shorted or open, the amplifier left on: currents and dissipations once they have settled, before anything opens.
     The model has no temperature in it: no fuse opens, no part fails, the LM1875 does not shut down."""
-    P = B["smd"]; probe = ["v(p33v5)", "v(pgnd)", "v(vreg_in)", "v(p17v)", "v(adj17)", "v(pa_out)", "v(zob)", "v(spk_p)", "v(spk_n)", "i(vf1)", "i(vf2)", "i(vpin4)", "i(vpin5)", "i(vspk)"]
+    P = B["smd"]; probe = ["v(p33v5)", "v(pgnd)", "v(vreg_in)", "v(p17v)", "v(adj17)", "v(pa_out)", "v(zob)", "v(spk_p)", "v(spk_n)", "v(ac_pk)", "v(ac_ok)", "i(vf1)", "i(vf2)", "i(vpin4)", "i(vpin5)", "i(vspk)"]
     cases = {"VREG_IN_short": dict(extra=("Rshort vreg_in 0 0.05",)), "+17V_short": dict(extra=("Rshort p17v 0 0.05",)),
              "C_zobel_short": dict(extra=("Rshort zob pgnd 0.05",)), "C_out_short": dict(extra=("Rshort pa_out spk_p 0.05",)),
-             "ADJ_open": dict(move={("U1", "1"): "adj_open"}), "R_spk_rtn_missing": dict(remove=("R_spk_rtn",))}
+             "ADJ_open": dict(move={("U1", "1"): "adj_open"}), "R_spk_rtn_missing": dict(remove=("R_spk_rtn",)),
+             "C_det_short": dict(extra=("Rshort ac_ok pgnd 0.05",)), "D_det_short": dict(extra=("Rshort ac1 ac_pk 0.05",))}
     rail = {(c, m): run.rail[m] for c in cases for m in MAINS}; F = {}
     def submit(step):
         for (c, m), r in rail.items(): F[c, m] = run.submit(f"fault_{c}_{m}_{step}", deck(P, ".tran 1m 0.6 0 0.2m", probe, mains=m, rail=r, pedal="T", **cases[c]))
@@ -490,7 +521,7 @@ def run_fault(run, B, out):
     out.note("fault: currents and dissipations with one part shorted or open, no signal, before a fuse or the part itself opens")
     for (c, m), f in F.items():
         d = f.result()[-1]; t = d["time"]; k = f"fault.{c}.{m}V."; M = lambda y: mean(t, y, a, b); v = lambda n: d[f"v({node(n)})"]
-        if "short" in c: out.put(k + "+33V5", M(v("+33V5") - v("PGND")), "V", 1)
+        if "short" in c and "det" not in c: out.put(k + "+33V5", M(v("+33V5") - v("PGND")), "V", 1)
         if c in ("VREG_IN_short", "+17V_short"):
             i = M(d["i(vf2)"]); out.put(k + "F2", i, "A"); out.put(k + "R_27V", i * i * number("R_27V", P["R_27V"]["value"]), "W", 1)
             if c[0] == "+": out.put(k + "LM317", M((v("VREG_IN") - v("+17V")) * d["i(vf2)"]), "W")
@@ -500,6 +531,8 @@ def run_fault(run, B, out):
             out.put(k + "LM1875", M((v("+33V5") - v("PGND")) * d["i(vpin5)"] - (v("PA_OUT") - v("PGND")) * d["i(vpin4)"]), "W", 1)
             if c == "C_zobel_short": out.put(k + "R_zobel", M((v("PA_OUT") - v("ZOB")) ** 2) / number("R_zobel", P["R_zobel"]["value"]), "W", 1)
             else: out.put(k + "loudspeaker", M(v("SPK_P") - v("SPK_N")), "V DC", 1); out.put(k + "loudspeaker_power", M((v("SPK_P") - v("SPK_N")) * d["i(vspk)"]), "W", 1)
+        elif c in ("C_det_short", "D_det_short"):
+            out.put(k + "R_det1", M((v("AC_PK") - v("AC_OK")) ** 2) / number("R_det1", P["R_det1"]["value"]), "W", 2); out.put(k + "PA_OUT", M(v("PA_OUT") - v("PGND")), "V", 1)
         elif c == "ADJ_open": out.put(k + "+17V", M(v("+17V")), "V", 1); out.put(k + "VREG_IN", M(v("VREG_IN")), "V", 1)
         else:
             for n in ("+33V5", "VREG_IN", "+17V", "PGND"): out.put(k + n, M(v(n)), "V", 1)

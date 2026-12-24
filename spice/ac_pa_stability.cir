@@ -4,7 +4,7 @@ POWER AMP, stability: phase margin of the LM1875 stage as built, with stray capa
 * loop gain falls through 1. So nothing may shunt R_fb: the 1 nF of the first version took the noise gain down to 1 at high
 * frequencies (net=old_1nf, errata #35), and the roll-off for the guitar sits in front of the + input instead (R_lp / C_lp).
 * R_fb / R_gain are 220k / 10k, ten times the first version's (the sheet's single-supply circuit, figure 2, has 200k / 10k),
-* so that C_gain can be a small one (errata #50). The price is a pole with the capacitance at pin 2 (pin, pad and track, 5 to
+* so that C_gain can be a small one (errata #50, #66). The price is a pole with the capacitance at pin 2 (pin, pad and track, 5 to
 * 12 pF): 5 to 11 degrees.
 * The data sheet's Zobel network is 1 ohm + 220 nF (net=sheet_zobel). Here it is 10 ohm + 100 nF, which loads the amplifier
 * less at the frequency that counts and keeps more margin, the more so the higher the output resistance is.
@@ -22,18 +22,24 @@ POWER AMP, stability: phase margin of the LM1875 stage as built, with stray capa
 .param gbw=6.9e6 p2=2.2e6 p3=10e6 rout=0.1
 
 V_33   P33 0 33
+V_reg  VREG_IN 0 30.7
 V_in   PA_IN 0 DC 0 AC 1
-C_in_pa PA_IN PA_LP 1u
-R_lp   PA_LP PA_BIAS 1k
-C_lp   PA_BIAS 0 22n
-R_bias1 P33 PA_BREF 22k
-R_bias2 PA_BREF 0 22k
-C_bref PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
+C_in_pa PA_IN PA_LP 100n
+R_lp   PA_LP PA_BIAS 10k
+C_lp   PA_BIAS 0 2.2n
+R_bias1 VREG_IN PA_BREF 100k
+R_bias2 PA_BREF 0 100k
+C_bref PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 XIC_PA PA_BIAS PA_INV PA_OUT OPAMP3P PARAMS: gbw={gbw} p2={p2} p3={p3} rout={rout}
 R_fb   PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 C_shunt PA_OUT PA_INV 1e-18                           ; the 1 nF of the first version
 C_pin2 PA_INV 0 1e-18                                 ; stray capacitance
 R_zobel PA_OUT ZOB 10

@@ -17,7 +17,7 @@ lead sizes are nominal.
 
     python3 kicad/gen/hand_parts.py [smd|tht]     prints the table for one board
 """
-LOOKED_UP = "2026-12-23"
+LOOKED_UP = "2026-12-23/24"
 
 # order of the groups in the shopping list
 G_BOARD, G_CTRL, G_HARD = "board", "controls", "hardware"
@@ -75,8 +75,13 @@ PARTS = [
  P("LED_lim LED_rate", "LED 3 mm, plain red", "Lite-On", "LTL-4221N", "3mm red", dk="160-1139-ND", lcsc="C125081", usd=0.19,
    body=("can", 3.8), height=6.0, pins=line(2, 2.54), lead=(0.45, 0.40),
    note="the shorter lead = cathode = the pad marked K; it may be only 1 mm shorter, and the case of this type is round, without a flat side: check with a diode tester. Must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"),
- P("D1 D2", "Diode 1 A 1000 V, DO-41", "Vishay", "1N4007-E3/54", "1N4007", dk="1N4007-E3/54GICT-ND", usd=0.56, board="tht",
+ P("D1 D2 D_det D_ref", "Diode 1 A 1000 V, DO-41", "Vishay", "1N4007-E3/54", "1N4007", dk="1N4007-E3/54GICT-ND", usd=0.56, board="tht",
    body=("lie", 5.2, 2.7), height=3.0, lead=0.8),
+ P("D_mute", "Zener diode 6.8 V 0.5 W, DO-35", "onsemi", "1N5235B", "6.8V", dk="1N5235BFS-ND", usd=0.17, board="tht",
+   body=("lie", 4.6, 1.95), height=2.5, lead=0.53, alt="any zener diode for 6.8 V in this case: BZX55C6V8, BZX79C6V8", note="band (cathode) at pad 1, towards the gate of Q_mute"),
+ P("Q_mute", "N-channel JFET for switching, TO-92", "onsemi", "J113", "J113", dk="J113FS-ND", usd=0.53, board="tht",
+   body=("fab", 0.2), height=16.0, pins=line(3, 2.54), tol=1.4, lead=(0.47, 0.42),
+   note="drain - source - gate, as the holes; drain and source may be exchanged, the gate not. Spread the leads to 2.54 mm. Only this type: the mute is calculated for its cut-off voltage of 0.5 to 3 V and its 100 ohm (errata #66)"),
  P("Q1 Q2 Q_rec", "N-channel JFET, SOT-23", "onsemi", "MMBF5457", "MMBF5457", dk="MMBF5457CT-ND", usd=0.64, board="tht",
    alt="J113 (onsemi J113FS-ND, $0.53, TO-92, drain - source - gate): goes straight into the holes without an adapter; works with R_s 2.2k, about 24 dB instead of 21. NOT a J112, NOT an LSK170 (other pin order)",
    note="made in SOT-23 only: solder it to an adapter first. Factory lead time 55 weeks: buy two spares"),
@@ -119,7 +124,7 @@ PARTS = [
  P([("C", "2.2uF")], "Ceramic capacitor X7R", "TDK", "FG24X7R1H225KRT06", "2.2uF/50V", dk="445-173378-1-ND", lcsc="C1623182", usd=0.58, board="tht",
    **box(4.5, 3.0, 5.5, 0.5), note="at most 4 mm thick. Not an electrolytic (errata #38)"),
  P([("C", "22nF")], "Film capacitor (polyester)", "TDK", "B32529C1223J000", "22nF/100V", dk="495-1140-ND", usd=0.28, board="tht", **box(7.3, 2.5, 6.5, 0.5),
-   alt="KEMET R82EC2220AA50J (399-9695-ND)", note="C_lp: no wider than 2.5 mm, C_byp1 is its neighbour"),
+   alt="KEMET R82EC2220AA50J (399-9695-ND)"),
  P([("C", "68nF")], "Film capacitor (polyester)", "TDK", "B32529C1683J000", "68nF/100V", dk="495-1146-ND", usd=0.33, board="tht", **box(7.3, 2.5, 6.5, 0.5)),
  P([("C", "2.2nF")], "Ceramic capacitor C0G", "TDK", "FG28C0G1H222JNT06", "2.2nF/50V", dk="445-173487-1-ND", usd=0.30, board="tht", **box(4.0, 2.5, 5.5, 0.5)),
  P([("C", "100pF")], "Ceramic capacitor C0G", "TDK", "FG28C0G1H101JNT06", "100pF/50V", dk="445-173472-1-ND", usd=0.23, board="tht", **box(4.0, 2.5, 5.5, 0.5)),
@@ -135,13 +140,13 @@ PARTS = [
  # 17 W; for the PR01 (1 W, same body) they begin at 20 W, with up to 40 s: below that it may glow on.
  P("R_zobel", "Resistor, metal film, flameproof and FUSIBLE, 0.5 W", "Vishay", "NFR25H0001009JA500", "10R/0.5W", dk="BC4675CT-ND", usd=0.32,
    body=("post", 2.5), height=10.0, lead=0.58, alt="the same resistor in another packing: NFR25H0001009JA100 (BC4674CT-ND), NFR25H0001009JR500",
-   note="fusible on purpose: if C_zobel shorts, 13 to 20 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. "
+   note="fusible on purpose: if C_zobel shorts, 12 to 19 W go into this resistor and no fuse opens; this type burns open without a flame within ten seconds. "
         "No ordinary resistor, and no flameproof 1 W type like the PR01, which is not sure to open below 20 W (errata #51)"),
 ]
 # quarter-watt metal film 1 %, Yageo MFR-25: standing on the board. value: (Digi-Key number, price)
 R_QUARTER = {"10R": ("10.0XBK-ND", .10), "100R": ("100XBK-ND", .10), "240R": ("13-MFR-25FBF52-240R-ND", .10), "470R": ("MFR-25FBF52-470R-ND", .10),
              "1k": ("1.00KXBK-ND", .10), "2.2k": ("MFR-25FBF52-2K2-ND", .10), "3k": ("13-MFR-25FBF52-3K-ND", .10), "3.9k": ("MFR-25FBF52-3K9-ND", .10),
-             "4.7k": ("MFR-25FBF52-4K7-ND", .10), "10k": ("10.0KXBK-ND", .10), "15k": ("15.0KXBK-ND", .10), "22k": ("MFR-25FBF52-22K-ND", .10),
+             "4.7k": ("MFR-25FBF52-4K7-ND", .10), "10k": ("10.0KXBK-ND", .10), "15k": ("15.0KXBK-ND", .10),
              "30k": ("MFR-25FBF52-30K-ND", .10), "68k": ("MFR-25FBF52-68K-ND", .10), "100k": ("100KXBK-ND", .10), "180k": ("MFR-25FBF52-180K-ND", .10),
              "220k": ("MFR-25FBF52-220K-ND", .10), "1M": ("1.00MXBK-ND", .10), "2.2M": ("MFR-25FBF52-2M2-ND", .11)}
 def yageo(v):                       # 4.7k -> 4K7, 100R -> 100R, 10k -> 10K: the way Yageo writes it in the part number

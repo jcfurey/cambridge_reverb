@@ -3,6 +3,33 @@
 All notable design work on this project. Parts correspond to the structured
 deliverables produced during the design phase.
 
+### No more bang after a short power cut: the board mutes itself (2026-12-24)
+**Errata #66 (high). Circuit and both boards have changed.** Until now, mains gone for 2 to 12 seconds
+and back again gave up to 25 V at the loudspeaker. Now it is
+[0.7 V](spice/results/full_amp.txt "switch.typical.cut ="), and
+[4 V](spice/results/full_amp.txt "switch.worst.off =") in the worst case calculated (when the mains
+goes). No waiting before switching on again, no relay module. Simulated, not measured.
+
+- **New parts:** the mute `Q_mute` (J113; SMD: MMBFJ113), `R_mute` 2.2 MΩ, `D_mute` 6.8 V; the mains
+  detector `D_det`, `D_ref` (1N4007), `R_det1` 1 k, `R_det2` 10 k, `C_det` 10 µF; the foot of the
+  feedback `R_foot` 1 k, `C_foot` 10 µF.
+- **New values:** `R_bias1`, `R_bias2` 22 k → 100 k, now fed from `VREG_IN`; `R_bias3` 22 k → 100 k;
+  `C_bref` 100 → 10 µF; `C_in_pa` 1 µF → 100 nF; `R_lp` 1 k → 10 k; `C_lp` 22 → 2.2 nF.
+- **What else it does:** hum at idle 0.05 →
+  [0.013 mV](spice/results/full_amp.txt "hum.idle ="); low corner 14 → 19 Hz; output
+  [9.4 W](spice/results/full_amp.txt "power.120V.sustained =") sustained instead of 9.7, 11 W in the
+  first moment as before. `PA_OUT` rests at 16.2 V and `PA_B` at 15.4 V: they are no longer equal.
+- One more type with a loading fee at JLCPCB: about 3 dollars per order.
+- Both boards placed and routed again, same outlines, marked REV E 2026-12.
+- `spice/full_amp.py` calculates 21 power cuts from 0.05 to 30 s, eight of them with a loud note until
+  the mains goes, and 15 variants of parts and mains. The bang must come back when one of the three
+  measures is taken out. New: output into 4 ohm, and two more faults.
+- `verify.py`: 253 rows for the SMD board, 246 for the THT board. Each has been red at least once for a
+  fault planted on purpose (`gate_selftest.py`: 196 and 184 faults).
+
+If you have ordered from the files of 23 December (commit 1e86970): those boards work, but they need half
+a minute of rest after switching off.
+
 ### Everything checked again: circuit, boards, checks, simulations, parts, documents (2026-12-23)
 Every part, connection, number and script was gone through again, with twenty-two new errata,
 **#44 to #65**. Nothing has been built or measured yet: all figures are calculated or
@@ -13,12 +40,9 @@ simulated. **Circuit and boards have changed. Do not order from files of Novembe
   tank driver and IC2-B, and the gain sits behind them. New `R_ina` 100 k, `R_drvser` 220 k,
   `R_rf3` 100 k; `R_inb` 1 M → 100 k, `R_mk1` 10 k → 30 k, `R_drv2` 10 k → 4.7 k, `R_mixfb`
   100 k → 180 k; `C_drvin` gone.
-- **Errata #50 (high) — bang at switch-on:** 28 V before, now
-  [2.9 V](spice/results/full_amp.txt "switch.cold.120V.peak ="). `R_fb` 22 k → 220 k, `R_gain`
+- **Errata #50 (high) — bang at switch-on:** 28 V before, now 2.9 V. `R_fb` 22 k → 220 k, `R_gain`
   1 k → 10 k, `C_gain` 22 → 2.2 µF, the six mid-rail resistors 100 k → 4.7 k, new `R_spk_bl`
-  1 k. After a power cut of a few seconds up to
-  [25 V](spice/results/full_amp.txt "switch.after_cut.worst_peak =") remain: after switching
-  off wait half a minute before switching on again.
+  1 k. After a power cut of a few seconds up to 25 V remain (cured a day later, see above).
 - **Errata #51 (high) — supply faults:** new resettable fuse `F2`, `R_zobel` fusible,
   `C_zobel` film, no tantalum (`C_reg_out1` is 22 µF of aluminium), `R_bleed` right across the
   reservoir; new `R_mixp` 1 k at pin 5 of IC1.
@@ -75,11 +99,8 @@ simulated. **Circuit and boards have changed. Do not order from files of Novembe
   of the LM1875, LM317, TL07x, the tremolo's parts and the coils, made from the data sheets.
   The gate compares the values and the wiring of the decks with the schematic and has a limit
   for every deck.
-- Output [9.7 W](spice/results/full_amp.txt "power.120V.sustained =") at 120 V mains, not 12:
-  the supply sags. Hiss
-  [0.52 mV](spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker="),
-  84.5 dB below that. Hum at idle
-  [0.05 mV](spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") with a typical LM1875.
+- Output 9.7 W at 120 V mains, not 12: the supply sags. Hiss 0.52 mV, 84.5 dB below that. Hum at
+  idle 0.05 mV with a typical LM1875.
 - A number in a document that links to a results file is compared with it by the gate.
 
 **Parts and order**

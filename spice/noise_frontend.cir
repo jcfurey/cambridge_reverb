@@ -23,6 +23,7 @@ NOISE: guitar to loudspeaker, REVERB at zero, for the ways the preamp can be pop
 R_nz nz 0 {0.5e-6*0.5e-6/1.6567e-20}
 E_rail P17 0 VALUE = {17 + V(nz)}
 V_33 P33 0 33
+V_reg VREG_IN 0 30.7
 R_pre P17 VPRE 100
 C_pre VPRE 0 220u
 R_vb31 P17 VBIAS_3 4.7k
@@ -104,17 +105,22 @@ C_rf3 OBUF_P 0 100p
 R_obuf_b OBUF_P VBIAS_R 100k
 XIC2B OBUF_P PA_IN PA_IN OPAMP_N PARAMS: en={en}
 * ---- power amplifier
-C_in_pa PA_IN PA_LP 1u
-R_lp PA_LP PA_BIAS 1k
-C_lp PA_BIAS 0 22n
-R_bias1 P33 PA_BREF 22k
-R_bias2 PA_BREF 0 22k
-C_bref PA_BREF 0 100u
-R_bias3 PA_BREF PA_BIAS 22k
+C_in_pa PA_IN PA_LP 100n
+R_lp PA_LP PA_BIAS 10k
+C_lp PA_BIAS 0 2.2n
+R_bias1 VREG_IN PA_BREF 100k
+R_bias2 PA_BREF 0 100k
+C_bref PA_BREF 0 10u
+R_bias3 PA_BREF PA_BIAS 100k
+JQ_mute PA_BIAS MUTE_G PA_GAIN J113
+R_mute PA_GAIN MUTE_G 2.2meg
+DD_mute 0 MUTE_G DZ6V8
 XIC_PA PA_BIAS PA_INV PA_OUT OPAMP_N PARAMS: aol=31623 gbw=5.5e6 rout=0.1 en=21e-9
 R_fb PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
-C_gain PA_GAIN 0 2.2u
+C_gain PA_GAIN PA_FOOT 2.2u
+C_foot PA_FOOT 0 10u
+R_foot PA_FOOT PA_BREF 1k
 R_zobel PA_OUT ZOB 10
 C_zobel ZOB 0 100n
 DD1 PA_OUT P33 D4007

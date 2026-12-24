@@ -98,8 +98,8 @@ oscillate.
 
 | Mains | Held note | In its first moment |
 |---|---|---|
-| 108 V | [7.6 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.6 W |
-| **120 V** | **[9.7 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[11 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
+| 108 V | [7.2 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.9 W |
+| **120 V** | **[9.4 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[11 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
 | 132 V | [12 W](../spice/results/full_amp.txt "power.132V.sustained =") | 13.7 W |
 
 So it is **about 10 W**, not the 18 W of the original: 2.7 dB less, a small difference to the ear. The limit is the

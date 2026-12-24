@@ -38,10 +38,11 @@ def build():
     s.comp("R", "R_set", "2.5R/2W", 36, 86, {"1": "CCS_O", "2": "PGND"}, 270)     # 0.63 W: a 2 W part. 2.4R (E24) gives 0.52 A
 
     s.frame(84, 63, 158, 97, "WHERE IT IS CONNECTED",
-        "PA_IN comes from the tremolo page's output buffer, +33V5 from behind F1, PGND from the transformer's centre tap and C_main. The loudspeaker and the two 0R links that join the grounds are drawn as on page 9 of the boards' schematic.\n"
+        "PA_IN comes from the tremolo page's output buffer, +33V5 from behind F1, VREG_IN (31 V, filtered) from C_filt1, AC1 from one end of the transformer's winding, PGND from the transformer's centre tap and C_main. The loudspeaker and the two 0R links that join the grounds are drawn as on page 9 of the boards' schematic.\n"
         "The diamonds (PWR_FLAG) are for KiCad's rule check only: they stand where a supply enters this drawing.")
     s.comp("JACK", "J_PAIN", "from IC2-B", 92, 83, {"1": "PA_IN", "2": "GND"}, t="a")
     s.node("PA_IN", 97, 82, "r")
+    s.comp("JACK", "J_SUP", "from the supply", 92, 92, {"1": "VREG_IN", "2": "AC1"}, t="a")
     g.speaker_and_star(s, 136, 82)
     for ref, net, x in (("#FLG1", "+33V5", 107), ("#FLG2", "PGND", 113), ("#FLG3", "GND", 119)):
         s.comp("PWR_FLAG", ref, "", x, 84, {"1": net})

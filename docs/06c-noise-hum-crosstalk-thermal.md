@@ -4,7 +4,7 @@
 > Everything here is simulated, or calculated from the board files. Nothing has been measured.
 > How to run the simulations and how far to trust them: [`spice/README.md`](../spice/README.md).
 
-For comparison: full output is 9.7 W, which is 8.8 V at the loudspeaker.
+For comparison: full output is 9.4 W, which is 8.7 V at the loudspeaker.
 
 ## 1. Noise — `spice/noise_frontend.cir`
 
@@ -12,12 +12,12 @@ Hiss at the loudspeaker, 20 Hz to 20 kHz, guitar plugged in, REVERB at 0:
 
 | Build | At the loudspeaker | Below full output |
 |---|---:|---:|
-| **As built, VOLUME full** | [0.52 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") | [84.5 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") |
-| As built, VOLUME at 0 | 0.21 mV | 92.3 dB |
-| With the optional capacitors `C_s1` and `C_s2` | 6.1 mV | 63.2 dB |
-| Without `C_adj`, `R_pre` and `C_pre` | 16.5 mV | 54.5 dB |
+| **As built, VOLUME full** | [0.50 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") | [84.8 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") |
+| As built, VOLUME at 0 | 0.21 mV | 92.5 dB |
+| With the optional capacitors `C_s1` and `C_s2` | 5.9 mV | 63.5 dB |
+| Without `C_adj`, `R_pre` and `C_pre` | 16.0 mV | 54.8 dB |
 
-- With REVERB full as well, the hiss is 0.86 mV.
+- With REVERB full as well, the hiss is 0.84 mV.
 - The simulation of the whole amplifier (`spice/full_amp.py`) comes to the same result within 0.01 mV.
 - About half of the hiss comes from the guitar's own resistance and the two 2.2 M resistors at the input. A little more than a third comes from the op-amps, tone controls and mixers. The JFETs hardly matter.
 - The JFET stages pass on every noise of their supply. `C_adj`, `R_pre` and `C_pre` keep the noise of the LM317 away from them. Without these three the amplifier would hiss 30 dB louder ([errata #21](errata.md)).
@@ -28,10 +28,10 @@ The supply `+33V5` carries a little ripple: 0.038 V at rest, 0.21 V at full outp
 
 | Way | What stops it | At rest | At full output |
 |---|---|---:|---:|
-| `R_bias1` / `R_bias2`, which set the LM1875 to half the supply | `C_bref` and `R_bias3` | 0.04 mV | 0.20 mV |
+| `R_bias1` / `R_bias2`, which set the LM1875 to half the supply | they are fed from `VREG_IN`, behind `R_27V`, `C_filt1` and `C_filt2`; and `C_bref` | 0.001 mV | 0.003 mV |
 | LM317 and preamp | `C_filt1`, `C_filt2`, the LM317, `R_pre` and `C_pre` | under 0.001 mV | 0.002 mV |
 | the supply pin of the LM1875 | the chip itself | 0.02 mV | 0.10 mV |
-| **all three together** | | [**0.05 mV**](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") | 0.3 mV |
+| **all three together** | | [**0.02 mV**](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") | 0.1 mV |
 | all three, with an LM1875 that only just meets its data sheet | | [2.2 mV](../spice/results/ac_hum_psrr.txt "path=lm1875_guaranteed ... idle=") | 12 mV |
 
 The last line matters. A typical LM1875 suppresses the ripple at its supply pin by 94 dB; the data sheet promises only 52 dB.
@@ -140,7 +140,7 @@ How the chip is mounted, and why its tab must be insulated from the heatsink: [P
 
 The reasons are in [`errata.md`](errata.md):
 
-- #21: the parts against hiss and hum of the supply (`C_adj`, `R_pre`, `C_pre`, `C_bref`, `R_bias3`).
+- #21 and #66: the parts against hiss and hum of the supply (`C_adj`, `R_pre`, `C_pre`, `C_bref`), and the bias of the LM1875 taken from the filtered rail.
 - #22 and #48: the driver of the tremolo LED, and a DEPTH control that really goes down to zero.
 - #54: the insulated tab and the size of the heatsink.
 - #64: two tracks on the THT board that ran too close together.

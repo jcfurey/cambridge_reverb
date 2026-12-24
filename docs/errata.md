@@ -23,7 +23,7 @@
 | The guide allowed lifting the mains earth through a capacitor, and did not say that the wiring of the old line-reverse switch must come out | a fault in the insulation puts the strings at mains voltage, and no fuse opens | #45, #53 | the earth is never lifted; mains side and tests in [Part 3](03-wiring-harness.md) |
 | Diodes numbered the wrong way round; centre tap and bridge both on ground | a short at the first power-up | #25, #26 | corrected on both boards |
 | The LM1875 has its leads in two rows, its footprint had one | the power amplifier cannot be fitted | #44 | new footprint, chip at the edge of the board |
-| Op-amp inputs left their range, and the LM1875's feedback capacitor charged too slowly | crackle on hard notes, and a bang of 28 V in the loudspeaker at every start | #46, #50 | about 3 V from cold. **After a short power cut the bang is still there: after switching off wait half a minute before switching on again** |
+| Op-amp inputs left their range, and the LM1875's feedback capacitor charged too slowly | crackle on hard notes, and a bang in the loudspeaker: 28 V at every start, 25 V after a short power cut | #46, #50, #66 | half a volt from cold and after any power cut, 4 V in the worst case calculated |
 | A short behind a resistor opened no fuse | a one-watt resistor at 10 W until somebody pulls the plug | #51 | resettable fuse F2, fusible `R_zobel` |
 | The two clips of the fuse holder were too close together, and their bare metal lay on ground copper | the fuse does not fit in. A short in front of F1, which only the fuse in the mains lead can end | #65 | the right hole distance; no other copper under the clips |
 | Both TO-220 tabs are live, and the texts contradicted each other | LM317 on the chassis: the +17 V rail is shorted. LM1875 on the chassis: a ground loop | #40, #54 | LM1875 insulated, LM317 stands free |
@@ -299,7 +299,7 @@ radio) — fixed in the generator; both boards regenerated and re-routed. The
 
 ## Issue 21 — Hum and hiss: the LM1875 bias divider had no bypass, and the LM317's noise reached the JFETs (2026-09-07) — HIGH
 > → changed by #59: the hum figures left out the LM1875's own share, and the noise was that of
-> the hot preamp. Now [0.05 mV](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=")
+> the hot preamp. Now [0.02 mV](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=")
 > of hum at idle with a typical chip, up to
 > [2.2 mV](../spice/results/ac_hum_psrr.txt "path=lm1875_guaranteed ... idle=") with one at
 > the limit of its data sheet, and 21 mV without `C_bref`. Hiss 0.52 mV, 84.5 dB below full
@@ -1171,6 +1171,8 @@ the solder side.
 **Severity:** MEDIUM — the layout the data sheet warns of.
 
 ## Issue 50 — A bang in the loudspeaker at switch-on (2026-12-23) — HIGH
+> → changed by #66: the bang after a short power cut is cured on the board. No waiting, no relay.
+
 The first simulation of the whole amplifier with its supply (`spice/full_amp.py`) showed
 28 V at the loudspeaker for 15 ms at every start from cold. The LM1875 begins to amplify a
 third of a second after the mains comes. `C_gain` (22 µF, charged through 22 k) was still
@@ -1181,14 +1183,14 @@ mid-rail dividers of 100 k took 2.4 s, so their inputs came into range (#46) wit
 **Resolution:** `R_fb` 220 k, `R_gain` 10 k, `C_gain` 2.2 µF, close to the data sheet's own
 single-supply circuit: same gain, same corner, charged ten times more easily. The mid-rail
 dividers are 2 × 4.7 k and up after 0.1 s. From cold
-[2.9 V](../spice/results/full_amp.txt "switch.cold.120V.peak =") are left, 4.2 V in the worst
+2.9 V are left, 4.2 V in the worst
 variant: a soft thump. `R_spk_bl` 1 k keeps the loudspeaker side of `C_out` at 0 V; without it
 16 V stood there and waited for a loudspeaker to be plugged in. The price is 5 to 11 degrees
 of phase margin (#35).
 
 **The bang after a short power cut is still there.** If the mains comes back after 2 to 12 s,
 the supplies are half empty: 14, 23, 22, 11 and 9 V after 2, 3, 4, 6 and 12 s, up to
-[25 V](../spice/results/full_amp.txt "switch.after_cut.worst_peak =") in the worst variant.
+25 V in the worst variant.
 VOLUME at zero does not help. Three remedies on the board were simulated, and none works: a
 diode from `C_bref` to the rail, a transistor that empties `C_bref` when the mains goes, a
 slowly rising limit at the input of the LM1875. What helps: **after switching off wait half a
@@ -1207,7 +1209,7 @@ other.
 
 **Resolution:** `F2`, a resettable fuse (Bourns MF-R010, normal load 24 mA), stands before
 `R_27V` and opens after about
-[10 s](../spice/results/full_amp.txt "fault.VREG_IN_short.120V.F2_trips_after =") at 120 V, 7 to
+[9 s](../spice/results/full_amp.txt "fault.VREG_IN_short.120V.F2_trips_after =") at 120 V, 7 to
 25 s in all cases calculated. No tantalum is left. `C_zobel` is a film type and `R_zobel` a
 fusible resistor that burns open without a flame. `R_bleed` lies across `C_main`, on power
 ground: below 1 V about three minutes after switching off.
@@ -1220,11 +1222,11 @@ straight on a reference capacitor (`C_vbr`). With +17 V shorted, that capacitor 
 0.2 to 2 A through an input made for 10 mA. Now it is 8 mA (simulated).
 
 **Not cured:** a shorted `C_out` puts
-[11.8 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC on the
-loudspeaker, 22 W, and F1 is too slow for that. You hear a loud hum and see the cone stand
-out: switch off at once. The relay module of #50 covers this too. If the LM317 loses its ADJ
-connection, +17 V rises to 25 to 32 V: that is why this rail is read before the op-amps go
-into their sockets.
+[11.4 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC on the
+loudspeaker, 20 W, and F1 is too slow for that. You hear a loud hum and see the cone stand
+out: switch off at once. Only a relay module for loudspeaker protection would do it for you.
+If the LM317 loses its ADJ connection, +17 V rises to 25 to 32 V: that is why this rail is
+read before the op-amps go into their sockets.
 **Severity:** HIGH — two resistors that would have glowed until somebody pulled the plug.
 
 ## Issue 52 — The drain target of 8 to 9 V was wrong (2026-12-23) — HIGH (text)
@@ -1437,12 +1439,9 @@ The decks answered the question they were built for and no other:
 their values, models and wiring with the schematic. Every deck has limits, and
 `spice/run_all.sh` fails at any message ngspice prints about an error.
 `spice/full_amp.py` simulates the whole amplifier from the exported schematic, supply
-included. The figures that moved most: the output is
-[9.7 W](../spice/results/full_amp.txt "power.120V.sustained =") at 120 V mains and not 12,
-because the supply sags (11 W at the start of a note). The hiss is
-[0.52 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker="),
-84.5 dB below that. A number in a document that links to a results file is compared with it by
-the gate.
+included. The figures that moved most: the output is 9.7 W at 120 V mains and not 12, because
+the supply sags (11 W at the start of a note). The hiss is 0.52 mV, 84.5 dB below that. A number
+in a document that links to a results file is compared with it by the gate.
 **Severity:** MEDIUM — wrong answers that looked like proof.
 
 ## Issue 60 — The Class-A sheet had fallen behind the circuit (2026-12-23) — LOW
@@ -1569,3 +1568,59 @@ loops", row "fuse clips": nothing of another net under a clip or within 0.3 mm o
 If you have a board of November 2026: cut the strip off both clips, or solder in a fuse with wire
 leads. Put polyimide tape under the clips before you solder them.
 **Severity:** HIGH — the fuse cannot be put in. The bare metal: medium. The link: low.
+
+## Issue 66 — The bang after a short power cut, cured on the board (2026-12-24) — HIGH
+#50 had left one bang: mains gone for 2 to 12 seconds, mains back, and the loudspeaker got 9 to
+25 V for some 30 ms. The advice was to wait half a minute before switching on again, or to buy a
+relay module. Neither is needed now.
+
+**The cause.** When the mains goes, the capacitors around the LM1875 empty at different speeds;
+when it comes back, they fill at different speeds. The chip is awake at once, takes the difference
+between its two inputs for a signal and multiplies it by 23. So its output ran to one end of the
+supply, and that step went through `C_out` into the loudspeaker.
+
+**Resolution:** three measures, and it takes all of them.
+
+1. **The feedback stands on the bias voltage, not on ground.** `R_foot` 1 k and `C_foot` 10 µF
+   follow `PA_BREF` as fast as `R_bias3` 100 k and `C_in_pa` 100 nF do, 10 ms both. While the bias
+   rises or falls, both inputs move alike and there is no difference to multiply.
+2. **A mute that works without a supply.** `Q_mute` (J113, MMBFJ113 on the SMD board) conducts as
+   long as its gate is not pulled down. It joins the + input to the foot of the feedback, and the
+   LM1875 gets no signal. `D_mute`, a zener diode of 6.8 V, holds the gate back while the bias rises
+   past it. After about 0.6 s the transistor is open and out of the way. It has no control line that
+   could be late.
+3. **A detector that sees the mains go.** `D_det`, `R_det1`, `C_det` and `R_det2` take 22 V straight
+   from the transformer. Without mains this voltage falls within some tenths of a second, `D_ref` pulls
+   the bias down with it, and the amplifier is asleep before the reservoir is empty.
+
+The bias now comes from `VREG_IN`, which is filtered already, with `R_bias1` and `R_bias2` 100 k and
+`C_bref` 10 µF. `R_lp` is 10 k and `C_lp` 2.2 nF.
+
+| Highest voltage at the loudspeaker (simulated) | before | now |
+|---|---|---|
+| from cold | 2.9 V | [0.5 V](../spice/results/full_amp.txt "switch.typical.cold =") |
+| mains back after a cut of 0.05 to 30 s | 0.4 to 23 V | [0.7 V](../spice/results/full_amp.txt "switch.typical.cut =") at most |
+| the same with a loud note until the mains goes | not calculated | [1.7 V](../spice/results/full_amp.txt "switch.typical.note =") at most |
+| when the mains goes | not looked at | [1.7 V](../spice/results/full_amp.txt "switch.typical.off =") at most |
+| worst of all variants: mains, both ends of the data sheets, 4 Ω | 25 V | [3.8 V](../spice/results/full_amp.txt "switch.worst.off =") |
+
+If one of the three is missing, 3 s without mains give 24 V (no mute), 11 V (foot on ground) or 3 V
+(no detector). The simulation runs these cases too, and the gate wants to see them fail: it shows that
+the simulation can still find the bang.
+
+**Side effects.** Hum at idle falls from 0.05 to
+[0.013 mV](../spice/results/full_amp.txt "hum.idle ="). The low corner moves from 14 to 19 Hz; the
+lowest string of a guitar is at 82 Hz. The power stays the same within 5 %. The output of the LM1875
+rests at [16.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT ="), and that is no longer the
+voltage of `PA_B` (15.4 V). At JLCPCB the MMBFJ113 is one more type with a loading fee, about 3 dollars
+per order.
+
+**If the amplifier stays silent** although its supply is right, the mute is closed. Measure the + leg of
+`C_det` first: about 22 V with the mains on. Much less than 15 V means that the detector sees no
+mains, and `D_ref` keeps the bias down.
+
+**If a part of the detector fails:** a shorted `C_det` puts 0.3 W into `R_det1`, a shorted `D_det` 0.6 W.
+The resistor gets hot, the amplifier stays silent, nothing else happens (simulated).
+
+**Not cured:** a shorted `C_out` (#51). That is a broken part, not a matter of switching on.
+**Severity:** HIGH for an old loudspeaker.

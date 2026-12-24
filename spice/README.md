@@ -37,11 +37,11 @@ What it found; three numbers belong to 108 / 120 / 132 V mains:
 | Run | Question | Answer |
 |---|---|---|
 | `dc` | Which voltages are there without a signal? | `+33V5` 29.7 / 33.2 / 36.7 V, `+17V` 17.0 V, drains of the JFETs 12.0 V. Every net is in the file. Both boards agree |
-| `signal` | What does 10 mV at the guitar jack give, VOLUME full? | 1.73 V at the loudspeaker, 173 times as much. About 72 mV peak at the jack give full output. From 40 Hz to 2.5 kHz the response is flat within 0.4 dB; at 5 kHz it is 1.7 dB down |
+| `signal` | What does 10 mV at the guitar jack give, VOLUME full? | 1.65 V at the loudspeaker, 165 times as much. About 74 mV peak at the jack give full output. From 80 Hz to 2.5 kHz the response is flat within 0.4 dB; at 40 Hz it is 0.7 dB down, at 5 kHz 1.6 dB |
 | `range` | Do the op-amps stay inside their input range with 1 V peak from the guitar and every pot full? | Yes: lowest input [4.25 V](results/full_amp.txt "range.lowest ="), highest 12.56 V. Guaranteed are 4 to 13 V |
-| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.6 / [9.7 W](results/full_amp.txt "power.120V.sustained =") / 12.0 W. In the first 20 ms of a note 8.6 / [11 W](results/full_amp.txt "power.120V.first_20ms =") / 13.7 W |
-| `switch` | What does the loudspeaker get at switch-on? | From cold [2.9 V](results/full_amp.txt "switch.cold.120V.peak =") for a moment. Switched on again after 3 s off: [−23 V](results/full_amp.txt "switch.cut3s.120V.peak ="), a loud bang. After 30 s off: 2.7 V. Reason and remedy: [errata #50](../docs/errata.md) |
-| `fault` | What happens if a part is shorted or open? | Currents and heat for six faults. The worst for the loudspeaker is a shorted `C_out`: 11.8 V DC, 22 W ([errata #51](../docs/errata.md)) |
+| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.2 / [9.4 W](results/full_amp.txt "power.120V.sustained =") / 12.0 W. In the first 20 ms of a note 8.9 / [11 W](results/full_amp.txt "power.120V.first_20ms =") / 13.9 W |
+| `switch` | What does the loudspeaker get when the mains comes and goes? | From cold [0.5 V](results/full_amp.txt "switch.typical.cold ="). After a power cut of 0.05 to 30 s at most [0.7 V](results/full_amp.txt "switch.typical.cut ="), with a loud note until the cut [1.7 V](results/full_amp.txt "switch.typical.note ="). In the worst variant [3.2 V](results/full_amp.txt "switch.worst.note =") when the mains comes and [3.8 V](results/full_amp.txt "switch.worst.off =") when it goes. Without the mute there would be [24 V](results/full_amp.txt "switch.without_mute.cut3s.peak =") after 3 s: [errata #66](../docs/errata.md) |
+| `fault` | What happens if a part is shorted or open? | Currents and heat for eight faults. The worst for the loudspeaker is a shorted `C_out`: 11.4 V DC, 20 W ([errata #51](../docs/errata.md)) |
 | `model` | Does the LM1875 model behave like the data sheet? | Next table |
 
 ### Where the LM1875 model comes from
@@ -87,14 +87,14 @@ Power side:
 
 | Deck | What it shows | Result |
 |---|---|---|
-| `ac_power_amp_lm1875` | gain and bandwidth of the output stage | 26.6 dB, 14 Hz to 7.8 kHz: [Part 6b](../docs/06b-spice-simulations.md) |
+| `ac_power_amp_lm1875` | gain and bandwidth of the output stage | 26.2 dB, 19 Hz to 8.1 kHz: [Part 6b](../docs/06b-spice-simulations.md) |
 | `ac_pa_stability` | how far the output stage is from oscillating | 80 degrees of phase margin, 56 in the worst case: Part 6b |
-| `noise_frontend` | hiss at the loudspeaker | 0.52 mV: Part 6c, section 1 |
-| `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.05 mV at rest: Part 6c, section 2 |
+| `noise_frontend` | hiss at the loudspeaker | 0.50 mV: Part 6c, section 1 |
+| `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.02 mV at rest: Part 6c, section 2 |
 | `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set, limit 150 °C: Part 6c, section 5 |
-| `sweep_pa_headroom` | clean output against the voltage at the chip | 10 W at 30 V, 12.3 W at 33 V. During a loud note the chip sees about 30 V |
+| `sweep_pa_headroom` | clean output against the voltage at the chip | 9.1 W at 30 V, 11.6 W at 33 V. During a loud note the chip sees about 30 V |
 | `tran_classa_output`, `sweep_classa_bias` | illustration for the [Class-A note](../docs/classA-power-amp.md): a bare output stage, not the LM1875 | 1.05 % distortion without, 0.18 % with a 0.5 A current sink |
-| `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` at half the supply. Tried in ngspice only |
+| `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` near half the supply. Tried in ngspice only |
 
 ## Tables for choosing parts
 
@@ -164,4 +164,4 @@ A simulation is as good as its models. These are the weak points:
 - The check program compares all of these with the schematic: values, models and connections. Anything with another name is a helper and is not compared. A model that no deck has used before must be entered in `MODEL` in `kicad/gen/spice_checks.py`; the check program refuses names it does not know.
 - To quote a number so that it cannot go stale, make it a link, as some numbers above are. The check program looks it up; the text in quotes stands directly in front of the number in the results file:
 
-      [9.7 W](results/full_amp.txt "power.120V.sustained =")
+      [9.4 W](results/full_amp.txt "power.120V.sustained =")

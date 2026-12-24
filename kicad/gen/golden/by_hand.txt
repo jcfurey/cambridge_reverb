@@ -178,15 +178,25 @@ FS1         1 REV FS_REV, 2 TRM FS_TREM, 3 MRB FS_MRB, 4 G GND, 5 G GND, 6 G GND
 # ---- power amplifier ---------------------------------------------------------------------------
 IC_PA       1 IN+ PA_BIAS, 2 IN- PA_INV, 3 V- PGND, 4 OUT PA_OUT, 5 V+ +33V5   # TI SNAS524A p.1 fig.1: 1 +IN, 2 -IN, 3 -VEE, 4 OUTPUT, 5 VCC
 C_in_pa     PA_IN -- PA_LP
-R_lp        PA_LP -- PA_BIAS                        # with C_lp the 7.8 kHz low-pass, in front of the + input
+R_lp        PA_LP -- PA_BIAS                        # with C_lp the 8 kHz low-pass, in front of the + input
 C_lp        PA_BIAS -- GND
-R_bias1     +33V5 -- PA_BREF                        # half the supply, filtered, then through R_bias3 to the + input
+R_bias1     VREG_IN -- PA_BREF                      # half of the supply BEHIND the filter of the LM317: no ripple in it
 R_bias2     PA_BREF -- GND
-C_bref      1 + PA_BREF, 2 - GND
+C_bref      1 + PA_BREF, 2 - GND                    # half a second with R_bias1 and R_bias2: the output rises slowly
 R_bias3     PA_BREF -- PA_BIAS
 R_fb        PA_OUT -- PA_INV                        # feedback to the MINUS input
 R_gain      PA_INV -- PA_GAIN
-C_gain      1 + PA_GAIN, 2 - GND                    # DC gain 1: the output idles at PA_BREF
+C_gain      1 + PA_GAIN, 2 - PA_FOOT                # DC gain 1: the output idles near PA_BREF. No DC across it while the amplifier plays
+C_foot      1 + PA_FOOT, 2 - GND                    # the foot of the feedback: ground for the signal, but resting at PA_BREF
+R_foot      PA_FOOT -- PA_BREF                      # same time constant as R_bias3 with C_in_pa: both inputs follow PA_BREF alike (errata #66)
+Q_mute      1 D PA_BIAS, 2 S PA_GAIN, 3 G MUTE_G    # MMBFJ113 (SOT-23) and J113 (TO-92), onsemi MMBFJ113/D p.1: 1 drain, 2 source, 3 gate. Conducts at 0 V: joins the inputs, gain 1
+R_mute      MUTE_G -- PA_GAIN                       # gate to the channel, never to PA_FOOT or PA_BREF: they lag behind after a power cut
+D_mute      1 K MUTE_G, 2 A GND                     # holds the gate at 6 V: the switch opens when the inputs are more than that plus the pinch-off above ground
+D_det       1 K AC_PK, 2 A AC1                      # rectifies one transformer end, before the bridge: it alone sees the mains go
+R_det1      AC_PK -- AC_OK                          # limits the charging pulses, and the current if C_det shorts
+C_det       1 + AC_OK, 2 - PGND
+R_det2      AC_OK -- PGND                           # empties C_det in a tenth of a second
+D_ref       1 K AC_OK, 2 A PA_BREF                  # blocks while the mains is there; when it goes, pulls PA_BREF down
 C_byp1      +33V5 -- PGND                           # across pins 5 and 3
 C_byp2      1 + +33V5, 2 - PGND
 D1          1 K +33V5, 2 A PA_OUT                   # catches a swing above the supply
