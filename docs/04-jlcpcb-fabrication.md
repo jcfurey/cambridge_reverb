@@ -30,10 +30,10 @@ Do not expect the holes of the original board to match: nobody has measured the 
 | Stack-up **JLC04161H-7628** | the rules for the ground planes and for the distance between tracks are made for its 0.21 mm of insulation. 0.035 mm copper outside, 0.015 mm inside, 1.6 mm in all; JLCPCB's default |
 | Inner copper 0.5 oz | belongs to this stack-up. With 1 oz inside JLCPCB uses another one |
 | Outer copper 1 oz | enough: the paths of the loudspeaker current and of the charging pulses are calculated on the finished copper (`../kicad/reports/loops-smd.md`) |
-| Lead-free HASL | no extra charge, solders well by hand |
-| Vias tented | a via under solder mask cannot take solder from the pad beside it |
+| Lead-free HASL | about $5.50 more for five boards than the preset, "HASL(with lead)". Solders well by hand, and there is no lead on a board that you handle |
+| Vias plugged | with four layers JLCPCB does this in place of tenting, at no extra charge: a via closed with solder mask cannot take solder from the pad beside it |
 | Remove Mark | JLCPCB's production number would stand somewhere on the silkscreen. The text JLCJLCJLCJLC, which used to say where, ended in May 2026 and is on neither board |
-| Confirm Production file, Confirm Parts Placement, both with "Do not confirm automatically" | they stop the order until you have looked. With "Yes" alone JLCPCB goes on by itself: 48 hours after the production file is ready, 72 hours after the placement file is ready. The second costs $0.45 |
+| Confirm Production file, Confirm Parts Placement, both with "Do not confirm automatically" | they stop the order until you have looked. With "Yes" alone JLCPCB goes on by itself: 48 hours after the production file is ready, 72 hours after the placement file is ready. The first costs $1.05, the second $0.45 |
 
 No impedance control, no blind or buried vias, no slots, no edge plating.
 
@@ -62,7 +62,7 @@ class, and the 22 nF and 100 nF capacitors in C0G. Basic parts of the same value
 loudspeaker they work as microphones. In the signal path that is worth $6.14.
 
 **Economic PCBA** has limits that this board keeps: 2 to 50 pieces, 2, 4 or 6 layers, 0.8 to 1.6 mm thick, parts on one side only, standard stack-ups.
-JLCPCB adds the tooling holes itself. Three fiducials for the camera are on the board.
+JLCPCB adds the tooling holes itself, two or three unplated ones of 1.15 mm near the corners. Three fiducials for the camera are on the board.
 
 **The placement file.** The angles of the parts were worked out from JLCPCB's own library drawings and are checked again by `verify.py`. The boards are
 assembled from a picture that JLCPCB's engineers make after the order, not from the preview before it: look at that one (`production/smd/README.md`,

@@ -58,9 +58,9 @@ is a secondary winding, not earth.
   of new three-core cord will do. The earth wire is green or green-yellow and never thinner than the others. The thin
   wire of the controls has no place here.
 - **Earth:** first in, last out. It gets its own stud near the cord entry: an M4 screw through bare metal (scrape the
-  paint off), fixed with a nut of its own. On it: crimped ring, toothed washer, nut, second nut. Leave this wire longer
-  than the other two, so that it is the last to tear off. Only the transformer's screen and the wire from `J_CHS` may
-  share the stud.
+  paint off), fixed with a nut of its own. On it: the crimped ring of the mains earth, toothed washer, nut; this
+  nut is never opened again. Above it the rings of the transformer's screen and of the wire from `J_CHS`, then the last
+  nut; nothing else shares the stud. Leave the earth wire longer than the other two, so that it is the last to tear off.
 - **Never lift or interrupt the mains earth, not even through a capacitor.** Hum is cured on the board's side (the
   eight rules below), never here.
 - **The socket counts too.** All tests here end at the earth pin of the plug. A plug-in socket tester shows whether the
@@ -127,6 +127,10 @@ lead you do not use, each one singly. How to mount it: [docs/09](09-transformers
    | earth pin of the plug and bare metal of the chassis | below 0.5 Ω, after you have taken off what the meter shows with its two leads held together |
    | line pin and chassis, neutral pin and chassis, power switch on and off | open (above 1 MΩ) |
    | line pin and neutral pin | open with the switch off. With it on, the ohms of the primary. AS-0524 (calculated): about 13 Ω wired for 120 V, about 53 Ω wired for 230 V. **13 Ω and a 230 V socket: do not plug in.** The two primaries are in parallel and would burn out |
+   | **fuse taken out, switch off:** neutral pin of the plug and the end of the primary that does **not** go to the power switch (AS-0524: the BLACK side). Measure before you cover that joint | 0 Ω. Open: line and neutral are exchanged, or the fuse or the switch sits in the neutral wire. **None of the other tests shows this, and the amplifier would play; but with the switch off or the fuse blown the transformer still has mains voltage.** Put it right before you plug in, then put the fuse back |
+
+   North American plug, pins towards you, earth pin down: the neutral is on the right (it is not always the wider pin). A
+   European plug that fits both ways round has no fixed neutral: there one of its two pins must read 0 Ω.
 
 2. **Each secondary lead in its own terminal of a terminal strip**, connected to nothing else. Only the two leads that
    make the centre tap of the AS-0524, BLUE of secondary 1 and GREEN of secondary 2, share one terminal: that is `CT`.
@@ -146,7 +150,7 @@ lead you do not use, each one singly. How to mount it: [docs/09](09-transformers
    | 24 to 25 V between two leads, and there is no third | a single winding: ends to `AC`, `CT` empty, **`JP_BR` fitted** |
    | more than 26 V from one end to the tap | too much for this board: use the AS-0524 |
    | 48 to 50 V between two leads, no tap | **cannot be used on this board.** With `JP_BR` fitted more than 60 V would reach 50 V capacitors |
-   | 48 to 50 V between `CT` and one `AC` | `CT` and that `AC` are exchanged. Do not connect them so: again more than 60 V |
+   | 48 to 50 V between `CT` and one `AC` | these two are the ends of the winding, and the tap is on the **other** `AC`. Plug out, exchange `CT` with that other one, and measure again. **Do not connect them as they are:** again more than 60 V |
 
 The lamp does **not** protect the board from the last three: the board draws too little to light it. That is why
 this measurement comes first. When it is right: plug out, and on with
@@ -236,7 +240,8 @@ in the same order.
 ### Input jacks
 
 A switched jack has a third lug: a contact that touches the tip spring until a plug pushes the spring away. Without a
-plug it reads 0 Ω to the tip lug, with a plug in it is open. With two such jacks:
+plug it reads 0 Ω to the tip lug, with a plug in it is open. Which of the two is the tip lug: with a plug in the jack, the
+one that reads 0 Ω to the tip of the plug. With two such jacks:
 
 ```
 J_IN1 T ───── tip lug of jack 1
@@ -249,8 +254,10 @@ J_IN2 T       stays empty
 - Insulated jacks need a second sleeve wire: `J_IN2` `S` to the sleeve lug of jack 2. With metal jacks the panel does
   that, and a second wire would be a loop (rule 5).
 - With nothing plugged in the input is shorted and quiet. Either input works alone. With two plugs only input 1 plays.
-- **Check:** `J_IN1` `T` to `S` reads 0 Ω with nothing plugged in, and about 2.2 MΩ with an empty plug (no cable) in
-  either jack.
+- **Check** (metal jacks: only when both sit in the panel; on the bench hold their two sleeve lugs together): `J_IN1` `T`
+  to `S` reads 0 Ω with nothing plugged in, and about 2.2 MΩ with an empty plug (no cable) in either jack. Then a guitar
+  cable in one jack after the other: 0 Ω from the tip of its free plug to `J_IN1` `T`. Only this last test finds tip lug
+  and switch lug exchanged.
 - **Jacks without a switch contact:** tips to `J_IN1` `T` and `J_IN2` `T`; the board joins them. Both inputs then play
   at once, and with nothing plugged in the amplifier hums and hisses more. Do not mix the two ways: a contact that
   goes to ground in one empty jack would then silence the other.
@@ -261,7 +268,8 @@ costs up to 2.5 dB of level at middle settings of VOLUME. A 10 kΩ line input co
 tap up to 13 dB (calculated). It is not a return: there is no effects loop.
 
 You can use the third jack as a guitar input instead. Continue the chain: switch lug of jack 2 to the tip lug of
-jack 3 (not to the sleeve), switch lug of jack 3 to its own sleeve lug, nothing to `J_IN3`.
+jack 3 (not to the sleeve), switch lug of jack 3 to its own sleeve lug, nothing to `J_IN3` `T`. Insulated jacks need a
+third sleeve wire: `J_IN3` `S` to the sleeve lug of jack 3.
 
 ### Panel pots
 
@@ -441,12 +449,12 @@ follow it from point to point. The levels are in the table there.
 
 | What you notice | Cause |
 |---|---|
-| a guitar in one input is silent | tip lug and switch lug of that jack exchanged; `J_IN1` `T` to `S` must open when the plug goes in |
+| a guitar in one input is silent | tip lug and switch lug of that jack exchanged: from the tip of a cable plugged into it to `J_IN1` `T` there must be 0 Ω |
 | with nothing plugged in the amplifier hums | the chain of switch lugs is not closed (`J_IN1` `T` to `S` must read 0 Ω), or the jacks have no switch contact |
 | a control works backwards | `CCW` and `CW` of that pot exchanged |
 | a control works only at one end | the wiper is not on `W` |
 | MID CUT does nothing | the two outer lugs are used instead of the middle one and one outer one |
-| no tremolo, `LFO` stands at 8.5 V | a gang of SPEED is not connected |
+| no tremolo, `LFO` stands still, at 8.5 V or at another voltage between about 3 and 14 V | a gang of SPEED is not connected: at 8.5 V the one on `POT_SPD_A`, otherwise the one on `POT_SPD_B` |
 | SPEED changes the speed only a little, and the tremolo stops towards one end | one of its gangs is the other way round |
 | no tremolo, `LFO` wanders between 5.6 and 11.4 V | the pedal holds `TRM` to `G`, DEPTH is at 0, or the LED in `VTL1` is turned round (errata #56) |
 | no reverb, signal at `TK_IN`, none at `TK_OUT` | the two tank cables exchanged, a broken cable, or the wrong type of tank |

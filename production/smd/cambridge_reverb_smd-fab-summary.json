@@ -4,7 +4,7 @@
  "bom_lines": 32,
  "fiducials": 3,
  "files": {
-  "README.md": "8c0447a98f1183308236c0feaa479d09fd665c5a4f80a30dad8e9428ac14653a",
+  "README.md": "515d635d409ee7ca974e8ba794d0d43c37c55789b3e7651a3c67c188753d424d",
   "cambridge_reverb_smd-assembly-smd.pdf": "0d99d513f85b78c34097c12ab161b506e54ef4789fb2deacf162da45c2c8d47a",
   "cambridge_reverb_smd-assembly.pdf": "cefce1e2c65a469523079802917fd0c009379898a9c9922d549e7eb05c7b7f45",
   "cambridge_reverb_smd-cpl.csv": "62f27a4d4f0e30ade5a19b32f00646b5300824b94c8a43816dde2d569618e7c9",
@@ -41,6 +41,7 @@
  "npth": 4,
  "placements": 113,
  "pth": 193,
+ "thickness": 1.6,
  "via_in_pad": 0,
  "vias": 448,
  "w": 170.15,

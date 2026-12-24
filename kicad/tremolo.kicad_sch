@@ -235,7 +235,7 @@
     (property "Datasheet" "" (at 0 0 0)
       (effects (font (size 1.27 1.27)) hide)
     )
-    (property "Description" "LED/LDR optocoupler (vactrol) for tremolo modulation; pins 1=LED_K 2=LED_A 3=LDR_1 4=LDR_2 (PerkinElmer/Vactec numbering: 1 is the marked cathode)" (at 0 0 0)
+    (property "Description" "LED/LDR optocoupler (vactrol) for tremolo modulation; pins 1=LED_K 2=LED_A 3=LDR_1 4=LDR_2 (1 = pad K on the board; the lead marked + or LED+ is the anode, errata #56)" (at 0 0 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (symbol "VTL5C1_0_1"

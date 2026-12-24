@@ -16,7 +16,8 @@ They have been corrected many times since: [`errata.md`](errata.md) and the
 - "Recovered verbatim" means: this is what was written originally. It does not mean that it is
   right. Recovered text has been wrong at least six times (errata #19 to #22, #25, #35).
 - Where a section was only partially recovered, gaps were filled to keep the
-  document coherent. These spots are flagged with `[RECONSTRUCTED]`.
+  document coherent. The marks `[RECONSTRUCTED]` that showed these spots went in December 2026,
+  when the texts were written again after the present circuit.
 - Where two texts differ, [`kicad/gen/gen_kicad.py`](../kicad/gen/gen_kicad.py) wins over all
   of them: the schematics and both boards are made from it. After that the newest entry in
   [`errata.md`](errata.md) counts.

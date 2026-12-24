@@ -868,7 +868,7 @@ def build():
     s.frame(110, 6, 158, 40, "GROUNDS",
         "Two grounds, two symbols. Bars = PGND, the power ground: the charging pulses of C_main, the loudspeaker and the LM1875 return in it, in traces of their own. "
         "Triangle = GND, the signal ground: everything else, the two planes. They meet ONLY through the two 0R links on page 9: SPK_N - R_spk_rtn - PGND and SPK_N - R_gnd - GND (errata #32)."
-        + (" J_CHS is the one point where the chassis is bonded." if PROFILE == "smd" else "")
+        + (" The chassis is bonded in ONE place: by the sleeves of metal input jacks (then J_CHS stays empty) or, with insulated jacks, by one wire from J_CHS." if PROFILE == "smd" else "")
         + "\nThe diamonds (PWR_FLAG) are for KiCad's rule check only: +33V5 is fed through a fuse and GND through a link, and it does not look through either.")
     s.comp("PWR_FLAG","#FLG4","",118,34,{"1":"GND"})
 
@@ -1412,17 +1412,21 @@ def write_smd_project_files():
     for tbl in ("sym-lib-table", "fp-lib-table"):
         open(smd(tbl), "w").write(open(os.path.join(ROOT, tbl)).read().replace("${KIPRJMOD}/", "${KIPRJMOD}/../"))
 
+def write_files(sheets):
+    """Everything this script writes, for the profile that is set and the sheets of its build(). (verify.py does it in a copy and compares.)"""
+    write_primitives_lib()
+    for sh in sheets: sh.render()
+    write_root(sheets); write_project_file()
+    if PROFILE == "smd": write_smd_project_files()
+
 if __name__ == "__main__":
     import argparse, sys
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--profile", choices=("tht", "smd"), default=PROFILE,
                     help="footprint profile / output dir: tht -> kicad/, smd -> kicad/smd/")
     set_profile(ap.parse_args().profile)
-    write_primitives_lib(); sheets = build()
-    bad = net_problems() + layout_problems()
-    for sh in sheets: sh.render()            # (also when something is wrong: to look at it)
-    write_root(sheets); write_project_file()
-    if PROFILE == "smd": write_smd_project_files()
+    sheets = build(); bad = net_problems() + layout_problems()
+    write_files(sheets)                      # (also when something is wrong: to look at it)
     for b in bad: print(b)
     print(f"{len(bad)} PROBLEMS in the {PROFILE} schematic, see above" if bad else
           f"generated root + {len(sheets)} sheets, {len(COMPONENTS)} parts  [profile {PROFILE} -> {os.path.relpath(OUTDIR, os.path.join(ROOT, '..'))}]")

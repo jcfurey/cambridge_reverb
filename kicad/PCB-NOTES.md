@@ -64,7 +64,7 @@ The parts fit on these sizes, and on all larger ones:
 | Board | Sizes, width x height in mm |
 |---|---|
 | SMD | 163 x 103, **170 x 105** (101 is enough), 174 x 97, 184 x 92, 204 x 85 |
-| THT | **190 x 115**, 193 x 110, 209 x 104 |
+| THT | **190 x 115**, 193 x 110, 209 x 105 |
 
 The SMD board cannot be narrower than 163 mm, the THT board not narrower than 190 mm. 155 x 90 mm is too small for
 both. Only the two sizes in bold have been routed; for the others the parts were placed and no more.
@@ -89,7 +89,9 @@ The other steps are in `README.md`, "Changing something".
 - Signal ground on `F.Cu` stays 0.5 mm away from every trace, 1.0 mm from the sensitive ones (class HiZ below).
 - Ground vias join the planes: one beside every SMD ground pad, one every 5 mm along the edge, the rest on a grid of
   7.5 mm.
-- On the component side no trace runs between the pins of a small part. Power parts are the exception.
+- On the component side no foreign trace runs between the pins of a part. The exceptions are parts whose pins are all on
+  power or ground nets (classes HighCurrent and Power below), the bypass capacitors among them: on the SMD board
+  `BUFIN` passes between the pads of `C_byp3`.
 - The ground pins of leaded parts are joined to one plane only, `In1.Cu`, through narrow spokes, so that a hand iron can
   heat them.
 - On the outer sides there is no copper within 3.8 mm of the centre of a mounting hole. A screw head cannot touch

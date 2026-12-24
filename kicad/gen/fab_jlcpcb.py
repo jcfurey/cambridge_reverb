@@ -234,7 +234,7 @@ def board_facts(pcb):
     segs = [t for t in b.GetTracks() if t.GetClass() == "PCB_TRACK"]
     smt = [p for fp in b.GetFootprints() for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD]
     return dict(w=pcbnew.ToMM(bb.GetWidth()), h=pcbnew.ToMM(bb.GetHeight()), x0=pcbnew.ToMM(bb.GetLeft()), y0=pcbnew.ToMM(bb.GetTop()),
-                layers=b.GetCopperLayerCount(), pth=pth, npth=npth, vias=len(vias),
+                layers=b.GetCopperLayerCount(), thickness=pcbnew.ToMM(b.GetDesignSettings().GetBoardThickness()), pth=pth, npth=npth, vias=len(vias),
                 via_in_pad=sum(p.GetEffectiveShape(p.GetPrincipalLayer()).Collide(v.GetPosition(), v.GetWidth() // 2) for p in smt for v in vias),
                 fiducials=sum(fp.GetReference().startswith("FID") for fp in b.GetFootprints()),
                 min_via_drill=min(pcbnew.ToMM(v.GetDrill()) for v in vias), min_via_dia=min(pcbnew.ToMM(v.GetWidth()) for v in vias),
@@ -242,20 +242,22 @@ def board_facts(pcb):
                 min_hole=min(pcbnew.ToMM(min(p.GetDrillSize().x, p.GetDrillSize().y)) for fp in b.GetFootprints() for p in fp.Pads() if p.GetDrillSize().x > 0))
 
 # ---- README ------------------------------------------------------------------------------
-QUOTE_READ = "2026-12-23"
+QUOTE_READ = "2026-12-24"
 def table(head, rows):
     return "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head)] + rows) + "\n"
 
 def order_options(f, assembly):
-    """(option, choice), in the order of the page. All names stand in the public texts of the quote page (read on QUOTE_READ)."""
-    o = [("Base Material / Layers / Dimensions", f"FR-4 / 4 / {f['w']:.0f} × {f['h']:.0f} mm"), ("PCB Qty", "5"), ("Different Design / Delivery Format", "1 / Single PCB"), ("PCB Thickness", "1.6 mm"), ("PCB Color", "Green"),
-         ("Surface Finish", "LeadFree HASL (ENIG works too and costs more)"), ("Outer Copper Weight", "1 oz"), ("Inner Copper Weight", "0.5 oz, the default"),
-         ("Layer Stackup", "**JLC04161H-7628**, the default for 1.6 mm. The ground rules are made for its 0.21 mm prepreg: no other stack-up"),
-         ("Layer Sequence", "L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu`"), ("Via Covering", "Tented"),
+    """(option, choice), in the order of the page. All names stand in the public texts of the quote page (read on QUOTE_READ).
+    What has to fit the board, typed here or not, is compared with it by order_checks.py."""
+    o = [("Base Material / Layers / Dimensions", f"FR-4 / {f['layers']} / {f['w']:.0f} × {f['h']:.0f} mm"), ("PCB Qty", "5"), ("Different Design / Delivery Format", "1 / Single PCB"), ("PCB Thickness", f"{f['thickness']:g} mm"), ("PCB Color", "Green"),
+         ("Surface Finish", "LeadFree HASL, about $5.50 more than the preset with lead (ENIG works too and costs more)"), ("Outer Copper Weight", "1 oz"), ("Inner Copper Weight", "0.5 oz, the default"),
+         ("Specify Stackup", "Yes: a window opens. Choose the next line in it, then \"Confirm\" (no extra charge)"),
+         ("Layer Stackup", "**JLC04161H-7628**, what they take for 1.6 mm anyway. The ground rules are made for its 0.21 mm prepreg: no other stack-up"),
+         ("Layer Sequence", "L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu`"), ("Via Covering", "Plugged: preset for 4 layers, no extra charge (\"Tented\" is grey there). Not Untented"),
          ("Min via hole size/diameter", f"the class with 0.3 mm / 0.4 mm or larger, no extra charge (smallest here: {f['min_via_drill']:g} mm / {f['min_via_dia']:g} mm)"),
          ("Mark on PCB", "**Remove Mark**. (The text JLCJLCJLCJLC as a place for the order number ended in May 2026; there is none on this board)"),
          ("Electrical Test", "Flying Probe Fully Test"), ("Gold Fingers / Castellated Holes", "No / No"),
-         ("Confirm Production file", "**Yes**, and also **\"Do not confirm automatically\"**: else they go on by themselves after 48 hours"),
+         ("Confirm Production file", "**Yes** ($1.05), and also **\"Do not confirm automatically\"**: else they go on by themselves after 48 hours"),
          ("Product Description", "for the customs: whatever comes nearest to an audio amplifier")]
     if assembly:
         o += [("PCB Assembly", "on"), ("PCBA Type", "Economic"), ("Assembly Side", "Top Side"), ("PCBA Qty", "2: nobody has tested this design yet (5 only if you want to use them all: see \"What it costs\")"), ("Tooling holes", "Added by JLCPCB"),
@@ -270,7 +272,7 @@ def hand_table(got):
     return table(["What", "Where"], [[w, ", ".join(rs)] for w, rs in sorted(by.items(), key=lambda kv: (-len(kv[1]), kv[0]))])
 
 def readme(profile, f, comps, got, bom, name):
-    """The README.md of the package: every number in it comes from the board, the parts lists or the price snapshot."""
+    """The README.md of the package: sizes, counts and prices come from the board, the parts lists and the price snapshot. The order options and the advice are typed here."""
     import jlc_parts, jlc_cost, hand_parts
     smd = profile == "smd"; suffix = "-smd" if smd else ""; k = f"kicad/{'smd/' if smd else ''}"
     got = {r: ps for r, ps in got.items() if ps[0]["group"] == hand_parts.G_BOARD}                    # not the controls on the panel
@@ -298,7 +300,7 @@ def readme(profile, f, comps, got, bom, name):
                       "Placement preview: see that all parts lie on the board, nothing more. **Do not change the placement file because a part looks turned here**: JLCPCB calls this picture \"for reference only\"."]
     steps += ["Pay. Then wait for " + ("their two e-mails" if smd else "their e-mail") + ": see \"After you have paid\"."]
     t += "## Step by step\n\n" + "".join(f"{i}. {x}\n" for i, x in enumerate(steps, 1)) + "\n"
-    t += f"## Order options\n\nNames as on JLCPCB's page on {QUOTE_READ}; some are shown only after the zip is uploaded.\n\n" + order_options(f, smd) + "\n"
+    t += f"## Order options\n\nNames as on JLCPCB's page on {QUOTE_READ}; some are shown only after the zip is uploaded.\n\n" + order_options(f, smd) + "\nLeave everything that is not named here as it is preset.\n\n"
     t += (f"Holes: {f['pth']} plated pads + {f['vias']} vias, {f['npth']} unplated. Smallest track {f['min_track']:g} mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance\n"
           "control, no blind or buried vias, no via in a pad, no edge plating.\n\n")
     if smd:
@@ -321,6 +323,7 @@ def readme(profile, f, comps, got, bom, name):
     t += (f"- **\"Confirm Production File\".** Download it: the pictures on the page are for reference only. The folder `ok` in it holds their Gerber files, which are what gets made.\n"
           f"  Open them in a Gerber viewer and compare them with `{name}-view-*.svg`: outline, all four copper layers, holes, printed words.\n")
     if smd:
+        t += ("  Two or three more unplated holes of 1.15 mm near the corners, in this file or only on the finished boards, are right: JLCPCB's tooling holes for the assembly.\n  None may sit on a track.\n")
         t += ("- **\"Confirm Parts Placement\".** This, not the preview, is what the boards are assembled from. Look at each of these parts, not only at the first of a kind:\n"
               "  - `D1`, `D2`: \"−\" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.\n"
               "  - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the single pad.\n"

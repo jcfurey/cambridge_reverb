@@ -75,7 +75,7 @@ Run them from the top folder of the repository. Always name the board, `smd` or 
 | `kicad/gen/check.sh smd` | only KiCad's own rule checks, ERC and DRC | seconds |
 | `python3 kicad/gen/golden.py smd` | lists every difference between the present design and the accepted one | seconds |
 | `python3 kicad/gen/selftest.py` | tests the layout tools; for after a change to one of them | 3 minutes |
-| `python3 kicad/gen/gate_selftest.py` | plants faults and shows whether the gate finds them; for after a change to a check, and for a new layout | 15 minutes for both boards |
+| `python3 kicad/gen/gate_selftest.py` | plants faults and shows whether the gate finds them; for after a change to a check, and for a new layout | 15 minutes for both boards, up to 8 GB of memory |
 
 Exit code 0: everything passed. Any other: the last lines say what is wrong.
 

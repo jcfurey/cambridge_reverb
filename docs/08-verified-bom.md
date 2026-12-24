@@ -18,8 +18,10 @@
 > way.
 
 Do the checks **before** you order, all but one: the voltage of the transformer can be measured only when the new mains
-side is finished. What fails is replaced by the item in the last column; its order number is in the parts list, group
-"only if the original part is missing or unfit".
+side is finished. What fails is replaced by the item in the last column. Items with a name like `T1_NEW` are in the
+parts list, group "only if the original part is missing or unfit"; `MAINS_A`, `MAINS_B`, `HS_LM1875` and the SPEED pot
+in the groups before it. Jacks, loudspeaker, power switch and pedal are on no list: they have to fit your panel and
+cabinet.
 
 | Part | Check | Keep it if | Otherwise |
 |---|---|---|---|
@@ -60,4 +62,4 @@ US dollars, prices of 23 December 2026, before shipping and duty. For the SMD bo
 | what you buy and solder for one amplifier: heatsink, controls and one VTL5C1 included, wire and brackets not | 71 |
 | mains side, way A or B, without cord and small parts | 6 or 8 |
 | **first amplifier, when all originals can stay** | **about 145 to 185** |
-| if they cannot: transformer 20, two inductors 40, tank 33 euros; the pots are not priced | |
+| if they cannot: transformer 20, two inductors 40, tank 33 euros, five pots 16 | |

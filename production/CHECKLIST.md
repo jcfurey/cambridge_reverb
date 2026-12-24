@@ -32,9 +32,10 @@ order number belongs to the part, or what is really in the parcel. That is what 
       10 MΩ. If you have no insulation tester, let someone test it, or order the AS-0524. **Do not connect it to the mains yet:** its voltage is
       measured when the new mains side is finished. The board is the same for both transformers; `JP_BR` stays open (errata #26).
 - [ ] **The other old parts that stay have passed the checks** in [docs/08](../docs/08-verified-bom.md): reverb tank, pots, loudspeaker, MRB inductor,
-      jacks, pedal. What fails is ordered now as well: group "only if the original part is missing or unfit" of the parts list.
-- [ ] **Options that are easy to get wrong:** Mark on PCB = Remove Mark; stack-up JLC04161H-7628 with 0.5 oz inner copper; PCBA Economic, Top
-      Side, 2 pieces; Confirm Production file and Confirm Parts Placement = Yes, **both with "Do not confirm automatically"**.
+      jacks, pedal. What fails is ordered now as well: group "only if the original part is missing or unfit" of the parts list. Jacks, loudspeaker
+      and pedal are not on it: they have to fit your panel and cabinet.
+- [ ] **Options that are easy to get wrong:** Mark on PCB = Remove Mark; stack-up JLC04161H-7628 (set "Specify Stackup" to Yes first) with 0.5 oz inner
+      copper; PCBA Economic, Top Side, 2 pieces; Confirm Production file and Confirm Parts Placement = Yes, **both with "Do not confirm automatically"**.
 - [ ] **JLCPCB's Gerber viewer** shows the same as the six pictures `smd/cambridge_reverb_smd-view-*.svg`, layer by layer.
 - [ ] **The placement preview** is for reference only: see that all parts lie on the board, nothing more. Do not change the placement file because
       a part looks turned here.
@@ -48,7 +49,8 @@ The files that count are made by JLCPCB's engineers after the order. An e-mail t
 automatically" JLCPCB goes on by itself: 48 hours after the production file is ready, 72 hours after the placement file is ready.
 
 - [ ] **Confirm Production File:** download it, open the Gerber files of its folder `ok` in a Gerber viewer, and compare them with the six pictures
-      once more.
+      once more. Two or three more unplated holes of 1.15 mm near the corners, here or only on the finished boards, are right: JLCPCB's tooling
+      holes for the assembly. None may sit on a track.
 - [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1` and `D2`: the "−" (cathode) at the `K`. `Q1`, `Q2`, `Q_rec` and `Q_trem`:
       the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
       and write what is right.
@@ -78,7 +80,7 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
 - [ ] Heatsink here, with the two angle brackets that fasten it to the chassis (`HS_FIX`) and the insulating kit
       ([docs/05](../docs/05-thermal-placement.md)). The LM1875 never runs without it.
 - [ ] At hand: load resistor, series lamp in a covered holder, terminal strip, safety glasses, and a lead for the test tone (3.5 mm plug, 1 kΩ,
-      220 Ω). Only the load resistor is on the parts list. Wear the glasses when you switch on for the first time: an electrolytic capacitor that
+      220 Ω, 6.3 mm plug). Only the load resistor is on the parts list. Wear the glasses when you switch on for the first time: an electrolytic capacitor that
       is turned round can burst. Then [BRING-UP](BRING-UP.md), step 3.
 
 ## Only you can decide or do this

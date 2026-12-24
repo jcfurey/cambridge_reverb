@@ -28,7 +28,7 @@ Rebuild everything with `kicad/gen/build.sh smd`. A zip whose name ends in `-NOT
 
 ## Order options
 
-Names as on JLCPCB's page on 2026-12-23; some are shown only after the zip is uploaded.
+Names as on JLCPCB's page on 2026-12-24; some are shown only after the zip is uploaded.
 
 | Option | Choose |
 | --- | --- |
@@ -37,17 +37,18 @@ Names as on JLCPCB's page on 2026-12-23; some are shown only after the zip is up
 | Different Design / Delivery Format | 1 / Single PCB |
 | PCB Thickness | 1.6 mm |
 | PCB Color | Green |
-| Surface Finish | LeadFree HASL (ENIG works too and costs more) |
+| Surface Finish | LeadFree HASL, about $5.50 more than the preset with lead (ENIG works too and costs more) |
 | Outer Copper Weight | 1 oz |
 | Inner Copper Weight | 0.5 oz, the default |
-| Layer Stackup | **JLC04161H-7628**, the default for 1.6 mm. The ground rules are made for its 0.21 mm prepreg: no other stack-up |
+| Specify Stackup | Yes: a window opens. Choose the next line in it, then "Confirm" (no extra charge) |
+| Layer Stackup | **JLC04161H-7628**, what they take for 1.6 mm anyway. The ground rules are made for its 0.21 mm prepreg: no other stack-up |
 | Layer Sequence | L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu` |
-| Via Covering | Tented |
+| Via Covering | Plugged: preset for 4 layers, no extra charge ("Tented" is grey there). Not Untented |
 | Min via hole size/diameter | the class with 0.3 mm / 0.4 mm or larger, no extra charge (smallest here: 0.4 mm / 0.8 mm) |
 | Mark on PCB | **Remove Mark**. (The text JLCJLCJLCJLC as a place for the order number ended in May 2026; there is none on this board) |
 | Electrical Test | Flying Probe Fully Test |
 | Gold Fingers / Castellated Holes | No / No |
-| Confirm Production file | **Yes**, and also **"Do not confirm automatically"**: else they go on by themselves after 48 hours |
+| Confirm Production file | **Yes** ($1.05), and also **"Do not confirm automatically"**: else they go on by themselves after 48 hours |
 | Product Description | for the customs: whatever comes nearest to an audio amplifier |
 | PCB Assembly | on |
 | PCBA Type | Economic |
@@ -56,6 +57,8 @@ Names as on JLCPCB's page on 2026-12-23; some are shown only after the zip is up
 | Tooling holes | Added by JLCPCB |
 | Parts Selection | By Customer: the files name every part. (By JLCPCB costs a fee, and they choose) |
 | Confirm Parts Placement | **Yes** ($0.45), and also **"Do not confirm automatically"**: else they go on by themselves after 72 hours |
+
+Leave everything that is not named here as it is preset.
 
 Holes: 193 plated pads + 448 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
 control, no blind or buried vias, no via in a pad, no edge plating.
@@ -86,6 +89,8 @@ Both files are in "Order History" when JLCPCB's engineers have made them. An ord
 
 - **"Confirm Production File".** Download it: the pictures on the page are for reference only. The folder `ok` in it holds their Gerber files, which are what gets made.
   Open them in a Gerber viewer and compare them with `cambridge_reverb_smd-view-*.svg`: outline, all four copper layers, holes, printed words.
+  Two or three more unplated holes of 1.15 mm near the corners, in this file or only on the finished boards, are right: JLCPCB's tooling holes for the assembly.
+  None may sit on a track.
 - **"Confirm Parts Placement".** This, not the preview, is what the boards are assembled from. Look at each of these parts, not only at the first of a kind:
   - `D1`, `D2`: "−" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.
   - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the single pad.

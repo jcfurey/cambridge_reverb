@@ -94,7 +94,7 @@ NOTES = {
  "R_reg2b":"see R_reg2",
  "R_vbr1":"4.7k + 4.7k across 17 V draw 1.8 mA: with 47 uF the reference follows the rail within half a second, before the LM1875 wakes (errata #50)","R_vbt1":"see R_vbr1","R_vb31":"see R_vbr1",
  "J_CHS":"bond the chassis in ONE place: through input jacks that are not insulated (then leave this empty), or with insulated jacks by one wire from here",
- "J_IN3":"behind 10k from the volume pot's wiper: good as a send; what is fed in here is mixed with the dry signal",
+ "J_IN3":"behind 10k from the volume pot's wiper: at most a line output into 100k or more, neither a guitar input nor a return (errata #63)",
  "R_jb":"with R_g1 1.1M together: a DC return, not a load",
  "D_in":"5 V, 20 pF (errata #55)","D_fst":"the line ends at a transistor's base (errata #55)",
  "Q1":"pads 1-2-3 = drain - source - gate (errata #18)","Q2":"see Q1","Q_rec":"see Q1",

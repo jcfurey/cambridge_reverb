@@ -31,11 +31,13 @@ moved, say) after which the board has not been built again; the board is then st
   golden        schematic, board and project settings equal the accepted reference golden/<profile>.json
   by hand       every terminal is on the net that golden/by_hand.txt gives it, in the schematic
                 and on the board; the words beside the wiring pads say the same
-  parity        schematic == board: parts, values, footprints, "not fitted", nets, links
+  parity        schematic == board: parts, values, footprints, "not fitted", nets, links; and gen_kicad.py would
+                write the same circuit, notes, net classes and rules today
   packages      each lead of the ordered part goes into the hole wired for it: function, position,
                 hole size, polarity mark; four mounting holes; mask and paste openings
   values        dividers, gains and the regulator voltage worked out from the part values; polarity and
-                rated voltage of every electrolytic against the worst case
+                rated voltage of every electrolytic against the worst case; the voltages printed on the
+                sheets beside the test points against the simulation
   silkscreen    every part labelled on the front, legal sizes, warnings where they are needed
   JLCPCB limits the project's DRC constraints are at or above JLCPCB's published ones
   grounding, ground loops, offsets, RF rules, crosstalk   layout_checks.py: the finished copper
@@ -45,7 +47,7 @@ moved, say) after which the board has not been built again; the board is then st
   WHOLE AMP     spice_checks_power.py: spice/results/full_amp.txt was calculated from this schematic (it
                 takes minutes, so it is not made again here) and is inside its limits
 """
-import argparse, collections, glob, hashlib, json, math, os, re, shutil, sys, tempfile
+import argparse, collections, glob, hashlib, json, math, os, re, shutil, sys, tempfile, types
 def options():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("profile", nargs="?", default="smd", choices=("smd", "tht"))
@@ -54,7 +56,7 @@ def options():
     return ap.parse_args()
 if __name__ == "__main__" and not options().no_spice:      # before a module that does not load can end this run: the old report says "all passed"
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reports", f"verify-{options().profile}.txt"), "w") as f: f.write("verify.py was started\nINCOMPLETE: it stopped before the first check.\n")
-from gate import ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic
+from gate import ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic, sexpr, child, children
 import golden, layout_checks, order_checks, spice_checks
 
 ROWS = os.path.join(golden.DIR, "rows.json")
@@ -314,11 +316,30 @@ def check_parity(rep, ctx):
 def check_source(rep, ctx):
     """The next build starts from gen_kicad.py. A change made there and not built yet, or made in KiCad and not there, shows here and not on the next board."""
     import gen_kicad as g
-    g.set_profile(ctx.profile); g.COMPONENTS.clear(); g.build(); C = {c["ref"]: c for c in g.COMPONENTS if not c["ref"].startswith("#")}; n = ctx.net
+    g.set_profile(ctx.profile); g.COMPONENTS.clear(); sheets = g.build(); C = {c["ref"]: c for c in g.COMPONENTS if not c["ref"].startswith("#")}; n = ctx.net
     want = {(r, str(p)): net for r, c in C.items() for p, net in c["nets"].items()}
     bad = [f"{r}.{p}: sheet {n.pins.get((r, p), 'nothing')}, gen_kicad.py {want.get((r, p), 'nothing')}" for r, p in sorted(set(want) | set(n.pins)) if want.get((r, p)) != n.pins.get((r, p))]
     bad += [f"{r}: sheet {n.vals.get(r)} {n.fps.get(r)}, gen_kicad.py {c['value']} {c['fp']}" for r, c in sorted(C.items()) if (n.vals.get(r), n.fps.get(r)) != (c["value"], c["fp"])]
-    rep.add("parity", want and not bad, f"gen_kicad.py draws these sheets today: the same {len(want)} terminals, {len(C)} values and footprints" if want and not bad else f"the sheets are not what gen_kicad.py draws today: {some(bad)} -- run build.sh")
+    # ... and the rest of what it writes: notes with the voltages at the test points, title blocks, net classes with their nets, rules. It writes all of it once more in a
+    # temporary folder, and the CONTENT is compared: a sheet or project that somebody only saved in KiCad has another form, and nothing is wrong with it
+    tree = os.path.dirname(ctx.sch) if ctx.profile == "tht" else os.path.dirname(os.path.dirname(ctx.sch)); keep = g.ROOT, g.OUTDIR; n_notes = 0
+    def drawing(f): top = sexpr(open(f, encoding="utf-8").read())[0]; return collections.Counter(x[1] for x in children(top, "text")), child(top, "title_block")
+    def classes(pcb): return {f"{x['pattern']} in {x['netclass']}" for x in json.load(open(os.path.splitext(pcb)[0] + ".kicad_pro", encoding="utf-8"))["net_settings"]["netclass_patterns"]}
+    with tempfile.TemporaryDirectory(prefix="drawn_") as d:
+        os.mkdir(os.path.join(d, "symbols"))
+        for f in ("cambridge_reverb.kicad_pro", "cambridge_reverb.kicad_dru", "sym-lib-table", "fp-lib-table"): shutil.copy(os.path.join(tree, f), d)
+        try:
+            g.ROOT = d; g.set_profile(ctx.profile); g.write_files(sheets)
+            for f in sorted(glob.glob(os.path.join(g.OUTDIR, "*.kicad_sch"))):
+                name = os.path.basename(f); (notes, title), (there, title_there) = drawing(f), drawing(os.path.join(os.path.dirname(ctx.sch), name)); n_notes += sum(notes.values())
+                bad += [f"{name}: gen_kicad.py has the note '{x[:60]}', the sheet has not" for x in notes - there] + [f"{name}: a note that is not in gen_kicad.py: '{x[:60]}'" for x in there - notes]
+                if title != title_there: bad.append(f"{name}: another title block")
+            pcb = os.path.join(g.OUTDIR, os.path.basename(ctx.pcb)); now, there = classes(pcb), classes(ctx.pcb)
+            bad += [f"net class only in gen_kicad.py: {x}" for x in sorted(now - there)] + [f"net class only in the project: {x}" for x in sorted(there - now)]
+            bad += [f"project (reference = what gen_kicad.py writes): {x}" for x in golden.differences(golden.project_state(types.SimpleNamespace(pcb=pcb)), golden.project_state(ctx))]
+        finally: g.ROOT, g.OUTDIR = keep
+    rep.add("parity", want and n_notes and not bad, f"gen_kicad.py draws these sheets today: the same {len(want)} terminals, {len(C)} values and footprints, {n_notes} notes, net classes and rules" if want and n_notes and not bad
+            else f"the sheets are not what gen_kicad.py draws today: {some(bad)} -- run build.sh (it overwrites what was changed in KiCad and not in gen_kicad.py)")
 
 def fit(want, got):
     """Shift and turn (no mirror image) that brings the points `want` best onto `got`: (that mapping, the largest miss)."""
@@ -453,6 +474,19 @@ def check_voltages(rep, ctx):
     rep.add("values", far <= 0.6 and not high and not lost, f"the voltages used here are those of spice/results/full_amp.txt: at most {far:.2f} V apart ({net}; limit 0.6), none simulated higher than its worst case here"
             if far <= 0.6 and not high and not lost else f"voltages typed in verify.py against spice/results/full_amp.txt: {some(([f'{net} is {far:.2f} V off'] if far > 0.6 else []) + high + ['no simulated value for ' + n for n in lost])}")
 
+def check_test_points(rep, ctx):
+    """What the sheets print beside the test points ("12.0 V (8.5 - 14)") against the same simulation: the voltage at 120 V mains, and those at 108 and
+    132 V inside the brackets (which leave room for the parts' tolerances too). LFO moves: its text says how far, and no fixed voltage is right for it."""
+    import gen_kicad as g
+    sim = {(c, n): float(v) for c, n, v in re.findall(r"^dc\.(\w+)\.(\S+) = (-?[\d.]+) V$", result("full_amp.txt"), re.M)}; sim.update({(c, "GND"): 0.0 for c in ("108V", "120V", "132V")})
+    bad, n = [], 0
+    for _, ref, _, net, text in g.TEST_POINTS:
+        if ref not in ctx.vals or text.startswith("swings"): continue
+        n += 1; m = re.match(r"(\d+(?:\.\d+)?) V(?: \((\d+(?:\.\d+)?) - (\d+(?:\.\d+)?)\))?", text); low, idle, high = (sim.get((c, net), float("nan")) for c in ("108V", "120V", "132V"))
+        if not m or not abs(float(m[1]) - idle) <= max(0.1, 0.015 * idle): bad.append(f"{ref} on {net}: '{text}', simulated {idle:g} V")
+        elif m[2] and not (float(m[2]) - 0.5 <= low and high <= float(m[3]) + 0.5): bad.append(f"{ref} on {net}: '{text}', simulated {low:g} V at 108 V and {high:g} V at 132 V mains")
+    rep.add("values", n and not bad, f"the voltages printed beside {n} test points are those of spice/results/full_amp.txt" if not bad else f"voltages printed beside the test points: {some(bad)}")
+
 def check_silk(rep, ctx):
     pcbnew, b = ctx.pcbnew, ctx.board; missing, small = [], []
     for fp in b.GetFootprints():
@@ -476,7 +510,7 @@ def check_jlc(rep, ctx):
     rep.add("JLCPCB limits", gap and float(gap[1]) >= 0.15, f"silkscreen text at least {gap[1] if gap else 'no'} mm off every pad (rule silk_to_pad; JLCPCB 0.15)")
 
 CHECKS = (("ERC", check_erc), ("ERC", check_drawings), ("DRC", check_drc), ("DRC", check_rules), ("DRC", check_left_out), ("golden", check_golden), ("by hand", check_by_hand), ("parity", check_parity), ("parity", check_source),
-          ("packages", check_packages), ("packages", check_openings), ("values", check_values), ("values", check_electrolytics), ("values", check_voltages), ("silkscreen", check_silk), ("silkscreen", check_labels), ("JLCPCB limits", check_jlc))
+          ("packages", check_packages), ("packages", check_openings), ("values", check_values), ("values", check_electrolytics), ("values", check_voltages), ("values", check_test_points), ("silkscreen", check_silk), ("silkscreen", check_labels), ("JLCPCB limits", check_jlc))
 MODULES = (("layout", layout_checks), ("order package", order_checks), ("SPICE", spice_checks))
 
 # ================================================================= the run

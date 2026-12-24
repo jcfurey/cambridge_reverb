@@ -15,6 +15,7 @@
 #
 # The full test is kicad/gen/verify.py; from a changed generator to the order package: kicad/gen/build.sh.
 set -euo pipefail
+export LC_ALL=C.UTF-8 LC_MESSAGES=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en      # English reports, whatever language the desktop has (KiCad passes over a C locale and takes the next variable: so all of them)
 cd "$(dirname "$0")/../.."
 P=${1:-tht}; MODE=${2:---no-regen}
 case "$P" in

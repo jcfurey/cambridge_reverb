@@ -4,7 +4,7 @@
  "bom_lines": 0,
  "fiducials": 0,
  "files": {
-  "README.md": "5d3355ed3c431a12512559762393d49a77d0f21e0d0304e4660ae5361f6345a3",
+  "README.md": "30e60077f6f1ae056c99b6fd47e5a0433ef8515d0f2541820ac3b5615bf14d16",
   "cambridge_reverb_tht-assembly.pdf": "cff082bcf5c568c824c806d280bde5f8c630a82add2862ea2c7be5dfb1b0c874",
   "cambridge_reverb_tht-gerbers.zip": "29d60ea28d4a215b179e02ee6ee302cad4a4b0dccada18a28fda9198b5a5ea8a",
   "cambridge_reverb_tht-view-B_Cu.svg": "0af1dba40f6389e588db74e3920e00941f8f0a7eb7be279d1a76b57927ca376a",
@@ -39,6 +39,7 @@
  "npth": 4,
  "placements": 0,
  "pth": 414,
+ "thickness": 1.6,
  "via_in_pad": 0,
  "vias": 434,
  "w": 190.15,

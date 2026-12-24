@@ -369,8 +369,17 @@ def check_package(rep, ctx):
             if not bad else f"drill files and outline: {listed(bad)}")
     if p == "smd":
         fid = sum(fp.GetReference().startswith("FID") for fp in ctx.board.GetFootprints()); rep.add(G, fid >= 3, f"{fid} fiducials on the assembled side (needed 3)")
+    # the options that the README tells the owner to choose, against the board itself (fab_jlcpcb.py has most of them as plain text)
+    k = ctx.board; n = k.GetCopperLayerCount(); t = k.GetDesignSettings().GetBoardThickness() / 1e6; drill, wide = (min((f(v) for v in vias), default=0) / 1e6 for f in (lambda v: v.GetDrill(), lambda v: v.GetWidth()))
+    order = {"Base Material / Layers / Dimensions": f"FR-4 / {n} / {w:.0f} × {h:.0f} mm", "PCB Thickness": f"{t:g} mm", "Outer Copper Weight": "1 oz", "Inner Copper Weight": "0.5 oz",
+             "Layer Stackup": f"JLC{n:02d}{10 * t:.0f}1H-7628",       # their name for it: layers, thickness, 1 oz outside, half an ounce inside, type of prepreg (track_graph.py, rf_audit.py, crosstalk_audit.py count with it)
+             "Layer Sequence": ", ".join(f"L{i} = `{pcbnew.BOARD.GetStandardLayerName(l).replace('.', '_')}`" for i, l in enumerate((pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu), 1)),
+             "Min via hole size/diameter": f"smallest here: {drill:g} mm / {wide:g} mm", **({"Assembly Side": "Top Side"} if p == "smd" else {})}
+    told = dict(re.findall(r"(?m)^\| ([^|\n]+) \| ([^|\n]+) \|$", open(os.path.join(folder, "README.md"), encoding="utf-8").read())) if "README.md" in here else {}
+    lack = [f"{o}: it says '{told.get(o, 'nothing')[:60]}', the board needs {x}" for o, x in order.items() if not re.search(rf"(?<![\d.]){re.escape(x)}(?!\d)", told.get(o, ""))]
+    rep.add(G, not lack, f"order options in README.md: size, layers and their sequence, thickness, stack-up, copper, smallest via{', assembly side' if p == 'smd' else ''} are those of the board" if not lack else f"order options in README.md: {listed(lack, 6)}")
     # b. the whole package once more from the board, file by file
-    f = name + "-fab-summary.json"; s = json.load(open(os.path.join(folder, f))) if f in here else {}; kicad = sh(["kicad-cli", "version"]).stdout.strip(); mine = [n for n in here if n not in (zips[0], "bom-jlcpcb.csv")]
+    f = name + "-fab-summary.json"; s = json.load(open(os.path.join(folder, f))) if f in here else {}; kicad = sh(["kicad-cli", "version"]).stdout.strip(); mine = [n for n in here if n != zips[0] and not (p == "smd" and n == "bom-jlcpcb.csv")]
     if s.get("kicad") != kicad:                               # another KiCad draws the same board with other Gerber commands: the checksums must do
         sums = s.get("files", {}); why = f"made with KiCad {s.get('kicad')}, this is {kicad}, so compared by checksum only"
         rep.add(G, s.get("board_sha256") == fab_jlcpcb.sha256(ctx.pcb), f"the package was made from this board file ({why})" if s.get("board_sha256") == fab_jlcpcb.sha256(ctx.pcb) else f"the package is NOT of this board file ({why}) -- {redo}")

@@ -30,6 +30,7 @@
 # (closed loops, loop areas, crosstalk ... depend on the way the router takes): 60, 50, 40, 70. VIA_COST="50" pins one,
 # "50 40" two. The same tree and the same version of KiCad and its footprint libraries give the same board, byte for byte.
 set -euo pipefail
+export LC_ALL=C.UTF-8 LC_MESSAGES=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en      # English reports, whatever language the desktop has (KiCad passes over a C locale and takes the next variable: so all of them)
 
 main() {        # (all of it is read before anything runs: the file may be edited meanwhile)
 P=${1:-smd}; MODE=${2:-}

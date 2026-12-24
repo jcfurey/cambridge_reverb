@@ -718,9 +718,9 @@
   "warning": "connection_width copper_sliver duplicate_footprints extra_footprint footprint_symbol_field_mismatch footprint_symbol_mismatch footprint_type_mismatch holes_co_located isolated_copper lib_footprint_issues mirrored_text_on_front_layer missing_courtyard missing_footprint missing_tuning_profile net_conflict nonmirrored_text_on_back_layer npth_inside_courtyard padstack pth_inside_courtyard silk_edge_clearance silk_over_copper silk_overlap text_height text_thickness track_dangling via_dangling"
  },
  "ERC severity levels": {
-  "error": "bus_definition_conflict bus_entry_needed bus_to_bus_conflict bus_to_net_conflict different_unit_footprint different_unit_net duplicate_reference duplicate_sheet_names extra_units hier_label_mismatch label_dangling missing_power_pin pin_not_connected pin_not_driven power_pin_not_driven unannotated undefined_netclass unit_value_mismatch unresolved_variable wire_dangling",
+  "error": "bus_definition_conflict bus_entry_needed bus_to_bus_conflict bus_to_net_conflict conflicting_netclasses different_unit_footprint different_unit_net duplicate_reference duplicate_sheet_names extra_units hier_label_mismatch label_dangling missing_power_pin pin_not_connected pin_not_driven power_pin_not_driven unannotated undefined_netclass unit_value_mismatch unresolved_variable wire_dangling",
   "ignore": "footprint_filter four_way_junction single_global_label",
-  "warning": "endpoint_off_grid field_name_whitespace footprint_link_issues ground_pin_not_ground isolated_pin_label label_multiple_wires lib_symbol_issues lib_symbol_mismatch missing_bidi_pin missing_input_pin missing_unit multiple_net_names net_not_bus_member no_connect_connected no_connect_dangling pin_to_pin same_local_global_label similar_label_and_power similar_labels similar_power simulation_model_issue stacked_pin_name unconnected_wire_endpoint"
+  "warning": "endpoint_off_grid field_name_whitespace footprint_link_issues global_label_dangling ground_pin_not_ground isolated_pin_label label_multiple_wires lib_symbol_issues lib_symbol_mismatch missing_bidi_pin missing_input_pin missing_unit multiple_net_names net_not_bus_member no_connect_connected no_connect_dangling pin_to_pin same_local_global_label similar_label_and_power similar_labels similar_power simulation_model_issue stacked_pin_name unconnected_wire_endpoint"
  },
  "ERC pin conflict rows": [
   "0 0 0 0 0 0 1 0 0 0 0 2",
@@ -778,6 +778,10 @@
   "TDK FG28C0G1H222JNT06": "Digi-Key 445-173487-1-ND | LCSC -",
   "TDK FG28C0G1H330JNT06": "Digi-Key 445-173492-1-ND | LCSC -",
   "TDK FG28C0G1H471JNT06": "Digi-Key 445-173500-1-ND | LCSC -",
+  "TT Electronics/BI P160KNP-0EC15A100K": "Digi-Key 987-1717-ND | LCSC -",
+  "TT Electronics/BI P160KNP-0EC15A250K": "Digi-Key 987-1720-ND | LCSC -",
+  "TT Electronics/BI P160KNP-0EC15B100K": "Digi-Key 987-1723-ND | LCSC -",
+  "TT Electronics/BI P160KNP-0EC15B250K": "Digi-Key 987-1725-ND | LCSC -",
   "Taiwan Alpha RV16A01F-41-15R-B250K": "Digi-Key - | LCSC - | in the remarks: 118-PDB182-K420K-104C-ND",
   "Texas Instruments LM1875T/NOPB": "Digi-Key LM1875T/NOPB-ND | LCSC - and Digi-Key LM1875T/NOPB-ND | LCSC - | in the remarks: C383068",
   "Texas Instruments TL072IP": "Digi-Key 296-14997-5-ND | LCSC - | in the remarks: 296-1775-5-ND",

@@ -52,12 +52,13 @@ simulated. **Circuit and boards have changed. Do not order from files of Novembe
 - **Errata #58 (high) —** the old gate let 358 of 897 (SMD) and 351 of 865 (THT) planted slips
   through; now none. `verify.py` compares every terminal with a table typed from the data
   sheets (`kicad/gen/golden/by_hand.txt`) and the design with an accepted reference, and
-  checks package drawings and ratings: 241 rows for the SMD board, 234 for the THT board; it
+  checks package drawings and ratings: 243 rows for the SMD board, 236 for the THT board; it
   had 90 and 79.
 - **Errata #58, second part —** 71 more faults were planted and 16 still got through; all of them
   are caught now. The gate reads the copper from the Gerber files themselves and compares it
-  with the schematic, the numbers of the parts JLCPCB fits with its catalogue, and the sheets
-  with what `gen_kicad.py` draws today. The shops' numbers of the parts you buy yourself belong
+  with the schematic, the numbers of the parts JLCPCB fits with its catalogue, the order
+  options in the README with the board, and the sheets, net classes and rules with what
+  `gen_kicad.py` writes today. The shops' numbers of the parts you buy yourself belong
   to the accepted reference; whether they were right when accepted, no script can know.
 - The copper audits follow the tracks themselves and calculate with the circuit of the board;
   the crosstalk audit takes all pairs of nets.
@@ -93,7 +94,7 @@ simulated. **Circuit and boards have changed. Do not order from files of Novembe
 
 **Documents**
 - **Errata #45 (critical) —** the advice to lift the mains earth through a capacitor is gone.
-  Part 3 begins with the mains side.
+  Part 3 begins with the mains side, and its ohmmeter tests also find line and neutral exchanged.
 - **Errata #53 (high) —** the wiring of the old line-reverse switch has to come out before the
   MID CUT toggle goes in.
 - **Errata #52 (high) —** no trimming of the drains: all three source resistors stay 2.2 k.

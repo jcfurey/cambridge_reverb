@@ -83,7 +83,7 @@ change it. That would rename more than a hundred parts (`R_fb` would become `R_f
 | Update PCB from Schematic (F8) | **no**: it insists on annotating first and then renames those parts on the board. It adds and removes nothing |
 | Update Schematic from PCB | **no** (not tried) |
 | Update / Change Footprints from Library (board window) | **no** (not tried): the boards leave out the copper that a through-hole pad has no use for on the inner layers, and this would bring it back |
-| save a sheet | not needed. If it happened: the circuit is unchanged, the file is in KiCad 8's own format, and the next run of the script writes it back |
+| save a sheet | not needed. If it happened: the circuit is unchanged, all sheets are in KiCad 8's own format, `gen/verify.py` still passes (tried with both boards), and the next build writes them back |
 
 To compare board and schematic in the windows without annotating:
 

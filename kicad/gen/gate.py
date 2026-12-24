@@ -16,7 +16,7 @@ if not os.environ.get("KICAD_CONFIG_HOME"):
     import atexit; _d = os.environ["KICAD_CONFIG_HOME"] = tempfile.mkdtemp(prefix="kicad-config-"); atexit.register(shutil.rmtree, _d, True)
     if os.path.exists("/usr/share/kicad/template/fp-lib-table"):        # (else KiCad writes it at the first ERC, and a DRC before that finds no library)
         os.mkdir(os.path.join(_d, "8.0")); shutil.copy("/usr/share/kicad/template/fp-lib-table", os.path.join(_d, "8.0"))
-os.environ.update(LC_ALL="C.UTF-8", LANGUAGE="en")
+os.environ.update(LC_ALL="C.UTF-8", LC_MESSAGES="C.UTF-8", LANG="C.UTF-8", LANGUAGE="en")        # (KiCad passes over a C locale and takes the next variable: so all of them)
 PROF = {"tht": dict(dir="kicad", sch="cambridge_reverb.kicad_sch", pcb="cambridge_reverb.kicad_pcb"),
         "smd": dict(dir="kicad/smd", sch="cambridge_reverb_smd.kicad_sch", pcb="cambridge_reverb_smd.kicad_pcb")}
 

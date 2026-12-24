@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the gate find what it is there to find? Plants known faults and shows which rows of verify.py go red.
 
-    python3 kicad/gen/gate_selftest.py              # both boards, all faults: about fifteen minutes
+    python3 kicad/gen/gate_selftest.py              # both boards, all faults: about fifteen minutes, up to 8 GB of memory
     python3 kicad/gen/gate_selftest.py smd --quick  # without the complete runs of the layout, order and SPICE rows
     python3 kicad/gen/gate_selftest.py smd --random # every single slip the generator could make in a pin, net, part or value
 
@@ -89,6 +89,13 @@ def in_generator(change):
         import gen_kicad as g; build = g.build
         def spoiled(): out = build(); change({c["ref"]: c for c in g.COMPONENTS}, g.SHEETS_BUILT); return out
         g.build = spoiled; f.undo = lambda: setattr(g, "build", build)
+    return plant
+def in_settings(name, change):
+    """The same for a table of gen_kicad.py that is not part of the circuit."""
+    def plant(f):
+        import gen_kicad as g; was = getattr(g, name); new = change(copy.deepcopy(was))
+        if new == was: raise LookupError(f"nothing to change in {name}")
+        setattr(g, name, new); f.undo = lambda: setattr(g, name, was)
     return plant
 def remark_over_part(_, sheets): q = sheets[0].parts[0]; sheets[0].note("a remark right across the first symbol of this sheet", q["x"] / 2.54 - 3, q["y"] / 2.54, 30)
 def longest_away(k, b):
@@ -224,6 +231,10 @@ SHEETS = [                                                              # faults
     ("the generator's list of parts: a net with a single pin", "ERC, parity", in_generator(lambda C, _: C["R_fb"]["nets"].update({"1": "PA_1NV"}))),
     ("another value in the generator, the board not built again", "parity", in_generator(lambda C, _: C["R_gain"].update(value="4.7k"))),
     ("the generator writes a remark over a part", "ERC", in_generator(remark_over_part)),
+    ("a net put into another class in the generator, the board not built again", "parity", in_settings("NET_CLASSES", lambda c: {**c, "HighCurrent": c["HighCurrent"].replace(" PA_OUT", "")})),
+    ("a clearance changed in the generator, the board not built again", "parity", in_settings("SMD_RULES", lambda r: {**r, "hc_to_signal": 1.5}), "smd"),
+    ("another sentence in the generator, the sheets not written again", "parity", in_generator(lambda _, sheets: sheets[0].notes[-1].update(text="something else"))),
+    ("a voltage beside a test point changed on the sheet alone", "parity", lambda f: f.text("preamp.kicad_sch", r"12\.0 V", "1.2 V")),
 ]
 def severity(*tests): return lambda f: f.project(lambda d: d["board"]["design_settings"]["rule_severities"].update({t: "ignore" for t in tests}))
 PROJECT = [
@@ -398,6 +409,8 @@ TREES = [
         ("1k and 10k: LCSC numbers exchanged, table and BOM alike", "order package", "in JLCPCB's catalogue", Edit(BOM, exchanged("C17513", "C17414")), "smd"), ("... (the table)", "order package", "wrong part in the BOM", Edit("kicad/gen/jlc_parts.py", exchanged("C17513", "C17414")), "smd"),
         ("Gerber: three pads under solder mask", "order package", "not in F_Mask", Zip(mask_closed)), ("Gerber: via holes 0.3 mm", "order package", "drill files and outline", Zip(smaller_drill)), ("Gerber: the two inner layers exchanged", "order package", "are not in its file", Zip(layers_exchanged)),
         ("Gerber: a stripe of copper across the board", "order package", "are one piece of copper", Zip(stripe)),
+        ("README: the order options of a thinner board with other inner layers", "order package", "order options .*PCB Thickness.*Layer Sequence", Edit("production/{profile}/README.md", lambda t: t.replace("| 1.6 mm |", "| 0.8 mm |").replace("L2 = `In1_Cu`, L3 = `In2_Cu`", "L2 = `In2_Cu`, L3 = `In1_Cu`"))),
+        ("a parts list for JLCPCB in the folder of the board they do not assemble", "order package", r"does not belong there: \['bom-jlcpcb.csv'\]", Tree(lambda tree: shutil.copy(os.path.join(tree, "bom", "bom.csv"), os.path.join(tree, "production", "tht", "bom-jlcpcb.csv"))), "tht"),
         ("Gerber: no part names", "order package", "no name on the silkscreen", Zip(names_missing))]),
 ]
 
@@ -456,7 +469,8 @@ def in_files(score, base, tmp):
         for title, faults, checks in (("the drawing", SHEETS, pick("check_erc", "check_drawings", "check_golden", "check_by_hand", "check_parity", "check_source")), ("the project file", PROJECT, pick("check_drc", "check_golden", "check_jlc")),
                                       ("the file of custom rules", RULES, pick("check_rules", "check_golden", "check_jlc")), ("copper", COPPER, pick("check_drc", "check_left_out"))):
             score.head(title); clean = score.unspoiled(check(fresh(), checks))
-            for what, must, plant in faults:
+            for what, must, plant, *only in faults:
+                if only and only[0] != base.profile: continue
                 f = fresh(); why = tried(plant, f); score.note(what, must.split(", "), [] if why else [g for g, _ in check(f, checks, clean)], why)
     finally: verify.ROOT = keep
 
@@ -485,7 +499,7 @@ def in_trees(score, base, tmp):
         return shutil.copytree(ROOT, os.path.join(tmp, name), ignore=lambda d, fs: {f for f in fs if f in (".git", "datasheets", "photos", "routing", "__pycache__") or f.endswith((".part", ".jar")) or d.endswith("production") and f == other})
     def plant(tree, how, b):
         if isinstance(how, Edit):
-            f = os.path.join(tree, how.path.format(dir=p["dir"], tail=tail)); t = open(f, encoding="utf-8", newline="").read(); u = how.change(t)
+            f = os.path.join(tree, how.path.format(dir=p["dir"], tail=tail, profile=base.profile)); t = open(f, encoding="utf-8", newline="").read(); u = how.change(t)
             if u == t: raise LookupError(f"nothing to change in {how.path}")
             open(f, "w", encoding="utf-8", newline="").write(u)
         elif isinstance(how, Zip): spoil_zip(tree, how.change)
@@ -522,6 +536,11 @@ def numbers(score, base):
     volts = pick("check_voltages"); clean = score.unspoiled(red(rows(base, volts))); verify.result = other("dc.120V.+17V", 1)
     try: score.note("the +17 V rail simulated 1 V higher than the table for the ratings has it", ["values"], [g for g, _ in red(rows(base, volts), clean)])
     finally: verify.result = result
+    import gen_kicad as g; points = pick("check_test_points"); clean = score.unspoiled(red(rows(base, points))); keep = g.TEST_POINTS
+    for what, old, new in (("beside a test point the sheet prints a tenth of its voltage", "12.0 V (", "1.2 V ("), ("... or a range that 132 V mains leaves", "33 V (30 - 37)", "33 V (30 - 34)")):
+        g.TEST_POINTS = [(*t[:-1], t[-1].replace(old, new)) for t in keep]
+        try: score.note(what, ["values"], [g for g, _ in red(rows(base, points), clean)] if g.TEST_POINTS != keep else [])
+        finally: g.TEST_POINTS = keep
 
 def deck_runs(score, base):
     """The run of all decks, with a stand-in for run_all.sh (selftest.py tries the real one): it hands back the results as they are, then one deck fails."""

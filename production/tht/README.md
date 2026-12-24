@@ -24,7 +24,7 @@ There is no parts list or placement file for JLCPCB: no part of this board is pl
 
 ## Order options
 
-Names as on JLCPCB's page on 2026-12-23; some are shown only after the zip is uploaded.
+Names as on JLCPCB's page on 2026-12-24; some are shown only after the zip is uploaded.
 
 | Option | Choose |
 | --- | --- |
@@ -33,18 +33,21 @@ Names as on JLCPCB's page on 2026-12-23; some are shown only after the zip is up
 | Different Design / Delivery Format | 1 / Single PCB |
 | PCB Thickness | 1.6 mm |
 | PCB Color | Green |
-| Surface Finish | LeadFree HASL (ENIG works too and costs more) |
+| Surface Finish | LeadFree HASL, about $5.50 more than the preset with lead (ENIG works too and costs more) |
 | Outer Copper Weight | 1 oz |
 | Inner Copper Weight | 0.5 oz, the default |
-| Layer Stackup | **JLC04161H-7628**, the default for 1.6 mm. The ground rules are made for its 0.21 mm prepreg: no other stack-up |
+| Specify Stackup | Yes: a window opens. Choose the next line in it, then "Confirm" (no extra charge) |
+| Layer Stackup | **JLC04161H-7628**, what they take for 1.6 mm anyway. The ground rules are made for its 0.21 mm prepreg: no other stack-up |
 | Layer Sequence | L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu` |
-| Via Covering | Tented |
+| Via Covering | Plugged: preset for 4 layers, no extra charge ("Tented" is grey there). Not Untented |
 | Min via hole size/diameter | the class with 0.3 mm / 0.4 mm or larger, no extra charge (smallest here: 0.4 mm / 0.8 mm) |
 | Mark on PCB | **Remove Mark**. (The text JLCJLCJLCJLC as a place for the order number ended in May 2026; there is none on this board) |
 | Electrical Test | Flying Probe Fully Test |
 | Gold Fingers / Castellated Holes | No / No |
-| Confirm Production file | **Yes**, and also **"Do not confirm automatically"**: else they go on by themselves after 48 hours |
+| Confirm Production file | **Yes** ($1.05), and also **"Do not confirm automatically"**: else they go on by themselves after 48 hours |
 | Product Description | for the customs: whatever comes nearest to an audio amplifier |
+
+Leave everything that is not named here as it is preset.
 
 Holes: 414 plated pads + 434 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
 control, no blind or buried vias, no via in a pad, no edge plating.

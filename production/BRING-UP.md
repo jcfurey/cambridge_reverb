@@ -17,8 +17,8 @@ on a real board yet.** Where no range is given, 5 % more or less is no fault.
 5. **After switching off wait half a minute before switching on again** (reason: step 10).
 
 You need a multimeter with clips that shows millivolts AC; safety glasses; the lamp; the load resistor `LOAD_8R` (8 Ω, 50 W) screwed to metal
-(second choice: the loudspeaker); and a 1 kHz sine from the headphone output of a telephone or laptop on battery, with 1 kΩ in series and 220 Ω across the input. An
-oscilloscope helps. The names are printed on the board; print [the drawing](smd/cambridge_reverb_smd-assembly.pdf).
+(second choice: the loudspeaker); and a 1 kHz sine from the headphone output of a telephone or laptop on battery, with 1 kΩ in series and 220 Ω across the input,
+on a 6.3 mm plug in jack 1 (an empty jack shorts the input). An oscilloscope helps. The names are printed on the board; print [the drawing](smd/cambridge_reverb_smd-assembly.pdf).
 
 ## 1. The boards have arrived
 
@@ -101,8 +101,8 @@ counter-clockwise. Switch on, with the lamp:
 |---|---|---|
 | `+17V` | as in step 3 | lower: plug out, an IC is turned round |
 | `TMK`, `BLEND`, `TREM`, `PA_IN` | half of `+17V`, within 0.2 V | `TMK`: `IC3`. `BLEND`, `TREM`: `IC1`. `PA_IN`: `IC2` |
-| `TONE`, `TK_IN`, `TK_OUT`, `MRB` | 0 V | the coupling capacitor in front of the point |
-| `LFO` | wanders between about 5.6 and 11.4 V, once in 1.7 seconds; may need 20 seconds to get going | stands at 8.5 V: are both halves of the SPEED pot connected? Goes up to 14 V: `LED_rate` is turned round; down to 2 V: `LED_lim` |
+| `TONE` (VOLUME turned up for this reading), `TK_IN`, `TK_OUT`, `MRB` | 0 V | the coupling capacitor in front of the point |
+| `LFO` | wanders between about 5.6 and 11.4 V, once in 1.7 seconds; may need 20 seconds to get going | stands still, at 8.5 V or at another voltage between about 3 and 14 V: one half of the SPEED pot is not connected (at 8.5 V the one on `POT_SPD_A`, otherwise `POT_SPD_B`), or is the other way round. Swings up to 14 V and more: `LED_rate` is turned round; down to 2 V and less: `LED_lim` |
 
 `VB_T` moves by up to 1 V with the LFO: normal. `LED_rate` does not blink visibly.
 
@@ -130,7 +130,8 @@ Then the controls and the pedal, one at a time:
 
 - MID CUT closed: `PA_IN` falls to less than half (−7.3 dB).
 - `FS1` MRB to G: `PA_IN` falls to about a fifth, but hardly at 610 Hz. MRB is a filter, not a boost.
-- TRM link off, DEPTH full, SPEED slowest: `TREM` swings between about 170 and 22 mV peak. DEPTH 0: nearly steady, 1.2 dB below the table.
+- TRM link off, DEPTH full, SPEED slowest: `TREM` swings between about 170 and 22 mV peak on an oscilloscope. Many meters are too slow for this and
+  show a much smaller swing: with a meter only see that the reading goes up and down. DEPTH 0: nearly steady, 1.2 dB below the table.
   In the first minute after switching on it is 1 to 3 dB lower still: no fault, two capacitors are charging.
 - No signal, REVERB half: tap the tank, and the meter at `BLEND` jumps. With `FS1` REV to G it does not.
 
@@ -140,7 +141,8 @@ Then the controls and the pedal, one at a time:
    the panel parts stay outside.
 2. Fasten the heatsink **to the chassis** (`HS_FIX`), screw the IC to it with silicone pad and shoulder washer, the screw's head on the heatsink side,
    **and only then solder**: the leads must not carry anything ([how](../docs/05-thermal-placement.md#screw-first-solder-last)).
-3. Ohmmeter: tab of the LM1875 to chassis **open** (above 1 MΩ), tab of `U1` to chassis open, tab of the LM1875 to `PGND` 0 Ω.
+3. Ohmmeter: tab of the LM1875 to a scratched, bare spot of the heatsink **open** (above 1 MΩ), and to the chassis open; tab of `U1` to chassis open;
+   tab of the LM1875 to `PGND` 0 Ω.
 4. Jacks, pots, switch and pedal socket into the panel. Metal jacks now make the one bond between board and chassis; with insulated jacks put the
    wire from `J_CHS` on the earth stud ([rule 1](../docs/03-wiring-harness.md#ground-loops--eight-wiring-rules)).
 5. Ohmmeter: earth pin of the plug to the sleeve of input 1 **below 0.5 Ω**; line pin and neutral pin to chassis open (above 1 MΩ), power
@@ -198,7 +200,7 @@ Normally nothing: the source resistors stay 2.2 kΩ.
 | below 8.5 V | 3.3 kΩ instead of 2.2 kΩ, then 4.7 kΩ: `R_s1` for `Q1D`, `R_s2` for `Q2D`, `R_rec2` for `QRD` |
 | above 15 V | another JFET, not a smaller resistor |
 | 16.5 to 17 V | no current: a joint, the resistor or the JFET |
-| Largest to smallest level at `TREM` below 4 (step 6) | solder 1.1 kΩ across `R_e`, which stays on the board (together 330 Ω). Still too shallow: 430 Ω in place of the 1.1 kΩ (together 225 Ω) |
+| Tremolo too weak: largest to smallest level at `TREM` below 4 **on an oscilloscope** (step 6), or by ear (step 10). A meter may show 3 on a good board | solder 1.1 kΩ across `R_e`, which stays on the board (together 330 Ω). Still too shallow: 430 Ω in place of the 1.1 kΩ (together 225 Ω) |
 
 ## The hand-soldered board (`production/tht/`)
 
@@ -222,5 +224,5 @@ The simulation cannot settle these points. Write them down:
 | Scope at `SPK`, 8 Ω: peak at switch-on from cold | about 3 V | |
 | The same after 3 seconds off (only with the resistor) | 12 to 25 V | |
 | Hum at `SPK`, VOLUME 0 | below 1 mV, 3 mV at most | |
-| `TREM`, DEPTH full, SPEED slowest: largest divided by smallest level | about 8 | |
+| Scope at `TREM`, DEPTH full, SPEED slowest: largest divided by smallest level | about 8 | |
 | Heatsink after ten loud minutes | up to 20 K above the air with 2.5 K/W, 30 K with 4 K/W | |

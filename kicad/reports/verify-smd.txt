@@ -1,6 +1,6 @@
 verify [smd]  (kicad/gen/verify.py)
 kicad/smd/cambridge_reverb_smd.kicad_pcb  sha256 a4150153aa572a3597b8e2fdd30680780921404ef37a81e614cb9eb44a532cd9
-kicad/smd/*.kicad_sch  (9 sheets, `cat` in this order)  sha256 873c5f2d787f505b5d9afe015a136573c9619f6af07fdc0683f52e9a331b9abe
+kicad/smd/*.kicad_sch  (9 sheets, `cat` in this order)  sha256 b3137029351ed699c57431715094a3d5231f1c9af9668d4ec3cc6a693769ca2c
 production/smd/bom-jlcpcb.csv  sha256 2ce868c7c5357d1c4e858b3f8e5c6cd866455a7483322770060d3fcdb31223a4
 production/smd/cambridge_reverb_smd-cpl.csv  sha256 62f27a4d4f0e30ade5a19b32f00646b5300824b94c8a43816dde2d569618e7c9
 production/smd/cambridge_reverb_smd-gerbers.zip  sha256 4a84bbd4281ae2fd05c6d31fa454f1a304b66f09cad1f8395b6f522d44db97ce
@@ -30,7 +30,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] parity        same footprint, value and 'not fitted' mark (5) on every part
 [ok] parity        425 terminals in 94 nets, the same on the board
 [ok] parity        every footprint is linked to its schematic symbol ("Update PCB from Schematic" keeps it)
-[ok] parity        gen_kicad.py draws these sheets today: the same 425 terminals, 202 values and footprints
+[ok] parity        gen_kicad.py draws these sheets today: the same 425 terminals, 202 values and footprints, 101 notes, net classes and rules
 [ok] packages      35 polarised or many-legged parts: each hole is wired as the lead that goes into it
 [ok] packages      their leads meet the pads as in the package drawings, none mirrored (largest miss 0.08 mm, Q_rec)
 [ok] packages      their holes at JLCPCB's lower tolerance still take the thickest lead (least room 0.015 mm, VTL1: hole 1 mm, lead 0.91 mm)
@@ -49,6 +49,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] values        their rated voltage is at least 1.2 x the highest at 132 V mains without load (least 1.29 x, C_bref: 25 V part, 19.4 V)
 [ok] values        output clamps D1 and D2 block at idle: 16.7 V across D1, 16.5 V across D2
 [ok] values        the voltages used here are those of spice/results/full_amp.txt: at most 0.08 V apart (QDRV; limit 0.6), none simulated higher than its worst case here
+[ok] values        the voltages printed beside 28 test points are those of spice/results/full_amp.txt
 [ok] silkscreen    every part labelled on the front silk
 [ok] silkscreen    labels >= 1.0 mm high, >= 0.15 mm stroke (JLCPCB legend minimum)
 [ok] silkscreen    board name, fuse rating, live tabs, cathodes and the no-centre-tap link are marked (10 words)
@@ -105,7 +106,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] parts lists   parts that stay empty: C_mrb_450, C_mrb_750, C_s1, C_s2, JP_BR -- the same on the board, in the list and here
 [ok] parts lists   40 parts bought by hand: every part number, decoded, gives the value, voltage and wattage of the schematic; R_zobel burns open by itself from 8 W on (limit 13)
 [ok] parts lists   bom/bom-smd-grouped.csv: 30 lines for the board and the controls, 44 pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp
-[ok] parts lists   order numbers of 44 parts bought by hand = golden/smd.json, as read on the shops' pages (whether they are right no script can ask)
+[ok] parts lists   order numbers of 48 parts bought by hand = golden/smd.json, as read on the shops' pages (whether they are right no script can ask)
 [ok] parts lists   bom/bom-smd.csv, bom/bom-smd-grouped.csv, production/smd/bom-jlcpcb.csv: exactly what gen_bom.py writes now
 [ok] parts lists   the Class-A study is not ordered: no sheet of this board uses it, its own parts (J_PAIN, R_set, U_ccs) are on no list
 [ok] real parts    hand_parts.py: a part for each of the 40 references bought by hand, and no part without a reference
@@ -120,6 +121,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] order package in the Gerber files every pad has its copper and its opening in the solder mask (193 plated pads on both sides, 237 SMD pads, and solder paste on all of these but the fiducials); the 448 vias are covered
 [ok] order package drill files: 641 plated and 4 unplated holes, each of the size and at the place of a pad or via, on the same zero point as the copper (largest distance 0.001 mm, limit 0.01); outline 170 x 105 mm
 [ok] order package 3 fiducials on the assembled side (needed 3)
+[ok] order package order options in README.md: size, layers and their sequence, thickness, stack-up, copper, smallest via, assembly side are those of the board
 [ok] order package exported again: file set, hole counts, placements and drawing texts are consistent
 [ok] order package 13 Gerber and drill files in the zip, each identical with a fresh export of this board (0 lines differ)
 [ok] order package the other 11 files of production/smd/ (drawings, pictures, README, summary, placement file) are of this board too
@@ -246,4 +248,4 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         ... current at idle: 0.006 / 0.4746 / 0.4965 A (limits 0.001 to 0.02 / 0.4 to 0.6 / 0.4 to 0.6)
 [ok] SPICE         ... distortion / heat at idle from 0.60 to 0.76 V of bias: 1.4097 / 0.0001 / 0.1 / 28.1 %, W (limits 0.7 to 3 / 0 to 0.01 / 0 to 1 / 20 to 40)
 [ok] SPICE         every deck has a limit (23 decks)
-241 of 241 checks passed
+243 of 243 checks passed

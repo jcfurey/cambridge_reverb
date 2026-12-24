@@ -365,6 +365,22 @@ def check():
     rc, said = shell(d, "kicad/gen/check.sh", "smd", "--placed", DRC="found"); assert rc == 0, f"--placed: exit {rc}"
     return ", ".join(out)
 
+@test
+def tongue():
+    """on a German desktop KiCad still answers the gate, check.sh and build.sh in English (its report is compared word for word)"""
+    d = os.path.join(TMP, "tongue"); os.makedirs(d); out = os.path.join(d, "erc"); sch = os.path.join(KICAD, "power_amp_classa.kicad_sch"); erc = ["kicad-cli", "sch", "erc", "-o", out, sch]
+    if not shutil.which("localedef"): return "not tried: no localedef here to make a German locale with"
+    subprocess.run(["localedef", "-i", "de_DE", "-f", "UTF-8", os.path.join(d, "de_DE.UTF-8")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env = {k: v for k, v in os.environ.items() if k != "LC_ALL"}; env.update(LANG="de_DE.UTF-8", LC_MESSAGES="de_DE.UTF-8", LANGUAGE="de", LOCPATH=d)
+    def first(*cmd):
+        if os.path.exists(out): os.remove(out)
+        r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); assert os.path.exists(out), r.stdout[-300:]; return open(out, encoding="utf-8").readline().split(" (")[0].strip("\ufeff")
+    plain = first(*erc)
+    if plain == "ERC report": return "not tried: this KiCad speaks only English"
+    head = {f: open(os.path.join(HERE, f)).read().split(end)[0] for f, end in (("check.sh", "\ncd "), ("build.sh", "\nmain() {"))}          # (what each of them sets before its first command)
+    said = {"gate.py": first(sys.executable, "-c", f"import sys; sys.path.insert(0, {HERE!r}); import gate; gate.sh({erc!r})"), **{f: first("bash", "-c", t + "\n" + subprocess.list2cmdline(erc)) for f, t in head.items()}}
+    assert set(said.values()) == {"ERC report"}, f"KiCad alone: '{plain}'; {said}"; return f"KiCad alone: '{plain}'; through " + ", ".join(said) + ": 'ERC report'"
+
 STAND_IN = r'''
 import os, sys
 COMPONENTS = []; NEW = {"gen_kicad": "kicad/smd/b.kicad_sch", "gen_pcb": "kicad/smd/cambridge_reverb_smd.kicad_pcb", "gen_bom": "bom/bom-smd.csv", "crosstalk_audit": "kicad/reports/crosstalk-smd.md", "rf_audit": "kicad/reports/rf-smd.md",

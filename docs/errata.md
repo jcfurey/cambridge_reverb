@@ -1393,6 +1393,19 @@ accepted reference. The gate writes INCOMPLETE into its report before it does
 anything else. `spice/run_all.sh` had also accepted a deck that printed no result at all; it says
 so now and fails. None of the decks was affected.
 
+**What a third look found** (24 December 2026), with about 50 faults more:
+
+- The order options in the package's README (thickness, stack-up, sequence of the layers) are
+  words in `fab_jlcpcb.py`. The README was compared only with a second one from the same script.
+  The gate now compares the options with the board. They had been right.
+- Net classes, clearances and notes that were changed in `gen_kicad.py` and not built. The gate
+  now compares every file that script writes, and also the voltages printed beside the test points with
+  the simulation.
+- Twice the gate failed a good board. On a desktop that is not in English KiCad wrote its
+  report in the other language: `gate.py`, `check.sh` and `build.sh` now ask it for English. And
+  after somebody had saved a sheet in KiCad: it then adds two of its own default levels to the
+  project file, and they stand in it from the start now.
+
 **Still open:** the accepted reference shows when a shop's order number changes, not whether it was
 right in the first place; no script can ask the shops. The numbers were read on the shops' own
 pages. When you order, compare the maker's part number in the shopping cart with the list.
