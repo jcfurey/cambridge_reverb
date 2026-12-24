@@ -105,7 +105,7 @@ def decks(rep, result):
     row = rows(rep, "SPICE")
     t = result("ac_power_amp_lm1875.txt"); at = lambda load, what: num(t, rf"^load={load} \|.*{what}([-\d.]+)")
     row("power amplifier: gain at 1 kHz", "dB", (at("8ohm", "1 kHz="), 25.7, 26.7))
-    row("... low corner at the loudspeaker / into 8 ohm / with electrolytics 20 % low", "Hz", (at("speaker", "SPK_P="), 16, 22), (at("8ohm", "SPK_P="), 18, 25), (at("aged", "SPK_P="), 20, 28)); row("... high corner", "Hz", (at("speaker", "Hz and "), 7300, 8900))
+    row("... low corner at a loudspeaker of 8 ohm / of 4 ohm / into 8 ohm / with electrolytics 20 % low", "Hz", (at("speaker", "SPK_P="), 16, 22), (at("spk4ohm", "SPK_P="), 19, 27), (at("8ohm", "SPK_P="), 18, 25), (at("aged", "SPK_P="), 20, 28)); row("... high corner", "Hz", (at("speaker", "Hz and "), 7300, 8900))
     t = result("ac_pa_stability.txt"); built = [float(x) for x in re.findall(r"^amp=\w+ net=built .*phase margin=(-?\d+) deg", t, re.M)]
     row(f"... phase margin as built, lowest of {len(built)} cases (0 to 12 pF at pin 2, loads, output resistance, worst LM1875)", "deg", (min(built) if len(built) == 9 else float("nan"), 50, 90))
     row("... with the feedback capacitor of the old circuit (why there is none)", "deg", (num(t, r"^amp=sheet net=old_1nf .*phase margin=(-?\d+)"), -30, 30))
@@ -120,6 +120,7 @@ def decks(rep, result):
     # ---- heat: 150 C is the LM1875's limit (data sheet)
     t = result("tran_thermal_lm1875.txt"); at = lambda sink, heat="10", tab="mica": [num(t, rf"^steady tab={tab} sink={sink} K/W heat={heat} W \|.*?=" + r"[\d.]+ / " * k + r"([\d.]+)") for k in range(3)]
     row("LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet)", "C", *each(at("2.5"), 25, 130)); row("... with 4 K/W", "C", *each(at(4), 25, 140))
+    row("... with 2.5 K/W, worst sine into the original loudspeaker of 4 ohm, 120 V mains", "C", *each(at("2.5", "13.4"), 25, 145)); row("... with 4 K/W in 55 C that is too hot (why the 4 ohm loudspeaker needs the better heatsink)", "C", (at(4, "13.4")[2], 150, 170))
     row("... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do)", "C", (at(8)[2], 150, 200))
     row("... loud set from cold on 4 K/W: at the start / highest", "C", (num(t, r"^loud_set .*starts at=([\d.]+)"), 39.5, 41), (num(t, r"^loud_set .*highest=([\d.]+) C \|"), 95, 110)); row("... the same for ever", "C", (num(t, r"^continuous .*junction=([\d.]+)"), 105, 120))
     # ---- class A: a bare output stage, not the LM1875 (errata #60)

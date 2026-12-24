@@ -116,7 +116,7 @@ EXTERNAL = [
   ("chassis twice", "chassis bonded at the input jacks and again at the chassis pad", "J_IN1.2", "CHS", 0.005, "J_IN1.2", [],
    "ONE chassis bond: the jacks if they are not insulated, otherwise the chassis pad"),
   ("DIN shell", "footswitch cable shield / DIN shell on the chassis", "FS1.4", "J_IN1.2", 0.0, None, [],
-   "DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell"),
+   "pads 4 to 6 of FS1 are the pedal's common; do not tie them to the shell of the socket"),
   ("volume pot case", "volume-pot case soldered to its ground lug (case on the panel)", "POT_VOL.1", "J_IN1.2", 0.0, None, [],
    "do not solder pot lugs to pot cases; the panel already holds the cases at chassis potential"),
   ("reverb pot case", "reverb-pot case soldered to its ground lug", "POT_REV.1", "J_IN1.2", 0.0, None, [], "as above"),

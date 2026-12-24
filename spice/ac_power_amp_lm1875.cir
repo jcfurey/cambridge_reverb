@@ -5,7 +5,8 @@ POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
 * The bottom end is three high-passes in a row: C_in_pa into R_lp and R_bias3 (14 Hz), R_gain into C_gain and C_foot
 * (8 Hz), and C_out into the loudspeaker (9 Hz at 8 ohm). The last one is outside the feedback and outside PA_OUT, so the corner at PA_OUT is not the
 * corner at the loudspeaker; both are printed.
-*   load     speaker  10 inch model of amp_parts.lib      8ohm, 4ohm  a resistor
+*   load     speaker  10 inch model of amp_parts.lib, 8 ohm      spk4ohm  two of them in parallel: 4 ohm, as the original's (errata #68)
+*            8ohm, 4ohm  a resistor
 *            aged     8 ohm, all electrolytics 20 % low (their tolerance; C_in_pa is film or X7R, 10 %)
 * LM1875 as a one-pole amplifier with the data sheet's 90 dB and 5.5 MHz (models/opamp1p.sub).
 
@@ -37,6 +38,7 @@ C_out  PA_OUT SPK_P 2200u
 R_spk_bl SPK_P 0 1k                                   ; keeps C_out charged with the loudspeaker unplugged (errata #50)
 R_load SPK_P 0 8
 X_spk  SPK_P 0 SPK_10IN
+X_spk2 SPK_P 0 SPK_10IN
 * ---- the mute, off as long as the amplifier plays (errata #66)
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute PA_GAIN MUTE_G 2.2meg
@@ -48,12 +50,19 @@ define r2(x) (floor((x)*100+0.5)/100)
 op
 let vo = r2(v(PA_OUT))
 echo "DC | PA_OUT=$&vo V with 33 V of supply"
-foreach load speaker 8ohm 4ohm aged
+foreach load speaker spk4ohm 8ohm 4ohm aged
   strcmp a $load speaker
   strcmp b $load 4ohm
   strcmp c $load aged
+  strcmp d $load spk4ohm
   alter r_load = 8
   alter r.x_spk.r1 = 1e9
+  alter r.x_spk2.r1 = 1e9
+  if $d = 0
+    alter r_load = 1e9
+    alter r.x_spk.r1 = 6.4
+    alter r.x_spk2.r1 = 6.4
+  end
   if $a = 0
     alter r_load = 1e9
     alter r.x_spk.r1 = 6.4

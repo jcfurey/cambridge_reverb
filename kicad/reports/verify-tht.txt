@@ -1,6 +1,6 @@
 verify [tht]  (kicad/gen/verify.py)
-kicad/cambridge_reverb.kicad_pcb  sha256 cf5d08396d1c538007ee281de3d15d1cf3984667d40f41e2a9dd6122522933c9
-kicad/*.kicad_sch  (10 sheets, `cat` in this order)  sha256 f068ed3d4525554161b26bbebe17fed82eb52ff500a6c12ac11a006535fa1a5f
+kicad/cambridge_reverb.kicad_pcb  sha256 92e474ded25bda491e4597d72af1bd1cd0ae6a048fc9650a65040bc6c89dcb4a
+kicad/*.kicad_sch  (10 sheets, `cat` in this order)  sha256 32876aef5314bcd424bcaf88063200d2d2a1b87db5ab4a66f87735c08873e6cc
 production/tht/cambridge_reverb_tht-gerbers.zip  sha256 e7c631a70ab68cb74aaed1621248fcea22d2f83eb6a72e515489b3fc53ce7b5d
 KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] ERC           this board's schematic: 0 violations, as tht-erc.rpt says
@@ -104,12 +104,12 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] crosstalk     LM1875's output beside its pin 2: 0.02 pF (limit 0.2)
 [ok] parts lists   bom/bom.csv has one row for each of the 209 parts of the schematic, with its value and footprint
 [ok] parts lists   parts that stay empty: C_mrb_450, C_s1, C_s2, JP_BR -- the same on the board, in the list and here
-[ok] parts lists   162 parts bought by hand: every part number, decoded, gives the value, voltage and wattage of the schematic; R_zobel burns open by itself from 8 W on (limit 13)
-[ok] parts lists   bom/bom-grouped.csv: 59 lines for the board and the controls, 166 pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp
+[ok] parts lists   167 parts bought by hand: every part number, decoded, gives the value, voltage and wattage of the schematic; R_zobel burns open by itself from 8 W on (limit 13)
+[ok] parts lists   bom/bom-grouped.csv: 63 lines for the board and the controls, 171 pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp
 [ok] parts lists   order numbers of 77 parts bought by hand = golden/tht.json, as read on the shops' pages (whether they are right no script can ask)
 [ok] parts lists   bom/bom.csv, bom/bom-grouped.csv: exactly what gen_bom.py writes now
 [ok] parts lists   the Class-A study is not ordered: no sheet of this board uses it, its own parts (J_PAIN, J_SUP, R_set, U_ccs) are on no list
-[ok] real parts    hand_parts.py: a part for each of the 162 references bought by hand, and no part without a reference
+[ok] real parts    hand_parts.py: a part for each of the 167 references bought by hand, and no part without a reference
 [ok] real parts    leads of 77 parts on their pads, the worst is VTL1: 0.94 mm to bend (allowed 1); 8 lying parts, R_bleed keeps 1.37 mm of straight lead (needed 0.8)
 [ok] real parts    holes larger than the leads: 159 parts, the tightest is Q1, 0.09 mm over 0.91 mm (needed 0.08)
 [ok] real parts    air between the largest bodies the makers allow: C_lp - R_gain 0.65, C_zobel - R_zobel 0.70, C_byp1 - C_lp 0.89 mm (needed 0.5)
@@ -122,8 +122,8 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] order package the Gerber copper by itself, joined by the holes of PTH.drl: 445 pads hang together in 100 nets as the schematic has them, no open connection, no short
 [ok] order package each layer is in its own Gerber file (82621 track ends and corners of copper areas), 209 part names are printed
 [ok] SPICE         132 of 149 resistors, capacitors, coils and pots are in a deck (at least 120), each with its value within 1 %; in none: C101 C102 C103 C104 C_adj C_byp1 C_byp2 C_det C_main C_mrb_450 R_bleed R_det1 R_det2 R_fx_pad R_gnd R_reg2 R_spk_rtn
-[ok] SPICE         25 decks are wired like the schematic: 397 nodes compared (at least 340), 10 exceptions with a reason
-[ok] SPICE         206 numbers in the documents are linked to spice/results/ (at least 100) and stand there
+[ok] SPICE         25 decks are wired like the schematic: 397 nodes compared (at least 340), 8 exceptions with a reason
+[ok] SPICE         249 numbers in the documents are linked to spice/results/ (at least 100) and stand there
 [ok] SPICE         spice/run_all.sh: 24 decks run, no error message from any of them
 [ok] SPICE         spice/results/ holds what this run gives (24 files)
 [ok] SPICE         preamp at rest, drains of Q1 / Q2: 12 / 12 V (limits 11 to 13)
@@ -183,7 +183,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         tremolo without a signal, DEPTH full / half / zero: LFO at the loudspeaker: 5.96 / 0.62 / 0.01 mV pp (limits 0 to 8 / 0 to 1 / 0 to 0.1)
 [ok] SPICE         ... pedal closes / opens / opens after minutes: 0.42 / 19.53 / 16.6 mV pp (limits 0 to 2 / 0 to 25 / 0 to 25)
 [ok] SPICE         ... the last one without R_tb (why it is there): 3015.2 mV pp (limits 1000 to 4000)
-[ok] WHOLE AMP     spice/results/full_amp.txt was calculated from this schematic (689ecdee07a02a5f) with this tool (5b0ac3f0ae5f8b79), and no number in it was changed since
+[ok] WHOLE AMP     spice/results/full_amp.txt was calculated from this schematic (bd02bbab5fb002b0) with this tool (44811c0369392184), and no number in it was changed since
 [ok] WHOLE AMP     +33V5 at 108 / 120 / 132 V mains: 29.72 / 33.18 / 36.65 V (limits 28 to 31.5 / 31.5 to 35 / 35 to 38.5)
 [ok] WHOLE AMP     +17V: 17.01 / 17.01 / 17.02 V (limits 16.4 to 17.7)
 [ok] WHOLE AMP     voltage across the LM317 (it needs 1.6 V, data sheet): 10.22 / 13.69 / 17.14 V (limits 3 to 40)
@@ -245,7 +245,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] WHOLE AMP     LM1875 model, output at +-10 / 15 / 20 V: 0.93 / 1 / 1.09 times the data sheet's (limits 0.85 to 1.15)
 [ok] WHOLE AMP     ... open-loop gain / slew rate (data sheet 90 dB, 8 V/us): 88.5 / 10.9 dB, V/us (limits 85 to 95 / 6 to 13)
 [ok] SPICE         power amplifier: gain at 1 kHz: 26.18 dB (limits 25.7 to 26.7)
-[ok] SPICE         ... low corner at the loudspeaker / into 8 ohm / with electrolytics 20 % low: 18.8 / 21.8 / 24.5 Hz (limits 16 to 22 / 18 to 25 / 20 to 28)
+[ok] SPICE         ... low corner at a loudspeaker of 8 ohm / of 4 ohm / into 8 ohm / with electrolytics 20 % low: 18.8 / 23 / 21.8 / 24.5 Hz (limits 16 to 22 / 19 to 27 / 18 to 25 / 20 to 28)
 [ok] SPICE         ... high corner: 8138 Hz (limits 7300 to 8900)
 [ok] SPICE         ... phase margin as built, lowest of 9 cases (0 to 12 pF at pin 2, loads, output resistance, worst LM1875): 56 deg (limits 50 to 90)
 [ok] SPICE         ... with the feedback capacitor of the old circuit (why there is none): 16 deg (limits -30 to 30)
@@ -259,6 +259,8 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         clean output into 8 ohm with 26 / 30 / 33 V at the chip: 7.3 / 9.9 / 12 W (limits 6 to 8.5 / 8.5 to 11.5 / 10.5 to 14)
 [ok] SPICE         LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet): 86 / 101 / 116 C (limits 25 to 130)
 [ok] SPICE         ... with 4 K/W: 101 / 116 / 131 C (limits 25 to 140)
+[ok] SPICE         ... with 2.5 K/W, worst sine into the original loudspeaker of 4 ohm, 120 V mains: 106.7 / 121.7 / 136.7 C (limits 25 to 145)
+[ok] SPICE         ... with 4 K/W in 55 C that is too hot (why the 4 ohm loudspeaker needs the better heatsink): 156.8 C (limits 150 to 170)
 [ok] SPICE         ... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do): 171 C (limits 150 to 200)
 [ok] SPICE         ... loud set from cold on 4 K/W: at the start / highest: 40.3 / 105.6 C (limits 39.5 to 41 / 95 to 110)
 [ok] SPICE         ... the same for ever: 115.9 C (limits 105 to 120)
@@ -266,4 +268,4 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         ... current at idle: 0.006 / 0.4746 / 0.4965 A (limits 0.001 to 0.02 / 0.4 to 0.6 / 0.4 to 0.6)
 [ok] SPICE         ... distortion / heat at idle from 0.60 to 0.76 V of bias: 1.4097 / 0.0001 / 0.1 / 28.1 %, W (limits 0.7 to 3 / 0 to 0.01 / 0 to 1 / 20 to 40)
 [ok] SPICE         every deck has a limit (24 decks)
-263 of 263 checks passed
+265 of 265 checks passed

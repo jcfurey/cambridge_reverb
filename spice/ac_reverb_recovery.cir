@@ -2,8 +2,8 @@ REVERB RECOVERY: from the pan's output coil through Q_rec and the REVERB pot to 
 * The pan's output is a coil as well: 2250 ohm at 1 kHz, 200 ohm of wire, 0.357 H (models/coils.lib). V_spr is the voltage the
 * springs induce in it; nobody publishes it for a given drive, a few mV is the usual order (assumed). Q_rec is the only
 * JFET stage with its source bypassed by default (C_rec_byp), so its gain follows the JFET, not a resistor ratio.
-* POT_REV is the old amplifier's pot and its value is not known: 100k is ASSUMED, the rows with 10k and 250k show what it
-* does. The wet signal enters the summer through 30k (R_wetmix), which gives back what R_drv3 takes away (errata #47). Those
+* POT_REV is the new pot of the parts list, 100k audio taper. The rows with 10k and 250k show what another one does; the
+* original's, 3k, would cost 10 dB of reverb and more than that of the bass (errata #68). The wet signal enters the summer through 30k (R_wetmix), which gives back what R_drv3 takes away (errata #47). Those
 * 30k load the wiper and bend the law of a large pot; the second table has the level against rotation, audio taper as in
 * sweep_tonestack.cir. 25k to 100k is best, 250k will do, with 1M nearly everything happens in the last tenth of the travel.
 * JFETs "weak" and "strong" as in sweep_preamp_bias.cir (figure 6 of the MMBF5457 sheet). THD at the summer's output.
@@ -55,12 +55,16 @@ set polydegree=2
 set fourgridsize=500
 setplot const
 let k = 0
-foreach case typical weak strong pot_10k pot_250k
+foreach case typical weak strong pot_3k pot_10k pot_250k
   strcmp a $case weak
   strcmp b $case strong
   strcmp c $case pot_10k
   strcmp d $case pot_250k
+  strcmp e $case pot_3k
   alterparam POT_REV = 100k
+  if $e = 0
+    alterparam POT_REV = 3k
+  end
   if $c = 0
     alterparam POT_REV = 10k
   end

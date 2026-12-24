@@ -447,7 +447,7 @@
    "board_mohm": 2.2,
    "loop_mohm": 12.0,
    "wire_mohm": 0.0,
-   "rule": "DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell",
+   "rule": "pads 4 to 6 of FS1 are the pedal's common; do not tie them to the shell of the socket",
    "std": {
     "board_uV_per_mA": 340.0,
     "wire_uV_per_mA": 0.0,

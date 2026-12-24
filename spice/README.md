@@ -40,7 +40,7 @@ What it found; three numbers belong to 108 / 120 / 132 V mains:
 | `signal` | What does 10 mV at the guitar jack give, VOLUME full? | [1794 mV](results/full_amp.txt "sig.SPK_P =") at the loudspeaker, 179 times as much. About 69 mV peak at the jack give full output. From 40 Hz to 2.5 kHz the response is flat within 0.4 dB; at 5 kHz it is 1.6 dB down |
 | `range` | Do the op-amps stay inside their input range with 1 V peak from the guitar and every pot full? | Yes: lowest input [4.25 V](results/full_amp.txt "range.lowest ="), highest [12.3 V](results/full_amp.txt "range.highest ="). Guaranteed are 4 to 13 V |
 | `mrb` | What does the MRB button of the pedal do ([errata #67](../docs/errata.md))? | The middle gets [13.4 dB](results/full_amp.txt "mrb.smd.boost =") louder at 618 Hz (THT board: 607 Hz), nothing gets quieter. The click at the loudspeaker is [2.6 mV](results/full_amp.txt "mrb.click.typ.press =") |
-| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.2 / [9.0 W](results/full_amp.txt "power.120V.sustained =") / 11.0 W. In the first 20 ms of a note 8.0 / [10 W](results/full_amp.txt "power.120V.first_20ms =") / 12.3 W |
+| `power` | How much clean output, with the supply sagging? | Into 8 ohm sustained 7.2 / [9.0 W](results/full_amp.txt "power.120V.sustained =") / 11.0 W. In the first 20 ms of a note 8.0 / [10 W](results/full_amp.txt "power.120V.first_20ms =") / 12.3 W. Into 4 ohm, the original loudspeaker, sustained 10.6 / [13.3 W](results/full_amp.txt "power4.120V.sustained =") / 16.3 W |
 | `switch` | What does the loudspeaker get when the mains comes and goes? | From cold [0.5 V](results/full_amp.txt "switch.typical.cold ="). After a power cut of 0.05 to 30 s at most [0.7 V](results/full_amp.txt "switch.typical.cut ="), with a loud note until the cut [1.9 V](results/full_amp.txt "switch.typical.note ="). In the worst variant [2.9 V](results/full_amp.txt "switch.worst.note =") when the mains comes and [3.9 V](results/full_amp.txt "switch.worst.off =") when it goes. Without the mute there would be [23 V](results/full_amp.txt "switch.without_mute.cut3s.peak =") after 3 s: [errata #66](../docs/errata.md) |
 | `fault` | What happens if a part is shorted or open? | Currents and heat for eight faults. The worst for the loudspeaker is a shorted `C_out`: 12.2 V DC, 23 W ([errata #51](../docs/errata.md)) |
 | `model` | Does the LM1875 model behave like the data sheet? | Next table |
@@ -76,7 +76,7 @@ Signal side:
 | `ac_mrb` | the MRB button of the pedal, pressed and not pressed | [13.4 dB](results/ac_mrb.txt "smd ... pressed - open: best=") louder at 617 Hz (THT board 608 Hz), 6 dB and more from 421 to 916 Hz, nowhere quieter. The file also has other coils, tunings and heights, and the stability of the stage |
 | `ac_mrb_original` | the same button of the original amplifier, from its factory schematic | [14.4 dB](results/ac_mrb_original.txt "controls_half ... best=") at 597 Hz with the controls half way; 20 dB with TREBLE full up, none with TREBLE at zero |
 | `ac_reverb_driver` | the op-amp that drives the spring tank, whose input is a coil | 330 Hz is 3.4 dB stronger than 1 kHz, 5 kHz 12.4 dB weaker. At most 6.7 mA peak, however hard it is driven |
-| `ac_reverb_recovery` | from the springs to the mixer | Gain 35 dB, 0.7 % distortion at 20 mV peak. A REVERB pot of 25 k to 250 k works; 1 M acts almost only in its last tenth |
+| `ac_reverb_recovery` | from the springs to the mixer | Gain 35 dB, 0.7 % distortion at 20 mV peak. A REVERB pot of 25 k to 250 k works; 1 M acts almost only in its last tenth; the original's 3 k costs 10 dB |
 | `ac_summer_stability` | what `C_mixfb` is for | Without it the mixer has a peak of up to 12 dB at 320 kHz, with it none |
 | `tran_reverb_mixer` | the mixer on its real supply | Rests at 8.5 V, gain 5.1 dB dry and 15.6 dB wet, clips at 1.5 and 15.5 V |
 | `tran_tremolo_lfo` | does the tremolo oscillator start and keep running? | Yes, 2.4 V peak; also with capacitors 20 % apart and pot halves 10 % apart |
@@ -93,7 +93,7 @@ Power side:
 | `ac_pa_stability` | how far the output stage is from oscillating | 80 degrees of phase margin, 56 in the worst case: Part 6b |
 | `noise_frontend` | hiss at the loudspeaker | 0.55 mV: Part 6c, section 1 |
 | `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.02 mV at rest: Part 6c, section 2 |
-| `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set, limit 150 °C: Part 6c, section 5 |
+| `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set into 8 ohm, limit 150 °C. The worst steady tone into 4 ohm: 122 °C with the heatsink of the parts list, in air of 40 °C: Part 6c, section 5 |
 | `sweep_pa_headroom` | clean output against the voltage at the chip | 9.9 W at 30 V, 12.0 W at 33 V. During a loud note the chip sees about 30 V |
 | `tran_classa_output`, `sweep_classa_bias` | illustration for the [Class-A note](../docs/classA-power-amp.md): a bare output stage, not the LM1875 | 1.05 % distortion without, 0.18 % with a 0.5 A current sink |
 | `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` near half the supply. Tried in ngspice only |
@@ -125,8 +125,8 @@ A source resistor of 3.3 k or 4.7 k cures it: clean again, with 6 to 13 dB less 
 | TREBLE up | −0.6 | −0.7 | −0.5 | +2.1 | +4.8 | +5.4 |
 
 **VOLUME pot** (`sweep_tonestack`): level at 1 kHz in dB. In brackets: how much 5 kHz stands above 100 Hz, because of the bright capacitor `C_treble`.
-You reuse the old pot, so measure it first. Up to 250 k there is nothing to do.
-With 1 M the control acts almost only in its last tenth, and below that the sound is very bright: fit 250 k instead.
+The parts list has 250 k. With 1 M the control acts almost only in its last tenth, and below that the sound is very bright.
+The 10 k pot of the original works too, without any effect of `C_treble` ([errata #68](../docs/errata.md)).
 
 | Pot | full | 0.9 | 0.7 | 0.5 | 0.1 |
 |---|---|---|---|---|---|
@@ -151,7 +151,7 @@ A simulation is as good as its models. These are the weak points:
 - **LM1875.** The model is made for switching on and for clipping. Its current limit is 1.1 to 1.8 times that of the real chip: do not judge a shorted loudspeaker with it. The sheet does not say at which supply voltage the mute lets go, so the `switch` run has three variants. Stability also depends on an output resistance that the sheet does not give.
 - **Vactrol** (an LED and a light-dependent resistor in one case). Its makers print typical curves but no limits. Expect anything from 11 to 21 dB of tremolo depth.
 - **Reverb tank.** The model has its coils but no springs. It says nothing about how loud or how good the reverb is.
-- **Your old parts.** Loudspeaker, guitar, MRB inductor and pots are typical values, not yours. The transformer model comes from the data sheet of the AS-0524.
+- **Your old parts.** Loudspeaker, guitar and MRB inductor are typical values, not yours. The transformer model comes from the data sheet of the AS-0524.
 - **Not simulated:** wiring, radio frequency, and the spread of ordinary parts except where a deck steps through it.
 
 [`production/BRING-UP.md`](../production/BRING-UP.md) says what to measure on the first board. Those readings are worth more than any table here.

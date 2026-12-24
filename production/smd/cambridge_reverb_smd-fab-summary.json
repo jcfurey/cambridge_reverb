@@ -1,6 +1,6 @@
 {
  "board": "kicad/smd/cambridge_reverb_smd.kicad_pcb",
- "board_sha256": "3946e5cac0ea171fb54dc9ca328c3b05b67f32b6896ae92f375035f6fdd934c4",
+ "board_sha256": "45680293a20f7f5a332ca4f16eb40fdba369c9d0dd902d14c80bcd708f06ac58",
  "bom_lines": 33,
  "fiducials": 3,
  "files": {

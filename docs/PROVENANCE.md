@@ -22,7 +22,7 @@ They have been corrected many times since: [`errata.md`](errata.md) and the
   of them: the schematics and both boards are made from it. After that the newest entry in
   [`errata.md`](errata.md) counts.
 - `kicad/netlist-notes.txt` is the recovered description of the circuit. It is history: nearly
-  every stage has changed since (errata #17 to #67).
+  every stage has changed since (errata #17 to #68).
 - Part numbers, values and sizes are in `bom/*.csv`, checked in December 2026 (errata #57).
   Look at the stock again on the day you order.
 - Three decisions of the original errata still stand: (1) the JFET is an MMBF5457 or a J113, not

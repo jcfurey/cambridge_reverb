@@ -5,7 +5,7 @@
 
 ## Thermal — bottom line
 
-- **The LM1875 (`IC_PA`) needs a heatsink.** 2.5 K/W is recommended, up to 4 K/W is enough. (K/W, in many catalogues
+- **The LM1875 (`IC_PA`) needs a heatsink**, 2.5 K/W or better with the original loudspeaker of 4 Ω. With one of 8 Ω up to 4 K/W is enough. (K/W, in many catalogues
   °C/W, says how many degrees the heatsink gets warmer for each watt. The smaller number is the better heatsink.) The
   chip is always **insulated** from it: its tab is pin 3, power ground (`PGND`).
 - **Never run it without the heatsink**, not even for a moment and without a signal. The data sheet forbids it, and at
@@ -19,17 +19,17 @@ The property counts, not the type:
 
 - **a flat back.** Fins, if there are any, on the other side only. An H-shaped heatsink with fins on both sides does
   not fit: half of it would stand in the board;
-- **4 K/W or better at 10 W**, in the position it will have;
+- **2.5 K/W or better at 13 to 16 W**, in the position it will have (with a loudspeaker of 8 Ω: 4 K/W at 10 W);
 - it stands **outside the board edge** and is fixed **to the chassis**.
 
 The parts list (`HS_LM1875`) names one that fits: Wakefield-Vette 641K, 105 mm wide, 76 mm tall, 25 mm deep, about
-2.7 K/W at 10 W of heat. A strip 34 mm wide in the middle of it has no fins: that is where the screw
+2.7 K/W at 10 W of heat and 2.4 K/W at 16 W. A strip 34 mm wide in the middle of it has no fins: that is where the screw
 goes.
 
 An aluminium angle, or the bracket that carried the original output transistors, may do as well. As a rule of thumb an
-upright plate of 3 mm aluminium needs about 14 × 14 cm for 4 K/W. The sheet steel of the chassis alone is not enough:
+upright plate of 3 mm aluminium needs about 21 × 21 cm for 2.5 K/W and 14 × 14 cm for 4 K/W. The sheet steel of the chassis alone is not enough:
 steel conducts heat badly. The test for a home-made one: after ten loud minutes the metal beside the tab should be at
-most 30 K warmer than the air (calculated for 4 K/W). If it gets hotter it is too small.
+most 30 K warmer than the air (calculated for 2.5 K/W with 4 Ω, 4 K/W with 8 Ω). If it gets hotter it is too small.
 
 ### Where it stands
 
@@ -63,11 +63,11 @@ Steps 1 to 3 belong to the empty chassis, before the mains side is built ([order
 4. When the tested board stands in its place ([BRING-UP](../production/BRING-UP.md), step 7), put the LM1875 into its
    holes again and fasten the heatsink to the chassis with the brackets. The 641K has an open slot in each corner for
    that.
-5. Screw the IC to the heatsink with the kit `KIT_LM1875`, in this order: screw head, heatsink, silicone pad, tab, shoulder
-   washer in the hole of the tab, washer, nut. The head belongs on the side of the heatsink: `C_out` stands about 23 mm in
-   front of the tab and leaves no room for a screwdriver. The shoulder washer keeps the screw away from the tab. The pad
-   takes the place of the mica that is named on the board and gets no grease. A mica washer needs thermal grease on both
-   sides.
+5. Screw the IC to the heatsink with the kit `KIT_LM1875`, in this order: screw head, heatsink, mica, tab, shoulder washer
+   in the hole of the tab, flat washer, lock washer, nut. The mica gets a thin film of thermal grease on **both** sides: the plain
+   white kind, none with metal in it. The head belongs on the side of the heatsink: `C_out` stands about 23 mm in
+   front of the tab and leaves no room for a screwdriver. The shoulder washer keeps the screw away from the tab. The screw is
+   12.7 mm long, enough for the 4.7 mm of the 641K's base.
 6. **Ohmmeter: tab to a scratched, bare spot of the heatsink above 1 MΩ.** If not, look for a burr or a shoulder washer
    that sits crooked.
 7. Solder pins 1 and 5 from above. Take the screw out of the tab, lift the board out and solder all five pins from below.
@@ -84,20 +84,20 @@ input 1.
 Temperature of the chip in air of 25 / 40 / 55 °C, tab on greased mica (simulated). Its limit is 150 °C; near 170 °C it
 switches itself off.
 
-| Heatsink | Loud music, 4 W on average | The worst sine, 10 W, for ever |
-|---|---|---|
-| **2.5 K/W** | 49 / 64 / 79 °C | [86](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=10 W ... C=") / [101](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=10 W ... C=86 /") / 116 °C |
-| 4 K/W | 55 / 70 / 85 °C | 101 / [116](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=10 W ... C=101 /") / 131 °C |
+| Heatsink | Loud music, 4 W on average | The worst sine into 8 Ω, 10 W | ... into 4 Ω at 120 V, 13.4 W | ... into 4 Ω at 132 V, 16.2 W |
+|---|---|---|---|---|
+| **2.5 K/W** | 49 / 64 / 79 °C | [86](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=10 W ... C=") / [101](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=10 W ... C=86 /") / 116 °C | [107](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=13.4 W ... C=") / 122 / 137 °C | [124](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=16.2 W ... C=") / 139 / 154 °C |
+| 4 K/W | 55 / 70 / 85 °C | 101 / [116](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=10 W ... C=101 /") / 131 °C | [127](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=13.4 W ... C=") / 142 / 157 °C | [148](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=16.2 W ... C=") / 163 / 178 °C |
 
-- The 10 W of the right-hand column are heat, not sound. They need three things at once: 132 V mains, a steady tone at
-  about half output, and a loudspeaker whose voice coil is still cold. Once the coil is warm it is about 9 W. At 120 V it
-  is [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") at most, into a resistor
-  of 8 Ω [7.1 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst ="): a loudspeaker has less than 8 Ω
-  at some frequencies.
-- With more than 6 K/W a long loud note can switch the chip off.
-- The maker of the kit gives no figure for its silicone pad. Greased mica has 1.6 K/W. A pad of 4 K/W would add 24 K to
-  the right-hand column: still below the limit with 4 K/W in 40 °C air. If your heatsink is no better than that and the
-  amplifier stands in a hot place, take mica and grease.
+- The watts are heat, not sound: a steady tone at about half output, for ever, and a loudspeaker whose voice coil is still cold. Once the
+  coil is warm it is about a tenth less. The 10 W need 132 V mains; at 120 V it is
+  [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") into 8 Ω and [13.4 W](../spice/results/full_amp.txt "power4.120V.LM1875_dissipation_worst_loudspeaker =") into 4 Ω.
+- Music into 4 Ω makes about 6 W on average: 62 / 77 / 92 °C with 2.5 K/W (calculated).
+- If the chip gets too hot it switches itself off and comes back when it has cooled down. Nothing breaks, but the music stops.
+- With more than 4 K/W (loudspeaker of 4 Ω) or 6 K/W (8 Ω) a long loud note can switch the chip off.
+- **Do not leave out the grease.** With it the mica has 1.6 K/W. The kit 4880SG has a silicone pad instead, which needs no grease, but
+  [its maker](https://www.farnell.com/datasheets/1794117.pdf) gives no figure for it. A pad of 4 K/W would add 24 K to the column for
+  8 Ω, still below the limit, and 32 K to the next one: too much in warm air. Take it only with a loudspeaker of 8 Ω.
 - Other heatsinks, and how all this was calculated: [Part 6c, section 5](06c-noise-hum-crosstalk-thermal.md).
 
 ## Component placement floor plan

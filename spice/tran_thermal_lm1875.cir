@@ -6,9 +6,9 @@ HEAT: junction temperature of the LM1875 against the heatsink, steady and during
 *   anything that is ground (errata #40). The 1.0 K/W of a bare tab is for a heatsink that touches nothing else.
 *   C_die 0.35 J/K: die and copper tab, about 1 g. C_sink 36 J/K: 40 g of aluminium.
 * Heat into the junction:
-*   2.3 W   idle      10 W   the worst sine there can be      4.0 W   loud music, average
-* The 10 W are those of the whole amplifier with a loudspeaker at 132 V mains (8.3 W at 120 V; results/full_amp.txt,
-* power.*.LM1875_dissipation_worst_loudspeaker). A loudspeaker of 8 ohm has less than that between its resonance and the
+*   2.3 W   idle      4.0 W  loud music, average      10 and 16 W   the worst sine there can be, into 8 and into 4 ohm
+* Those are the values of the whole amplifier with a loudspeaker at 132 V mains (results/full_amp.txt,
+* power.*.LM1875_dissipation_worst_loudspeaker; at 120 V 8.3 W, and 13.4 W into 4 ohm). A loudspeaker of 8 ohm has less than that between its resonance and the
 * treble; a resistor of 8 ohm gives 8.6 and 7.1 W. The worst sine is about half power, not full power.
 *   steady     each heatsink, each heat, in air of 25 / 40 / 55 C. Limit 150 C; the chip switches itself off near 170 C.
 *   loud_set   40 g, 4 K/W, 40 C, from cold: a minute of the worst sine, a minute of music, ten minutes long
@@ -35,7 +35,7 @@ foreach mount mica bare
   foreach sink 1.5 2.5 4 6 8 10
     alterparam rsa = $sink
     reset
-    foreach pd 2.3 4 10
+    foreach pd 2.3 4 10 13.4 16.2
       if ($m <> 0) | ($pd > 9)
         alter i_pd dc = $pd
         op

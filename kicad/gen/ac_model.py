@@ -15,7 +15,7 @@ changed: a 220 k that doubled a node's impedance was found by hand, not by the g
 
 Every ground pad is a node of its own with a known voltage: that is what ground_audit.py puts in.
 Known and typed here, because no netlist says it: the active parts (data sheets), what is plugged
-in from outside (guitar, tank, loudspeaker, transformer), the reused reverb pot. Not in the model:
+in from outside (guitar, tank, loudspeaker, transformer). Not in the model:
 clipping, the tremolo's modulation, the springs between the tank's two coils.
 """
 import math, os, re
@@ -45,7 +45,6 @@ TANK = {"1": (200.0, 0.2326), "3": (200.0, 0.3567)}    # 4FB2A1C: 1475 ohm and 2
 SPEAKER_OHM = 8.0
 SECONDARY_OHM = 1.72                            # AnTek AS-0524: one half winding with the primary's share (its load test)
 COIL_OHM = 100.0                                # L1, the 1 H toroid (assumed)
-POT_OHM = {"POT_REV": 100e3}                    # value "reuse": the old amplifier's pot, assumed 100 k
 KNOBS = dict(POT_VOL=1.0, POT_REV=1.0, POT_BASS=1.0, POT_TREB=1.0, POT_DPT=1.0, POT_SPD_A=0.5, POT_SPD_B=0.5)   # share of the track below the wiper
 
 UNIT = {"": 1.0, "R": 1.0, "k": 1e3, "M": 1e6, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3}
@@ -104,7 +103,7 @@ class Amp:
             elif k == "coil": self.el.append((end("1"), end("2"), "L", v, COIL_OHM))
             elif k == "fuse": self.el.append((end("1"), end("2"), "R", FUSE_OHM.get(ref, 0.1), 0.0))
             elif k == "pot":
-                r = POT_OHM.get(ref) or v
+                r = v
                 for a, b, half in (("1", "2", 0), ("2", "3", 1)):
                     if pins[a] != pins[b]: self.el.append((end(a), end(b), "pot", r, (ref, half)))
             elif k == "speaker": self.el.append((end("1"), end("2"), "R", SPEAKER_OHM, 0.0)); self.spk_ret = f"{ref}.2"

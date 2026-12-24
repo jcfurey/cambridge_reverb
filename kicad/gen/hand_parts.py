@@ -94,13 +94,13 @@ PARTS = [
  # ---- electrolytic capacitors: diameter + 0.5 mm, length + 1.5 to 2 mm are the makers' upper limits ----
  P("C_main", "Electrolytic capacitor", "Rubycon", "50PK4700MEFC18X40", "4700uF/50V", dk="1189-1397-ND", lcsc="C1579369", usd=4.00,
    **can(18.5, 42.0, 7.5, 0.8), alt="Rubycon 50PX4700MEFC18X40 (LCSC C5115284): same size, 105 C instead of 85 C",
-   note="the tallest part: 42 mm above the board. Ripple rating 2.8 A at 120 Hz, needed 1.1 A at full power and 1.4 A clipped"),
+   note="the tallest part: 42 mm above the board. Ripple rating 2.8 A at 120 Hz, needed into 4 ohm 1.6 A at full power and 2.0 A clipped (into 8 ohm 1.1 and 1.4 A)"),
  P("C_filt1 C_filt2", "Electrolytic capacitor", "Nichicon", "UVY1H102MHD", "1000uF/50V", dk="UVY1H102MHD-ND", lcsc="C250891", usd=1.28,
    **can(13.0, 27.0, 5.0, 0.6), alt="Panasonic EEU-HD1H102 (P15163-ND)",
    note="12.5 mm can with 5.0 mm lead pitch. Many 1000 uF / 50 V types are 16 mm with 7.5 mm pitch (EEU-FC1H102, UPS1H102MHD): they do not fit"),
  P("C_out", "Electrolytic capacitor", "Rubycon", "35YXJ2200M16X25", "2200uF/35V", dk="1189-1296-ND", lcsc="C95096", usd=1.87,
    **can(16.5, 27.0, 7.5, 0.8), alt="Panasonic EEU-FR1V222 (P14451-ND; NOT the L version, 12.5 mm)",
-   note="carries the loudspeaker current: 1.1 A at full power, 1.5 A overdriven; 2.3 A allowed at 120 Hz"),
+   note="carries the loudspeaker current: into 4 ohm 1.8 A at full power, 2.2 A overdriven (into 8 ohm 1.1 and 1.5 A); 2.3 A allowed at 120 Hz, more at higher frequencies"),
  P("C_pre", "Electrolytic capacitor", "Rubycon", "25YXJ220M6.3X11", "220uF/25V", dk="1189-2913-ND", lcsc="C88729", usd=0.36, **can(6.8, 12.5, 2.5, 0.5)),
  P([("CP", "100uF/25V")], "Electrolytic capacitor", "Rubycon", "35YXJ100M6.3X11", "100uF/35V", dk="1189-2260-ND", usd=0.32, **can(6.8, 12.5, 2.5, 0.5)),
  P([("CP", "47uF/25V"), ("CP", "47uF/50V")], "Electrolytic capacitor", "Cornell Dubilier", "476CKR050M", "47uF/50V", dk="1572-1478-ND", usd=0.48,
@@ -179,6 +179,18 @@ PARTS += [
    note="ONE part for both references. taydaelectronics.com A-2362. It has pins for a board: solder the wires to them. 6 mm round shaft, 7 mm hole: compare with the panel and the original knob. "
         "NOT a blend or balance pot (Bourns PDB182-GTRB..., called linear by some dealers): its halves move one after the other. A dual 100k reverse log also works, slowest 1.3 Hz instead of 0.6, "
         "and is easier to set (Bourns PDB182-K420K-104C, 118-PDB182-K420K-104C-ND, $3.04)"),
+ # The original's pots have 10k (VOLUME, BASS, TREBLE), 3k (REVERB), 50k (SPEED) and 1M (DEPTH): made for another circuit (errata #68).
+ P("POT_VOL", "Potentiometer 250k audio taper", "TT Electronics/BI", "P160KNP-0EC15A250K", "250k log", dk="987-1720-ND", usd=2.42, group=G_CTRL,
+   alt="RV16AF-10-15R1-A250K (Taiwan Alpha, taydaelectronics.com, 1/4 inch shaft)",
+   note="the original's 10k may stay if it turns without a jump: only the bright capacitor C_treble does nothing then. "
+        "The new pots of this make have solder lugs, a 6 mm shaft with a slot, 15 mm long with its M7 thread, a 7.5 mm hole and, 7.8 mm beside it, a 3 mm hole for the locating tab (or cut the tab off: it stands 2 mm forward). "
+        "Compare that with the panel and the old knobs before you order: for knobs with a 1/4 inch hole take the types under 'alternatives'"),
+ P("POT_BASS POT_TREB", "Potentiometer 250k linear", "TT Electronics/BI", "P160KNP-0EC15B250K", "250k lin", dk="987-1725-ND", usd=3.86, group=G_CTRL,
+   alt="RV16AF-10-15R1-B250K (Taiwan Alpha, taydaelectronics.com, 1/4 inch shaft)", note="one each. The original's 10k would leave a third of the BASS control and next to nothing of TREBLE. Size: see POT_VOL"),
+ P("POT_REV", "Potentiometer 100k audio taper", "TT Electronics/BI", "P160KNP-0EC15A100K", "100k log", dk="987-1717-ND", usd=2.80, group=G_CTRL,
+   alt="RV16AF-10-15R1-A100K (Taiwan Alpha, taydaelectronics.com A-2401, 1/4 inch shaft)", note="25k to 250k would do as well; the original's 3k costs 10 dB of reverb. Size: see POT_VOL"),
+ P("POT_DPT", "Potentiometer 100k linear", "TT Electronics/BI", "P160KNP-0EC15B100K", "100k lin", dk="987-1723-ND", usd=2.85, group=G_CTRL,
+   alt="RV16AF-10-15R1-B100K (Taiwan Alpha, taydaelectronics.com A-2979, 1/4 inch shaft)", note="with the original's 1M the tremolo comes only in the last twentieth of the travel. Size: see POT_VOL"),
  P("SW_MID", "Toggle switch on-on, solder lugs", "E-Switch", "100SP1T1B1M1QEH", "MID CUT", dk="EG2350-ND", usd=3.08, group=G_CTRL,
    alt="100SP1T1B1M1REH (EG2351-ND, $4.55): the same with gold contacts, made for small signals",
    note="use the MIDDLE lug and one outer lug (A and B may be exchanged): the two outer lugs are never connected with each other. Needs a 6.4 mm hole; read docs/03 before the line-reverse switch hole is reused (errata #53)"),
@@ -190,7 +202,7 @@ NOT_BOUGHT = [
  ("R_gnd", "tht", "wire", "solder a link of bare wire, a cut-off resistor lead will do. Without it the ground planes float and no rail comes up (errata #32)"),
  ("J_CHS", "smd", "wire", "two solder pads for one wire to the chassis"),
  ("JP_BR", None, "not fitted", ""), ("C_s1 C_s2 C_mrb_450", None, "not fitted", ""),
- ("POT_VOL POT_BASS POT_TREB POT_DPT POT_REV J_IN1 J_IN2 FS1 LS1", None, "reuse", "original part, wired to the pads"),
+ ("J_IN1 J_IN2 FS1 LS1", None, "reuse", "original part, wired to the pads"),
  ("J_IN3", None, "reuse", "leave its pads empty (docs/03, Input jacks)"),
  ("T1 REV1 L1", None, "reuse", "original part if it passes its test, else see the shopping list"),
 ]
@@ -198,14 +210,17 @@ NOT_BOUGHT = [
 # ---- items that are not in the netlist, or only wanted under a condition ----
 # (name, group, qty, board, what, manufacturer, mpn, dk, lcsc, usd, note); *_NEW replaces the original part of that name
 MECH = [
- ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875: flat back, fins on one side only, 4 K/W or better at 10 W", "Wakefield-Vette", "641K", "345-1053-ND", "", 13.88,
-  "an example: 105 x 76 x 25 mm, 130 g, about 2.7 K/W at 10 W of heat, the most this amplifier makes. It stands outside the board edge, its flat back against the tab. "
+ ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875: flat back, fins on one side only, 2.5 K/W or better (4 K/W with a loudspeaker of 8 ohm)", "Wakefield-Vette", "641K", "345-1053-ND", "", 13.88,
+  "an example: 105 x 76 x 25 mm, 130 g, about 2.4 K/W at 16 W of heat, the most this amplifier makes (4 ohm, 132 V mains), 2.7 K/W at 10 W. It stands outside the board edge, its flat back against the tab. "
   "Needs 26 mm of depth beyond that edge. One 3.2 mm hole, in the smooth strip between the fins: put the IC loosely into its holes, hold the heatsink against the tab, mark through the hole of the tab, drill, deburr. The order: fasten the heatsink to the chassis (HS_FIX), screw the IC to it with the screw's head on the heatsink side, solder last. "
   "NOT an H-shaped heatsink with fins on both sides (Boyd 530002 and the like): half of it would stand in the board. What else will do: docs/05"),
  ("HS_FIX", G_HARD, 1, None, "Two small angle brackets with screws and nuts, to fasten that heatsink to the chassis", "", "", "", "", None,
   "the five thin leads of the LM1875 must not carry the heatsink: board and loudspeaker stand in the same box, and shaking breaks leads or solder joints"),
- ("KIT_LM1875", G_HARD, 1, None, "Insulating kit TO-220: pad, shoulder washer, screw, nut", "Boyd", "4880SG", "4880SG-ND", "", 2.39,
-  "for the LM1875's tab (power ground): a silicone pad in place of the mica that is named on the board, without thermal grease"),
+ ("KIT_LM1875", G_HARD, 1, None, "Insulating kit TO-220 with mica: shoulder washer, screw 4-40 x 12.7 mm, nut, two washers", "Boyd", "4880MG", "4880MG-ND", "", 6.86,
+  "for the LM1875's tab (power ground). The mica needs thermal grease on both sides (GREASE). The same kit with a silicone pad, 4880SG (4880SG-ND, $2.39), needs none: "
+  "enough for a loudspeaker of 8 ohm, not for the original's 4 ohm in warm air (docs/05)"),
+ ("GREASE", G_HARD, 1, None, "Thermal grease for power transistors, a small tube", "", "", "", "", None,
+  "a thin film on both sides of the mica. The plain white kind: none with metal in it, for the mica has to insulate"),
  ("STANDOFF", G_HARD, 4, None, "Standoff M3 x 10 mm, nylon, inside thread both ends", "Wurth Elektronik", "970100365", "732-12994-ND", "", 0.86, "for the four 3.2 mm holes of the board"),
  ("SCREW_M3", G_HARD, 8, None, "Screw M3 x 6 mm, nylon", "Wurth Elektronik", "97790603211", "732-13709-ND", "", 0.30, "two per standoff"),
  ("WIRE", G_HARD, 1, None, "Wire: 0.25 mm2 (24 AWG) for the controls, 0.75 mm2 (18 AWG) for transformer and loudspeaker, thin shielded cable for the input jacks, 1 mm copper and an insulating sleeve for R_spk_rtn", "", "", "", "", None,
@@ -216,17 +231,11 @@ MECH = [
  ("MAINS_SMALL", G_MAINS, 1, None, "A and B: small parts for the mains side and the chassis bond", "", "", "", "", None,
   "mains cord (A: standard cord with IEC plug; B: three-core cord and a strain relief); half a metre of three-core cord or single wires, 0.75 mm2 (18 AWG), marked 300 V or more, for the wiring inside; ring terminals, toothed washers and an M4 screw with three nuts for the one earth stud (the transformer's screen and the wire from J_CHS go on it as well); "
   "insulated push-on receptacles: 4.8 x 0.8 mm for the inlet (A), 4.8 x 0.5 mm for the fuse holder (B); two M3 countersunk screws with nuts (A); heat-shrink sleeve. What goes where: docs/03"),
- ("T1_NEW", G_ORIG, 1, None, "Mains transformer 2 x 24 V, 50 VA", "AnTek", "AS-0524", "", "", 20.00, "the original may stay if it has a centre tap and gives about 24 V AC per half, not more than 26 V without load at 120 V mains; $20 at antekinc.com"),
+ ("T1_NEW", G_ORIG, 1, None, "Mains transformer 2 x 24 V, 50 VA", "AnTek", "AS-0524", "", "", 20.00, "the original may stay if it has a centre tap and gives about 24 V AC per half, not more than 26 V without load at 120 V mains; $20 at antekinc.com. For hours of overdriven playing into the 4 ohm loudspeaker take the larger AS-1224, 100 VA, $30 (docs/09)"),
  ("REV1_NEW", G_ORIG, 1, None, "Reverb tank, input coil about 200 ohm DC (type F)", "Accutronics / Belton", "4FB2A1C", "", "", None,
   "in stock on 2026-12-23: tubeampdoctor.com (RA-4FB2A1C, 33 EUR). In the USA amplifiedparts.com has 4FB3A1A and 4FB3A1B: the same coils, a longer decay, another mounting position. First measure the original's input coil: about 200 ohm is right; anything from under 1 ohm to about 60 ohm is another type and gives next to no reverb"),
  ("L1_NEW", G_ORIG, 2, None, "Inductor 0.5 H (red Fasel)", "Dunlop", "FL-02R", "", "", 19.88,
   "two in series replace the 1 H of the original (together 1.13 H and 35 ohm: the MRB peaks at 580 Hz instead of 620, as high as before). Mount them beside the board and run two wires to L1; the board has no holes for them"),
- ("POT_REV_NEW", G_ORIG, 1, None, "Potentiometer 100k audio", "TT Electronics/BI", "P160KNP-0EC15A100K", "987-1717-ND", "", 2.80,
-  "it fits electrically (read on 2026-12-24): solder lugs, 6 mm shaft with a slot, 15 mm long with its M7 thread, 7.5 mm hole and, 7.8 mm beside it, a 3 mm hole for its locating tab (or cut the tab off: it stands 2 mm forward). Compare that with the panel and the old knob before you order. An original of 25k to 250k is fine. 10k costs 4 dB of reverb and some bass; with 500k or 1M nearly all the reverb sits in the last tenth of the travel"),
- ("POT_TONE_NEW", G_ORIG, 2, None, "Potentiometer 250k linear, for POT_BASS and POT_TREB", "TT Electronics/BI", "P160KNP-0EC15B250K", "987-1725-ND", "", 3.86, "one each; size as POT_REV_NEW"),
- ("POT_DPT_NEW", G_ORIG, 1, None, "Potentiometer 100k linear, for POT_DPT", "TT Electronics/BI", "P160KNP-0EC15B100K", "987-1723-ND", "", 2.85, "size as POT_REV_NEW"),
- ("POT_VOL_NEW", G_ORIG, 1, None, "Potentiometer 250k audio", "TT Electronics/BI", "P160KNP-0EC15A250K", "987-1720-ND", "", 2.42,
-  "size as POT_REV_NEW. An original of 50k to 250k is fine. 1M works almost only in its last tenth and sounds very bright below that"),
  ("R_s_3K3", G_OPT, 3, None, "Resistor 3.3k, 1/4 W 1 %, metal film", "Yageo", "MFR-25FBF52-3K3", "MFR-25FBF52-3K3-ND", "", 0.10,
   "for R_s1, R_s2 or R_rec2 if its drain reads below 8.5 V (test points Q1D, Q2D, QRD): a strong JFET. The first thing to try (errata #52)"),
  ("R_s_4K7", G_OPT, 3, None, "Resistor 4.7k, 1/4 W 1 %, metal film", "Yageo", "MFR-25FBF52-4K7", "MFR-25FBF52-4K7-ND", "", 0.10, "the same, if 3.3k is not enough"),

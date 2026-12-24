@@ -13,14 +13,15 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
   hand completely.
 - **Both boards are drawn, routed and checked.** The result is in `kicad/reports/verify-smd.txt` and `verify-tht.txt`.
   Order a board only if the last line of its report says that all checks passed.
-- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #67).
+- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #68).
   Circuit and boards have changed. **Do not order from files of November 2026.**
 
 ## What it should do
 
-- **Power: about 9 W** into 8 ohm at 120 V mains, with the transformer on the parts list:
-  [9.0 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
-  [10 W](spice/results/full_amp.txt "power.120V.first_20ms =") in its first moment.
+- **Power: about 13 W** into the original loudspeaker (4 ohm) at 120 V mains, with the transformer on the parts list:
+  [13.3 W](spice/results/full_amp.txt "power4.120V.sustained =") for a held note, [9.0 W](spice/results/full_amp.txt "power.120V.sustained =") into 8 ohm.
+- **The panel stays as it is:** VOLUME, TREBLE, BASS, REVERB, SPEED and DEPTH keep their names, places and functions. Five of the
+  six pots need another value than the original's, about 14 dollars together ([docs/08](docs/08-verified-bom.md)).
 - **Preamp:** two JFET stages, [20.7 dB](spice/results/dc_preamp_jfet.txt "bypass_caps=none ... preamp=") of gain, clean.
   Nothing to trim: 8.5 to 14 V at the drains is right, and the source resistors stay 2.2 kΩ.
 - **Tone:** BASS, TREBLE, and a MID CUT switch in the hole of the old line-reverse switch.
@@ -32,8 +33,8 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
 - **MRB** ("mid resonance boost", a button of the foot pedal): the middle gets [13.4 dB](spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") louder around
   [617 Hz](spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") while the button is pressed, and nothing gets quieter. The original's button did
   [14.4 dB](spice/results/ac_mrb_original.txt "controls_half ... best="), simulated from its factory schematic (errata #67).
-- **Input 3 is no input.** It is a tap behind the volume control. Leave it unwired, or use it as a line
-  output into 100 kΩ or more.
+- **Three guitar inputs, as in the original:** the third jack is wired to the other two, not to the board ([docs/03](docs/03-wiring-harness.md#input-jacks)).
+  The pad `J_IN3` is no input but a tap behind the volume control: leave it empty, or use it as a line output into 100 kΩ or more.
 - **No bang when you switch it on or off**, not even after a short power cut: the board mutes itself, and no relay is
   needed. The loudspeaker gets about [0.5 V](spice/results/full_amp.txt "switch.typical.cold =") for a moment, and
   [4 V](spice/results/full_amp.txt "switch.worst.off =") in the worst case calculated (errata #66).
@@ -64,8 +65,9 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
 - [ ] The old transformer is made for your mains voltage, has a centre tap, and has passed an insulation test at 500 V
       ([docs/03](docs/03-wiring-harness.md#transformer)). Otherwise buy the new one on the parts list, an AnTek AS-0524.
       The voltage of the old one is measured later, when the new mains side is finished.
-- [ ] The other old parts that stay (tank, pots, loudspeaker and others) have passed the checks in
+- [ ] The other old parts that stay (tank, loudspeaker and others) have passed the checks in
       [docs/08](docs/08-verified-bom.md).
+- [ ] The new pots fit the panel and your knobs: compare holes and shafts ([docs/08](docs/08-verified-bom.md)).
 - [ ] The vactrol VTL5C1 is ordered, two pieces. It comes first: only small dealers have it, and nothing else fits. The
       parts list names two dealers.
 - [ ] JLCPCB makes at least five boards. Have only two of them assembled: nobody has tested this design yet.

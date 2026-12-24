@@ -508,7 +508,7 @@
     (in_bom yes) (on_board yes) (dnp no)
     (uuid d6e38399-48af-5870-9dba-0879205803c3)
     (property "Reference" "POT_REV" (at 44.12 118.38 90) (effects (font (size 1.27 1.27)) (justify left)))
-    (property "Value" "reuse" (at 44.12 120.38 90) (effects (font (size 1.27 1.27)) (justify left)))
+    (property "Value" "100k log" (at 44.12 120.38 90) (effects (font (size 1.27 1.27)) (justify left)))
     (property "Footprint" "cambridge_reverb:WirePad_1x03_P2.54mm_D1.2mm" (at 45.72 119.38 90) (effects (font (size 1.27 1.27)) hide))
     (pin "1" (uuid 571f83c4-771a-5b96-a286-8a46a52100ef))
     (pin "3" (uuid a89c0092-a60b-5869-9cfb-b77e64fdf99b))

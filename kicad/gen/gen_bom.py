@@ -83,7 +83,7 @@ DESC = {
  "IC_PA":"Power amplifier","R_fb":"LM1875 feedback (gain 23 with R_gain)","R_gain":"LM1875 gain","C_gain":"LM1875 gain, DC block","C_byp1":"Supply bypass across the LM1875's pins 5 and 3","C_byp2":"Supply bypass near the LM1875",
  "R_zobel":"Output network that keeps the LM1875 stable","C_zobel":"Output network that keeps the LM1875 stable","D1":"Output clamp to +33V5","D2":"Output clamp to ground",
  "C_out":"Loudspeaker coupling","R_spk_bl":"Bleeder across the loudspeaker terminals","LS1":"Loudspeaker","R_spk_rtn":"Speaker return link to power ground","R_gnd":"STAR link: the only connection between signal ground and power ground",
- "FS1":"Footswitch socket (6-pin DIN)",
+ "FS1":"Footswitch: the original's 6-pin DIN socket",
 }
 # what to know about it. Values and part numbers do not belong here: they are in the other columns.
 NOTES = {
@@ -107,8 +107,8 @@ NOTES = {
  "C_s1":"NOT FITTED. Without C_s1 and C_s2 the preamp has 21 dB and stays clean to 0.3 V peak; with C_s1 33 dB, breaking up above 0.1 V; with both 45 dB (errata #28). If wanted: the 10 uF type used elsewhere","C_s2":"NOT FITTED, see C_s1",
  "R_mixp":"without it C_vbr would discharge through the op-amp's input when a probe shorts +17V (errata #51)",
  "R_ina":"keeps the signal inside the op-amp's input range; the x4 stage makes up for it (errata #46)","R_inb":"see R_ina","R_mk1":"1 + 30k/10k","R_drvser":"see R_ina","R_rf3":"see R_ina; also an RF stopper (errata #55)",
- "POT_BASS":"the network is made for 250k linear. If the original measures differently, scale R_j1, R_j2, R_j3 with it and C_j1, C_j2 against it","POT_TREB":"250k linear; if it differs scale C_j3, C_j4 against it","POT_VOL":"250k audio; 1M works almost only in its last tenth",
- "POT_REV":"100k audio; an original of 25k to 250k is fine","POT_DPT":"100k linear","SW_MID":"switches a point that rests at mid-rail: no click",
+ "POT_BASS":"the network is made for 250k linear; the original's 10k leaves a third of the control (errata #68)","POT_TREB":"250k linear; the original's 10k does next to nothing here (errata #68)","POT_VOL":"250k audio; the original's 10k works too, but then C_treble does nothing (errata #68). 1M works almost only in its last tenth",
+ "POT_REV":"100k audio; 25k to 250k is fine, the original's 3k costs 10 dB of reverb (errata #68)","POT_DPT":"100k linear; the original's 1M works only in its last twentieth (errata #68)","SW_MID":"switches a point that rests at mid-rail: no click",
  "R_drv3":"the tank's input is a coil (200 ohm + 0.23 H): 1k makes the drive a current (errata #47)","R_wetmix":"30k makes up for R_drv3 (errata #47)",
  "R_tg":"without it the two cable shields and the board form the largest hum loop of the amplifier",
  "REV1":"measure the input coil: about 200 ohm DC is right",

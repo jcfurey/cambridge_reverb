@@ -19,7 +19,7 @@ the one soldered by hand.
 | BR1 | KBP410G | with a centre tap only two of its four diodes work. Its minus pin is not connected and swings to −[35 V](../spice/results/full_amp.txt "idle.120V.BR_NEG_peak = -"). Only a bridge in the KBP case fits |
 | JP_BR | not fitted | joins BR1's minus pin to `PGND`: only for a transformer *without* centre tap. With one it shorts half the winding (errata #26) |
 | C101–C104 | 100 nF / 100 V | against switching noise: C101 and C102 across the two working diodes, C103 and C104 from the ends of the winding to `PGND`. The first two see up to 78 V at 132 V mains, so 50 V parts will not do (errata #36) |
-| F1 | T1.6A, 250 V | between bridge and reservoir. Carries [1.04 A](../spice/results/full_amp.txt "power.120V.F1_rms =") rms at full power, [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") overdriven, because it sees the charging pulses (errata #33). Its two clips are bare metal and live, the one at `VRAW` even with the fuse blown: no other net has copper under them on the component side (errata #65) |
+| F1 | T1.6A, 250 V | between bridge and reservoir. Carries [1.04 A](../spice/results/full_amp.txt "power.120V.F1_rms =") rms at full power, [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") overdriven, into 4 Ω [1.56 A](../spice/results/full_amp.txt "power4.120V.F1_rms =") and [2.16 A](../spice/results/full_amp.txt "power4.120V.F1_rms_overdriven_loudspeaker ="), because it sees the charging pulses (errata #33). It holds 2.4 A for an hour. Its two clips are bare metal and live, the one at `VRAW` even with the fuse blown: no other net has copper under them on the component side (errata #65) |
 | C_main | 4700 µF / 50 V | reservoir, `+33V5` to `PGND` |
 | R_bleed | 10 kΩ, 1 W | empties C_main in about three minutes after switching off (errata #51) |
 | F2 | MF-R010 | resettable fuse, 0.1 A: opens after about ten seconds when something behind it is shorted. F1 would never notice (errata #51) |
@@ -67,7 +67,7 @@ A passive James network, as in Thomas Vox amplifiers of the time, between the fo
 | C_res, R_gL, R_gg, C_gg | 22 nF, 4.7 kΩ, 180 kΩ, 2.2 nF | gyrator: behaves like a coil of 4.7 k × 180 k × 2.2 nF = 1.86 H, resonance with C_res at 787 Hz |
 | R_midb | 1 MΩ | keeps C_res charged while the switch is open: no click (errata #39) |
 | C_tout | 1 µF | to the volume control |
-| POT_VOL | 250 kΩ audio | the original if it has 50 to 250 kΩ |
+| POT_VOL | 250 kΩ audio | the original's 10 kΩ works too, but then C_treble does nothing (errata #68) |
 | C_treble | 470 pF | bright cap, across pins 2 and 3 of the volume pot (wiper and clockwise end): lets treble pass at low volume. To taste, or leave it out |
 | R_fx_pad | 10 kΩ | from the wiper of the volume pot to input 3: a tap, no effects loop. Leave the jack unwired, or use it as a line output into 100 kΩ or more (errata #63) |
 
@@ -86,7 +86,7 @@ Against the middle position: bass −7.2 / +5.1 dB at 100 Hz, treble −16.2 / +
 | C_rev2, R_rf2, C_rf2 | 22 nF, 1 kΩ, 100 pF | from the tank to the recovery stage, with the same radio filter as at the input |
 | Q_rec, R_rec_bias, R_rec1, R_rec2 | MMBF5457, 1 MΩ, 10 kΩ, 2.2 kΩ | recovery stage; the drain as with Q1 and Q2 |
 | C_rec_byp | 10 µF | this stage needs the gain, so here the capacitor is fitted |
-| C_rev4, POT_REV | 100 nF, 100 kΩ audio | reverb control. The original pot will do if it has 25 to 250 kΩ. The pedal shorts its upper end to ground |
+| C_rev4, POT_REV | 100 nF, 100 kΩ audio | reverb control. The original's 3 kΩ would cost 10 dB of reverb (errata #68). The pedal shorts its upper end to ground |
 | C_wetmix, R_wetmix, R_drymix, R_mixfb | 1 µF, 30 kΩ, 100 kΩ, 180 kΩ | mixer with IC1 B: dry × 1.8, wet × 6 |
 | C_mixfb | 33 pF | keeps the mixer from ringing at 300 kHz and above (errata #31) |
 | R_mixp | 1 kΩ | from `VBIAS_R` to the + input of IC1 B: if a slipping probe shorts `+17V`, C_vbr cannot discharge through the op-amp (errata #51) |
@@ -152,7 +152,7 @@ The pedal joins `FS_MRB` to ground, and the MRB is on. What it does to the sound
 | R_spk_rtn | 1 mm copper wire in an insulating sleeve | loudspeaker return to `PGND`. You solder it on both boards; without it no supply voltage has a reference. The sleeve, because it crosses other copper (errata #65) |
 | R_gnd | 0 Ω (THT: wire link) | the star: the only connection between the ground planes and power ground (errata #32) |
 
-About 9 W into 8 Ω; 19 Hz to 8.1 kHz at the loudspeaker (`full_amp.txt`, `ac_power_amp_lm1875.txt`). The data sheet proposes 1 Ω + 0.22 µF
+About 13 W into 4 Ω, 9 W into 8 Ω; 19 Hz to 8.1 kHz at a loudspeaker of 8 Ω, from [23 Hz](../spice/results/ac_power_amp_lm1875.txt "load=spk4ohm ... SPK_P=") with 4 Ω (`full_amp.txt`, `ac_power_amp_lm1875.txt`). The data sheet proposes 1 Ω + 0.22 µF
 instead of R_zobel and C_zobel. In the simulation the values above leave more margin: 67 against 48 degrees of phase, with an
 output resistance of 2 Ω that is assumed (`ac_pa_stability.txt`). Look at `PA_OUT` with an oscilloscope on the first board.
 

@@ -3,6 +3,22 @@
 All notable design work on this project. Parts correspond to the structured
 deliverables produced during the design phase.
 
+### Pots, loudspeaker and pedal plug after the factory's schematic (2026-12-24)
+**Errata #68. The boards have not changed, the parts list and the documents have.** The [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf)
+gives what these documents had only assumed.
+
+- **Pots:** every control keeps its name, place and function. The values of the old pots belong to the old circuit, so BASS, TREBLE,
+  REVERB and DEPTH are bought new now, like SPEED before; VOLUME (new on the list as well) may stay. `POT_REV` is "100k log" in the schematic, not "reuse".
+- **The original loudspeaker has 4 Ω.** That gives [13.3 W](spice/results/full_amp.txt "power4.120V.sustained =") instead of
+  [9.0 W](spice/results/full_amp.txt "power.120V.sustained =") into 8 Ω, and 13.4 W of heat instead of 8.3: heatsink 2.5 K/W or better, with mica and grease
+  (the parts list had a kit with a silicone pad).
+- **The socket AUXILIARY SPEAKER stays unwired:** two loudspeakers of 4 Ω in parallel are too little for the LM1875.
+- **Third input jack:** it stays the guitar input it was, wired to the other two jacks. The pad `J_IN3` on the board is still a tap, not an input.
+- **Pedal:** pin 1 of the original plug is tremolo, 3 reverb, 4 MRB, 6 the common. The sheet's "pins 4 to 6" were the pads on the board.
+- New cases in `spice/`: the original's pots in `sweep_tonestack`, `ac_reverb_recovery` and `tran_tremolo_depth`; 4 Ω in `ac_power_amp_lm1875` and
+  `tran_thermal_lm1875`.
+- `verify.py`: 272 rows for the SMD board, 265 for the THT board (`gate_selftest.py`: 202 and 190 faults).
+
 ### The MRB button boosts again, as in the original (2026-12-24)
 **Errata #67. Circuit and both boards have changed.** The pedal's MRB button makes the middle
 [13.4 dB](spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") louder, around [617 Hz](spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at"), and nothing quieter. Until now it was

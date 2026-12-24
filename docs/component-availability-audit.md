@@ -65,9 +65,11 @@ If something behind R_27V is shorted, 0.3 A flow and the resistor takes 9 W. The
 - LM1875 at rest: [60 mA](../spice/results/full_amp.txt "idle.120V.LM1875_current ="), 2 W.
 - Full power is [9.0 W](../spice/results/full_amp.txt "power.120V.sustained =") sustained into 8 Ω. The rail then sags from 33.2 V to
   [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =") and F1 carries 0.55 A on average, 1.04 A rms (T1.6A, errata #33).
-- Heat in the LM1875: [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") at worst, with a loudspeaker and a steady tone at about half
-  output; 10 W at 132 V mains while its voice coil is still cold. A heatsink of up to 4 K/W is enough (Part 5).
-- **Transformer:** at full power the AS-0524 delivers about 36 VA of its 50 VA. Do not take a smaller one: 2 × 24 V, 50 VA, 1 A per half.
+- Into the original loudspeaker of 4 Ω it is [13.3 W](../spice/results/full_amp.txt "power4.120V.sustained ="); F1 then carries [1.56 A](../spice/results/full_amp.txt "power4.120V.F1_rms =") rms. The peak current of the LM1875,
+  overdriven at 132 V mains, is [3.56 A](../spice/results/full_amp.txt "power4.132V.LM1875_peak_current ="); its limiter starts at 4 A, at 3 A in the weakest chip the data sheet allows: that one clips a little earlier, nothing else.
+- Heat in the LM1875 at worst, with a loudspeaker and a steady tone at about half output: [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") with 8 Ω, [13.4 W](../spice/results/full_amp.txt "power4.120V.LM1875_dissipation_worst_loudspeaker =") with 4 Ω;
+  10 and 16 W at 132 V mains while its voice coil is still cold. Heatsink: 2.5 K/W for 4 Ω, up to 4 K/W for 8 Ω (Part 5).
+- **Transformer:** at full power the AS-0524 delivers about 36 VA of its 50 VA into 8 Ω and 53 VA into 4 Ω. Do not take a smaller one: 2 × 24 V, 50 VA, 1 A per half.
 - The bridge (4 A) runs cool.
 
 ---

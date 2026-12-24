@@ -21,7 +21,8 @@ With it the LM1875 rings or oscillates ([errata #35](errata.md)). `R_lp` and `C_
 The simulations use this guitar and this loudspeaker. Both are typical values, not measurements of yours:
 
 - Guitar: a single-coil pickup of 6 kΩ and 2.5 H, with 470 pF for its cable.
-- Loudspeaker: 10 inch, 8 ohm, resonance at 105 Hz, with the inductance of its voice coil.
+- Loudspeaker: 10 inch, 8 ohm, resonance at 105 Hz, with the inductance of its voice coil. The runs for power and heat are also made with half
+  its impedance: the original has 4 ohm (errata #68).
 
 ## The output stage
 

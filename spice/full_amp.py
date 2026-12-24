@@ -46,7 +46,6 @@ ESR_OTHER = 0.15
 LINK_OHM = {"R_gnd": 0.02, "R_spk_rtn": 0.003}     # "0R": a chip link and a soldered wire link, as in kicad/gen/ground_audit.py
 FUSE_OHM = {"T1.6A": 0.07,      # Littelfuse 218: 0.034 ohm cold, at most 0.15 V at 1.6 A
             "MF-R010": 3.5}     # Bourns MF-R: 2.5 to 4.5 ohm as delivered
-POT_OHM = {"POT_REV": 100e3}    # its value says "reuse": the pot of the old amplifier, assumed 100 k
 COIL = {"L1": (100.0, 30, 600)}  # the 1 H toroid: ohms of its wire; quality factor its core alone would give, and at how many Hz (assumed, as in models/coils.lib)
 TUNED = {"MRB_L", "MRB_T"}      # nets inside the resonance of the MRB: 66 nF on the SMD board, 68 nF on the other, so their levels differ on purpose
 LAMP = 40                       # ohm: a 60 W / 120 V bulb is 240 ohm hot and about 16 cold; at the 50 mA of an idling amplifier in between (estimate)
@@ -158,7 +157,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
             if v >= 100e-6: L += [f"C{ref} {p['1']} {ref.lower()}_x {v:.6g}", f"R{ref} {ref.lower()}_x {p['2']} {ESR.get(ref, ESR_OTHER)}"]
             else: L.append(f"C{ref} {p['1']} {p['2']} {v:.6g}")
         elif kind == "POT":      # 3 = clockwise end, 2 = wiper, 1 = counter-clockwise end; two pins on one net = used as a rheostat
-            r = POT_OHM[ref] if c["value"] == "reuse" else number(ref, c["value"]); k = audio(pots[ref]) if "log" in c["value"] else pots[ref]
+            r = number(ref, c["value"]); k = audio(pots[ref]) if "log" in c["value"] else pots[ref]
             if p["3"] != p["2"]: L.append(f"R{ref}_h {p['3']} {p['2']} {max(r * (1 - k), 0.5):.6g}")
             if p["2"] != p["1"]: L.append(f"R{ref}_l {p['2']} {p['1']} {max(r * k, 0.5):.6g}")
         # Active parts by the pin NUMBERS of their data sheets, not by the names the symbol gives them: a symbol with

@@ -13,14 +13,14 @@ This part is the overview: what the rebuild keeps, what it changes, and why. Eve
 | Parameter | Original spec |
 |-----------|--------------|
 | Model | V1031 (1966), V1032 (1967, adds E-Tuner) |
-| Power | 18 W RMS into 8 Ω |
+| Power | 18 W RMS; the loudspeaker has 4 Ω ([factory schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf)) |
 | Topology | Single-channel, 3 inputs, OTL output |
 | Output devices | Matched germanium PNP pair (NTE-121MP equivalent) |
 | Driver | 2N2219 silicon NPN, through driver transformer (T2) |
 | Preamp | Discrete bipolar transistors on PCB 25-5274-2 |
 | Power supply | 33.5 VDC main, taps at 27 V and 17 V; full-wave rectifier, center-tapped transformer |
 | Effects | Reverb (2-spring tank), Tremolo, MRB (~600 Hz mid boost) |
-| Speaker | 10" Oxford "Gold Bulldog" alnico |
+| Speaker | 10" Oxford "Gold Bulldog" alnico, 4 Ω |
 | Footswitch | 3-button: Reverb, Tremolo, MRB |
 
 ## Modernization philosophy
@@ -28,8 +28,9 @@ This part is the overview: what the rebuild keeps, what it changes, and why. Eve
 The aim is to keep the original's controls, effects and order of the signal path, with parts that can be bought today.
 The stages themselves are new designs. Nobody has compared them with an original amplifier by ear yet.
 
-What stays: chassis, control panel, loudspeaker, pedal, and the transformer, the reverb tank, the inductor and most
-pots if they pass their tests ([docs/08](08-verified-bom.md)).
+What stays: chassis, control panel, loudspeaker, pedal, and the transformer, the reverb tank and the inductor if they pass
+their tests ([docs/08](08-verified-bom.md)). Every control keeps its name, its place and its function. The pots themselves are
+new, because their values belong to the old circuit; only VOLUME may stay (errata #68).
 
 **Holes.** Every control sits in an old hole; the new MID CUT switch takes that of the line-reverse switch. New holes
 are needed inside the chassis for the board and its heatsink, unless you make an adapter plate
@@ -94,17 +95,17 @@ screwed to a heatsink and insulated from it: [docs/05](05-thermal-placement.md).
 If you change something here: never a capacitor across `R_fb` (errata #35), never a gain below 10. The LM1875 would
 oscillate.
 
-**Power into 8 Ω**, with the AS-0524 (1 kHz sine, 1 % distortion):
+**Power**, with the AS-0524 (1 kHz sine, 1 % distortion):
 
-| Mains | Held note | In its first moment |
-|---|---|---|
-| 108 V | [7.2 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.0 W |
-| **120 V** | **[9.0 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[10 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
-| 132 V | [11 W](../spice/results/full_amp.txt "power.132V.sustained =") | 12.3 W |
+| Mains | Held note into 4 Ω, the original loudspeaker | Held note into 8 Ω | First moment of a note into 8 Ω |
+|---|---|---|---|
+| 108 V | [10.6 W](../spice/results/full_amp.txt "power4.108V.sustained =") | [7.2 W](../spice/results/full_amp.txt "power.108V.sustained =") | [8.0 W](../spice/results/full_amp.txt "power.108V.first_20ms =") |
+| **120 V** | **[13.3 W](../spice/results/full_amp.txt "power4.120V.sustained =")** | [9.0 W](../spice/results/full_amp.txt "power.120V.sustained =") | [10 W](../spice/results/full_amp.txt "power.120V.first_20ms =") |
+| 132 V | [16.3 W](../spice/results/full_amp.txt "power4.132V.sustained =") | [11 W](../spice/results/full_amp.txt "power.132V.sustained =") | [12.3 W](../spice/results/full_amp.txt "power.132V.first_20ms =") |
 
-So it is **about 9 W**, not the 18 W of the original: 3 dB less, a small difference to the ear. The limit is the
+So it is **about 13 W with the original loudspeaker**. The original had 18 W: 1.3 dB more, hardly to be heard. The limit is the
 single supply of 33 V, which sags under load. A higher voltage is not possible on these boards: the capacitors are
-rated 50 V. 18 W would need another board with another transformer.
+rated 50 V. More would need another board with another transformer.
 
 **Alternatives.** A discrete output stage with TIP41C / TIP42C was considered for "vintage" breakup; there is no circuit
 for it here (errata #5). A class A variant exists as a study only: [classA-power-amp.md](classA-power-amp.md).
@@ -162,9 +163,9 @@ DC voltage, so its cable cannot pick up hum, and a worn contact does no harm (er
 
 ## Section 7: Input 3, and what is not there
 
-- **Input 3** is no input and no effects return. Its pad is a tap behind the volume control. Leave it unwired, or use it
-  as a line output into 100 kΩ or more (errata #63, [docs/03](03-wiring-harness.md#input-jacks)). There is no effects
-  loop.
+- **Input 3** is a guitar input like the other two, as in the original: its jack is wired to theirs, not to the board
+  ([docs/03](03-wiring-harness.md#input-jacks)). The pad `J_IN3` is something else, a tap behind the volume control. Leave it empty, or use it
+  as a line output into 100 kΩ or more (errata #63). It is no effects return: there is no effects loop.
 - A headphone output from early drafts was **removed**: it would need a new hole in the panel (errata #1, #2).
 - The **E-Tuner** of the V1032 is not part of the rebuild: this circuit has nothing that takes its place.
 

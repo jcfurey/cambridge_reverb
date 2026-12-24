@@ -36,7 +36,7 @@ Which edge is which: sketch in [docs/03](03-wiring-harness.md#where-the-wires-go
 | hole of the line-reverse switch | | 6.4 mm for the new MID CUT switch |
 | hole of the fuse holder | | 13 mm for a new one ([docs/03](03-wiring-harness.md#fuse-and-cord-entry-two-ways-your-choice), way B) |
 | hole of the cord entry | | a strain relief for a three-core cord |
-| hole and shaft of the SPEED pot, and its knob | | 7 mm hole, 6 mm shaft |
+| holes and shafts of the six pots, and the holes in the knobs | | the new pots: 7.5 mm hole (SPEED 7 mm), 6 mm shaft. For knobs with a 1/4 inch hole: [docs/08](08-verified-bom.md) |
 | input jacks: metal or insulated from the panel | | decides about `J_CHS`, [docs/03](03-wiring-harness.md#ground-loops--eight-wiring-rules) rule 1 |
 
 **Then try it with paper**, before you order. Print the assembly drawing and cut it out. It is enlarged to fill the

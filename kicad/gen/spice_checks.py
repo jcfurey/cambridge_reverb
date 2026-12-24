@@ -30,8 +30,6 @@ EXCEPT = {
     ("ac_mrb", "value", "C_mrb_600", "tht"): "the deck starts from the SMD board's 3 x 22 nF; the one 68 nF of the THT board is a case of its own",
     ("tran_tremolo_thump", "value", "C_mrb_600", "tht"): "3 x 22 nF of the SMD board; 2 nF more make no thump",
     ("noise_frontend", "value", "C_mrb_600", "tht"): "3 x 22 nF of the SMD board; 2 nF more make no noise",
-    ("ac_reverb_recovery", "value", "POT_REV"): "the old amplifier's pot, value not known: 100k assumed, 10k and 250k are cases of the deck",
-    ("ac_summer_stability", "value", "POT_REV"): "the same",
     ("tran_tremolo_depth", "same net", "TREM_OUT", "TREM_S"): "1 V DC stands for the audio, so C_dc_blk is a wire (72 ohm at 1 kHz)",
     ("*", "left out", "D_in"): "ESD diode: only its 20 pF matter; C_esd, where the input impedance is looked at",
     ("*", "left out", "D_fst"): "ESD diode on the pedal's line: does nothing at these voltages",
@@ -55,7 +53,7 @@ def number(text):
     return float(m.group(1)) * {"": 1, "t": 1e12, "g": 1e9, "meg": 1e6, "k": 1e3, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15}[m.group(2)] if m else float("nan")
 
 def quantity(text):
-    """The value of a schematic part in basic units ("100nF/100V", "2K2", "10R/0.5W", "250k lin"); NaN if it has none ("reuse")."""
+    """The value of a schematic part in basic units ("100nF/100V", "2K2", "10R/0.5W", "250k lin"); NaN if it has none."""
     m = re.match(r"(\d+(?:\.\d+)?) ?([pnumkKMR]?)(\d*)(?:F|H)?(?![A-Za-z0-9])", text)
     return float(m.group(1) + ("." + m.group(3) if m.group(3) else "")) * {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "": 1, "R": 1, "k": 1e3, "K": 1e3, "M": 1e6}[m.group(2)] if m else float("nan")
 

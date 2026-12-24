@@ -48,16 +48,14 @@ fails: [docs/08](../docs/08-verified-bom.md).
 | Reverb tank, input coil | core to shell of the INPUT socket, cable off | | about 200 Ω. From under 1 Ω to about 60 Ω: wrong type |
 | Reverb tank, output coil | the same at the OUTPUT socket | | about 200 Ω |
 | MRB inductor | its two leads; if you can, the inductance as well | | 50 to 100 Ω; about 1 H |
-| VOLUME pot | outer lugs / wiper to lug 1 at half | | 50k to 250k, audio |
-| REVERB pot | the same | | 25k to 250k, audio |
-| BASS, TREBLE pots | the same | | 250k, linear |
-| DEPTH pot | the same | | 100k, linear |
-| Loudspeaker | its two terminals | | about 6 to 7 Ω |
+| The six pots | outer lugs. They are replaced ([docs/08](../docs/08-verified-bom.md)); this only shows whether the factory's schematic fits your amplifier | | VOLUME, BASS, TREBLE 10k; REVERB 3k; SPEED 50k; DEPTH 1M |
+| Pots and knobs | hole in the panel, shaft, hole in the knob | | the new ones: 7.5 mm, 6 mm |
+| Loudspeaker | its two terminals | | 3 to 3.5 Ω: it has 4 Ω, the original's value. 6 to 7 Ω: it has 8 Ω |
 | Transformer, secondary | each end to the centre tap | | both the same, a few ohms at most |
 | Transformer, primary | its two leads | | clearly more than the secondary |
 | Input jacks | tip lug to the third lug, without and with a plug | | 0 Ω without, open with |
 | Input jacks | sleeve lug to the bare panel | | 0 Ω: metal jacks. Open: insulated jacks |
-| Footswitch plug | which two pins close with REVERB / TREMOLO / MRB | | one pin is common to all three, probably |
+| Footswitch plug | which two pins close with REVERB / TREMOLO / MRB | | 3 and 6 / 1 and 6 / 4 and 6, by the factory's schematic |
 
 The voltage of the transformer is **not** measured here. That needs the mains, a fuse and a series lamp:
 [docs/03](../docs/03-wiring-harness.md#test-it-before-the-board-is-connected).

@@ -41,6 +41,7 @@ PATTERNS = [
  (r"(PR01|NFR25H)\d*?(\d{3})(\d)J(?:A1|A5|R5)00", lambda m: dict(R=int(m[2]) * 10.0 ** {"8": -2, "9": -1}.get(m[3], int(m[3])), **{"PR01": dict(W=1.0, opens=20), "NFR25H": dict(W=0.5, opens=8)}[m[1]])),   # Vishay
  (r"0218(\d*\.\d+)MXP", lambda m: dict(A=float(m[1]))),                                                                                          # Littelfuse 5 x 20 mm, slow
  (r"RV16A(01)?F-\d\d-\w+-([ABC])(\d+[KM])", lambda m: dict(R=rkm(m[3]), taper={"A": "log", "B": "lin", "C": "reverse log"}[m[2]], gangs=2 if m[1] else 1)),            # Taiwan Alpha
+ (r"P160K\w+-0EC15([AB])(\d+[KM])", lambda m: dict(R=rkm(m[2]), taper={"A": "log", "B": "lin"}[m[1]], gangs=1)),                                        # TT Electronics / BI
  (r"PDB18([12])-\w+-(\d{3})(A|B|C|MN)\d?", lambda m: dict(R=code(m[2]), taper={"A": "log", "B": "lin", "C": "reverse log", "MN": "blend"}[m[3]], gangs=int(m[1]))),   # Bourns
 ]
 # parts whose number holds no value: netlist value -> the numbers that are this part

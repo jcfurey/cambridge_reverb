@@ -1,8 +1,8 @@
 # The whole amplifier simulated from the schematic. Written by spice/full_amp.py, which explains the runs; do not edit.
 # Calculated with ngspice 42, not measured. netlist.*, tool, numbers = fingerprints of the schematics, of full_amp.py with its models, and of the values below.
-netlist.smd = f4877743bc05a243
-netlist.tht = 689ecdee07a02a5f
-tool = 5b0ac3f0ae5f8b79
+netlist.smd = 0e5d1ec9ca0c0d56
+netlist.tht = bd02bbab5fb002b0
+tool = 44811c0369392184
 numbers = 0d6e9833b6ea1e0c
 # dc: voltage to GND, no signal, nothing plugged in, loudspeaker connected, pots at half, DEPTH at 0, settled.
 # VRAW, +33V5, AC_PK and AC_OK are means of a rippling voltage; AC1 and AC2 carry AC (see idle.*) and BR_NEG, the unused pin of BR1, swings to its peak below GND.

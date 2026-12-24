@@ -31,7 +31,9 @@ order number belongs to the part, or what is really in the parcel. That is what 
       voltage, it has a centre tap (ohmmeter), and it has passed an insulation test at 500 V: primary to secondary and both to the core at least
       10 MΩ. If you have no insulation tester, let someone test it, or order the AS-0524. **Do not connect it to the mains yet:** its voltage is
       measured when the new mains side is finished. The board is the same for both transformers; `JP_BR` stays open (errata #26).
-- [ ] **The other old parts that stay have passed the checks** in [docs/08](../docs/08-verified-bom.md): reverb tank, pots, loudspeaker, MRB inductor,
+- [ ] **The new pots fit your panel and your knobs:** hole 7.5 mm, shaft 6 mm; for knobs with a 1/4 inch hole take the alternatives in the parts list
+      ([docs/08](../docs/08-verified-bom.md)). The original's values do not fit this circuit.
+- [ ] **The other old parts that stay have passed the checks** in [docs/08](../docs/08-verified-bom.md): reverb tank, loudspeaker, MRB inductor,
       jacks, pedal. What fails is ordered now as well: group "only if the original part is missing or unfit" of the parts list. Jacks, loudspeaker
       and pedal are not on it: they have to fit your panel and cabinet.
 - [ ] **Options that are easy to get wrong:** Mark on PCB = Remove Mark; stack-up JLC04161H-7628 (set "Specify Stackup" to Yes first) with 0.5 oz inner
@@ -77,7 +79,7 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
       earth on its own stud, fuse in the line wire, line-reverse switch and its capacitor removed. The transformer gives at most 26 V AC from each
       end to the tap at 120 V mains, with nothing connected. If it gives more, order the AS-0524.
 - [ ] Hand parts soldered and measured again: 0 Ω between `GND` and `PGND` ([BRING-UP](BRING-UP.md), step 2).
-- [ ] Heatsink here, with the two angle brackets that fasten it to the chassis (`HS_FIX`) and the insulating kit
+- [ ] Heatsink here, with the two angle brackets that fasten it to the chassis (`HS_FIX`), the insulating kit and thermal grease
       ([docs/05](../docs/05-thermal-placement.md)). The LM1875 never runs without it.
 - [ ] At hand: load resistor, series lamp in a covered holder, terminal strip, safety glasses, and a lead for the test tone (3.5 mm plug, 1 kΩ,
       220 Ω, 6.3 mm plug). Only the load resistor is on the parts list. Wear the glasses when you switch on for the first time: an electrolytic capacitor that
@@ -87,7 +89,7 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
 
 - [ ] Mains side: inlet with a fuse drawer, or the original cord entry with a panel fuse holder (`MAINS_A` or `MAINS_B` in the parts list,
       and the small parts `MAINS_SMALL`).
-- [ ] Input 3: leave it unwired, or use it as a line output ([docs/03](../docs/03-wiring-harness.md)).
+- [ ] Third input jack: a guitar input like the other two, wired to them and not to the board ([docs/03](../docs/03-wiring-harness.md#input-jacks)).
 - [ ] The wiring keeps to the ground-loop rules in [docs/03](../docs/03-wiring-harness.md).
 - [ ] **Before anybody plays:** the socket has a working earth (a plug-in socket tester shows it), and there is less than 0.5 Ω from the earth pin of
       the plug to the sleeve of input 1 ([BRING-UP](BRING-UP.md), step 7). The insulation of the LM1875's tab was measured earlier in that step, before

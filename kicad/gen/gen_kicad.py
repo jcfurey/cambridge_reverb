@@ -699,7 +699,7 @@ def name_neighbours(sheets):
         s.leaves = {n: sorted(v - {s.page}) for n, v in on.items() if n not in RAILS and s.page in v and len(v) > 1}
 
 # FS_REV/FS_TREM/FS_MRB are the footswitch lines. Each pedal switch closes its line to
-# GND (DIN pins 4-6): FS_REV shorts the reverb-recovery output (reverb off), FS_TREM
+# GND (pads 4 to 6 of FS1; the plug of the original pedal counts otherwise, errata #68): FS_REV shorts the reverb-recovery output (reverb off), FS_TREM
 # shorts the tremolo LED driver's base (tremolo off), FS_MRB opens Q_mrb (MRB ON; that line
 # carries DC only). With no pedal plugged in: reverb and tremolo follow their panel pots and
 # the MRB is off (errata #27, #67). The original's pedal works the same way: two latching
@@ -1056,7 +1056,7 @@ def build():
     # the pedal's reverb switch shorts it to GND = reverb off. Line open / no pedal = reverb on.
     s.comp("C","C_rev4","100nF",140,25,{"1":"QRD","2":"FS_REV"})
     s.node("FS_REV",144,25,"r")
-    s.comp("POT","POT_REV","reuse",18,47,{"3":"FS_REV","2":"WET","1":"GND"},90,t="l")  # reverb-level (wet send); 3 = CW = signal end
+    s.comp("POT","POT_REV","100k log",18,47,{"3":"FS_REV","2":"WET","1":"GND"},90,t="l")  # reverb-level (wet send); 3 = CW = signal end
     s.node("FS_REV",18,44); s.node("FS_REV",15,44,"l")
     # IC1-B active inverting summer: dry always on, wet via POT_REV.
     # Out = -(1.8 x dry + 6 x wet) about VBIAS_R, low-Z. The wet side is 30k because the tank is
@@ -1239,12 +1239,12 @@ def build():
     s.node("GUITAR_IN",24,18); s.node("GUITAR_IN",24,30); s.node("GUITAR_IN",27,18,"r")
     s.comp("JACK","J_IN3","IN3 / line tap",16,43,{"1":"FX_RET","2":"GND"},t="a")
     s.node("FX_RET",27,42,"r")
-    s.frame(52, 6, 100, 50, "2  FOOTSWITCH (6-pin DIN)",
-        "Every pedal switch closes its line to ground (pins 4 to 6). FS_REV closed = reverb off. FS_TREM closed = tremolo off. FS_MRB closed = MRB on (a push button on the original pedal). With no pedal: reverb and tremolo follow their panel pots, the MRB is off (errata #27).")
+    s.frame(52, 6, 100, 50, "2  FOOTSWITCH",
+        "Every pedal switch closes its line to ground. The numbers here are the pads on the board, NOT the pins of the plug: on the original's 6-pin DIN plug 1 is tremolo, 3 reverb, 4 MRB and 6 the common (errata #68). FS_REV closed = reverb off. FS_TREM closed = tremolo off. FS_MRB closed = MRB on (a push button on the original pedal). With no pedal: reverb and tremolo follow their panel pots, the MRB is off (errata #27).")
     s.comp("Footswitch_DIN6","FS1","DIN-6",82,27,
             {"1":"FS_REV","2":"FS_TREM","3":"FS_MRB","4":"GND","5":"GND","6":"GND"},t="b")
     s.frame(102, 6, 158, 50, "3  LOUDSPEAKER AND THE STAR POINT",
-        "The loudspeaker's minus terminal, SPK_N, is the only place where the grounds meet. R_spk_rtn takes the speaker's current back to the reservoir on PGND; R_gnd hangs the signal ground on the same point, so the amplifier's output is measured from exactly where the speaker sits (errata #32).")
+        "The loudspeaker's minus terminal, SPK_N, is the only place where the grounds meet. R_spk_rtn takes the speaker's current back to the reservoir on PGND; R_gnd hangs the signal ground on the same point, so the amplifier's output is measured from exactly where the speaker sits (errata #32). The original loudspeaker has 4 ohm. Leave the socket AUXILIARY SPEAKER unwired: two of 4 ohm in parallel are too little for the LM1875 (errata #68).")
     speaker_and_star(s, 136, 24)
 
     for sh, (x, y) in zip(sheets, ((6, 73), (6, 39), (62, 99), (6, 58), (6, 80), (6, 47), (6, 63), (6, 52))):

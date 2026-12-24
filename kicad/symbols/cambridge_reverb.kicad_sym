@@ -12,7 +12,7 @@
     (property "Datasheet" "" (at 0 0 0)
       (effects (font (size 1.27 1.27)) hide)
     )
-    (property "Description" "6-pin DIN footswitch socket (reverb / tremolo / MRB; pins 4 to 6 are ground). Panel part, wired to six pads." (at 0 0 0)
+    (property "Description" "Six pads for the wires to the footswitch socket (reverb / tremolo / MRB; pads 4 to 6 are ground). These are not the pin numbers of the pedal's DIN plug." (at 0 0 0)
       (effects (font (size 1.27 1.27)) hide)
     )
     (symbol "Footswitch_DIN6_0_1"

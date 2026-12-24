@@ -68969,7 +68969,7 @@
 				)
 			)
 		)
-		(property "Value" "reuse"
+		(property "Value" "100k log"
 			(at 2.54 2.6 0)
 			(layer "F.Fab")
 			(hide yes)

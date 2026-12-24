@@ -7,6 +7,7 @@ TONE STACK SWEEP: what the bass, treble, mid-cut and volume controls do
 * table has the level against rotation for an audio taper (15 % of the resistance at half rotation, straight below and
 * above: an assumption, tapers differ), and what C_treble does to the balance when the pot is turned down.
 * Parts list: 250k. The rows with 100k and 1M show what another pot would do; they are NOT what the parts list says.
+* The last table puts the pots of the original amplifier in, 10k each (its factory schematic, errata #68), one at a time.
 
 .include models/opamp1p.sub
 .param POT_BASS=250k POT_TREB=250k POT_VOL=250k
@@ -163,6 +164,85 @@ foreach pot 250k 100k 1meg
     let l = r1(b-const.full)
     let t = r1(c-a)
     echo "volume pot=$pot rotation=$p | level=$&l dB | treble=$&t dB"
+    destroy all
+  end
+end
+echo "--- pots of the ORIGINAL amplifier in this circuit, one at a time: against both tone controls half way, VOLUME full"
+setplot const
+let ra = 0
+let rb = 0
+let rc = 0
+let rd = 0
+foreach which new bass treble volume
+  strcmp x $which bass
+  strcmp y $which treble
+  strcmp z $which volume
+  alterparam POT_BASS = 250k
+  alterparam POT_TREB = 250k
+  alterparam POT_VOL = 250k
+  if $x = 0
+    alterparam POT_BASS = 10k
+  end
+  if $y = 0
+    alterparam POT_TREB = 10k
+  end
+  if $z = 0
+    alterparam POT_VOL = 10k
+  end
+  foreach at half down up
+    strcmp u $at down
+    strcmp v $at up
+    alterparam pb = 0.5
+    alterparam pt = 0.5
+    alterparam av = 1
+    if $u = 0
+      if $x = 0
+        alterparam pb = 0
+      end
+      if $y = 0
+        alterparam pt = 0
+      end
+      if $z = 0
+        alterparam av = 0.15
+      end
+    end
+    if $v = 0
+      if $x = 0
+        alterparam pb = 1
+      end
+      if $y = 0
+        alterparam pt = 1
+      end
+    end
+    reset
+    ac dec 100 20 20k
+    let m = vdb(TONE_OUT)
+    meas ac a FIND m AT=100 > /dev/null
+    meas ac b FIND m AT=1000 > /dev/null
+    meas ac c FIND m AT=5000 > /dev/null
+    meas ac d FIND m AT=10000 > /dev/null
+    strcmp s $which new
+    strcmp t $at half
+    if ($s = 0) & ($t = 0)
+      let const.ra = a
+      let const.rb = b
+      let const.rc = c
+      let const.rd = d
+    end
+    let a1 = r1(a-const.ra)
+    let b1 = r1(b-const.rb)
+    let c1 = r1(c-const.rc)
+    let d1 = r1(d-const.rd)
+    set lab = $at
+    if $z = 0
+      set lab = "full"
+      if $u = 0
+        set lab = "rotation 0.5"
+      end
+    end
+    if ($s <> 0) & (($z <> 0) | ($v <> 0))
+      echo "original_pot=$which at=$lab | 100 Hz=$&a1 1 kHz=$&b1 5 kHz=$&c1 10 kHz=$&d1 dB"
+    end
     destroy all
   end
 end

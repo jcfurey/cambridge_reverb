@@ -262,14 +262,15 @@ J_IN2 T       stays empty
   at once, and with nothing plugged in the amplifier hums and hisses more. Do not mix the two ways: a contact that
   goes to ground in one empty jack would then silence the other.
 
-**Input jack 3** does not belong to the inputs any more. The tip pad of `J_IN3` is a tap behind the volume control,
-through 10 kΩ (errata #63). **Leave it unwired.** If you want it, use it as a line output into 100 kΩ or more: that
-costs up to 2.5 dB of level at middle settings of VOLUME. A 10 kΩ line input costs up to 9 dB, a plug that shorts the
-tap up to 13 dB (calculated). It is not a return: there is no effects loop.
+**Input jack 3** was a guitar input like the other two and stays one. Continue the chain: switch lug of jack 2 to the tip lug of
+jack 3 (not to the sleeve), switch lug of jack 3 to its own sleeve lug. Insulated jacks need a third sleeve wire:
+`J_IN3` `S` to the sleeve lug of jack 3. The [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf) shows this very
+chain on the original jacks, with a resistor of 68 kΩ behind each tip: those three are not used any more. With several plugs the
+jack with the lowest number plays; the original mixed them.
 
-You can use the third jack as a guitar input instead. Continue the chain: switch lug of jack 2 to the tip lug of
-jack 3 (not to the sleeve), switch lug of jack 3 to its own sleeve lug, nothing to `J_IN3` `T`. Insulated jacks need a
-third sleeve wire: `J_IN3` `S` to the sleeve lug of jack 3.
+**Nothing goes to `J_IN3` `T`.** That pad is not an input but a tap behind the volume control, through 10 kΩ (errata #63). If you want
+it, use it as a line output into 100 kΩ or more: that costs up to 2.5 dB of level at middle settings of VOLUME. A 10 kΩ line
+input costs up to 9 dB, a plug that shorts the tap up to 13 dB (calculated). It is not a return: there is no effects loop.
 
 ### Panel pots
 
@@ -278,7 +279,7 @@ Lug 1 is the counter-clockwise end: the left lug, seen from the shaft with the l
 
 SPEED is one part with two gangs, one to `POT_SPD_A`, the other to `POT_SPD_B`. It does not matter which gang goes
 where, but both must be the same way round. The part on the list has pins for a board: solder the wires to them.
-Which of the original pots can stay: [docs/08](08-verified-bom.md).
+The names and functions are those of the old panel, the values are not: [docs/08](08-verified-bom.md) says which pots to buy.
 
 ### MID CUT
 
@@ -299,9 +300,17 @@ its line to a ground pad** (errata #27):
 | `TRM` | tremolo off | tremolo on (DEPTH pot) |
 | `MRB` | **MRB on**: the middle gets 13 dB louder (a push button: only while it is pressed) | MRB off, flat |
 
-- **The wiring of the original plug is not known.** Find it with an ohmmeter at the plug: press one button after the
-  other and note which two pins open and close. One pin of each pair is the line, the other the ground. A pin that
-  belongs to all three buttons is the ground.
+- **The plug of the original pedal**, after the [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf) of the V1031 and V1032 (errata #68):
+
+  | Pin of the DIN plug | Button | Goes to |
+  |---|---|---|
+  | 1 | tremolo | `TRM` |
+  | 3 | reverb | `REV` |
+  | 4 | MRB | `MRB` |
+  | 6 | common | `G`, one of the three is enough |
+
+  The numbers are moulded into most plugs. **Check it with an ohmmeter before you solder:** press one button after the other and
+  note which pins close. The buttons for reverb and tremolo stay where you push them; the one for MRB closes while you press it.
 - `REV` carries the reverb signal: screened cable from the board to the socket, the screen on `G`. The pedal's own cable
   should be screened as well. `TRM` and `MRB` carry DC only.
 - MRB without a pedal: a switch or a link between the third and fourth pad of `FS1` (`MRB` and the `G` beside it).
@@ -329,7 +338,11 @@ Never the tap and the link together: each half of the winding would be shorted t
 
 ### Loudspeaker
 
-Both wires to `LS1`, 8 Ω. Connect it, or the load resistor, before you switch on.
+Both wires to `LS1`. The original has 4 Ω; one of 8 Ω works as well and gets 9 W instead of 13. Connect it, or the load resistor,
+before you switch on.
+
+**Leave the socket AUXILIARY SPEAKER at the back unwired,** or use it instead of the built-in loudspeaker, never together with it. In the
+original both are in parallel, and that would be 2 Ω: too little for the LM1875. (Only two of 8 Ω may play together.)
 
 The board mutes itself while it is switched on and off, also after a short power cut (errata #66). A relay module in front
 of the loudspeaker is not needed.
@@ -452,7 +465,7 @@ follow it from point to point. The levels are in the table there.
 | no reverb, signal at `QRD` | the pedal holds `REV` to `G`, or a wire of the REVERB pot |
 | the middle is far too loud and nasal, all the time | MRB is on: `MRB` is connected to `G` |
 | the MRB button does nothing | the test point `MRB` must fall from 17 to 0.8 V. If it does not: the pedal, its plug, `R_mrb_fs`. If it does: `L1` or one of its wires is open, or `Q_mrb`, `D_mrb` |
-| the volume drops when something is plugged into jack 3 | it is a tap, not an input |
+| the volume drops when something is plugged into jack 3 | the jack is wired to `J_IN3` `T`: that is a tap, not an input |
 | the sound is a little quieter in the first minute after switching on | no fault: 1 to 3 dB, until `C_dpt` and `C_drv` are charged |
 
 ## Troubleshooting — hum or buzz

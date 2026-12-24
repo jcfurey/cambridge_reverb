@@ -140,7 +140,7 @@ Then the controls and the pedal, one at a time:
 
 1. Plug out, wait, measure. Clip lead off. Look once more for chips of metal in the chassis. The board goes on its standoffs into the chassis;
    the panel parts stay outside.
-2. Fasten the heatsink **to the chassis** (`HS_FIX`), screw the IC to it with silicone pad and shoulder washer, the screw's head on the heatsink side,
+2. Fasten the heatsink **to the chassis** (`HS_FIX`), screw the IC to it with mica (thermal grease on both sides) and shoulder washer, the screw's head on the heatsink side,
    **and only then solder**: the leads must not carry anything ([how](../docs/05-thermal-placement.md#screw-first-solder-last)).
 3. Ohmmeter: tab of the LM1875 to a scratched, bare spot of the heatsink **open** (above 1 MΩ), and to the chassis open; tab of `U1` to chassis open;
    tab of the LM1875 to `PGND` 0 Ω.
@@ -179,7 +179,7 @@ Plug out, lamp out. Load on `LS1`, no signal, VOLUME 0. Switch on:
 | `SPK`, meter on AC | below 1 mV; up to 3 mV with an LM1875 at the limit of its data sheet. 10 mV and more: the centre tap, or a second ground wire |
 
 TRM linked to G, VOLUME full: turn the signal up. With about 69 mV peak (48 mV on the meter) at the input `SPK` reaches 12.3 V peak (8.7 V) and
-begins to flatten: full power, about 9 W. `+33V5` then sags to [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =").
+begins to flatten: full power into 8 Ω, about 9 W. `+33V5` then sags to [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =").
 
 ## 10. The loudspeaker
 
@@ -230,4 +230,4 @@ The simulation cannot settle these points. Write them down:
 | The same after a quarter of a second off, a loud tone until then | about 2 V, 3 V at most | |
 | Hum at `SPK`, VOLUME 0 | below 1 mV, 3 mV at most | |
 | Scope at `TREM`, DEPTH full, SPEED slowest: largest divided by smallest level | about 8 | |
-| Heatsink after ten loud minutes | up to 20 K above the air with 2.5 K/W, 30 K with 4 K/W | |
+| Heatsink after ten loud minutes | up to 30 K above the air: 2.5 K/W with a loudspeaker of 4 Ω, 4 K/W with one of 8 Ω | |

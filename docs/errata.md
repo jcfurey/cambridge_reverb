@@ -929,6 +929,7 @@ current in the input ground within a few dB of oscillation with the hot preamp o
 MEDIUM for the mounting holes.
 
 ## Issue 41 — Loops that close off the board: the reverb tank's two shields, jack sleeves, a second chassis bond (2026-11-12) — MEDIUM (design change on the SMD board)
+> → changed by #68: "DIN pins 4-6" in the table are pads 4 to 6 of `FS1`, not pins of the plug.
 > → changed by #63: both boards have `R_tg` now. Solder both shields, on both boards. The
 > figures of the present boards are in `kicad/reports/loops-smd.md` and `loops-tht.md`.
 
@@ -1697,3 +1698,51 @@ step-up: the voltage at the coil is several times that of the line, and the 6.8 
 **Not known:** the resistance of the original coil (75 Ω taken; 40 to 150 Ω make 1.6 dB of difference), and how close the two come to
 the ear.
 **Severity:** MEDIUM — a button of the original did the opposite of its name.
+
+## Issue 68 — The original's pots and loudspeaker have other values than these documents took for granted (2026-12-24) — MEDIUM
+The parts list said "reuse" for five pots; the measurements that [docs/08](08-verified-bom.md) asked for would have refused every one of them, long after the order.
+Its test for the loudspeaker, 6 to 7 Ω, would have sent the original away as unfit. The [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf) of the V1031 and V1032 gives the values.
+
+| Part | Original | This circuit | The old part here (simulated) |
+|---|---|---|---|
+| VOLUME | 10 kΩ | 250 kΩ audio | works, without the effect of `C_treble` |
+| BASS | 10 kΩ | 250 kΩ linear | [−3.1](../spice/results/sweep_tonestack.txt "original_pot=bass at=down | 100 Hz=") to [+2.3 dB](../spice/results/sweep_tonestack.txt "original_pot=bass at=up | 100 Hz=") at 100 Hz, not −7.2 to +5.1 |
+| TREBLE | 10 kΩ | 250 kΩ linear | [−1.3](../spice/results/sweep_tonestack.txt "original_pot=treble at=down ... 10 kHz=") to [+2.7 dB](../spice/results/sweep_tonestack.txt "original_pot=treble at=up ... 10 kHz=") at 10 kHz, not −16.2 to +5.9 |
+| REVERB | 3 kΩ | 100 kΩ audio | 10 dB less reverb, 13 dB less at 100 Hz |
+| SPEED | 50 kΩ | 2 × 250 kΩ on one shaft | does not work: the tremolo needs two |
+| DEPTH | 1 MΩ | 100 kΩ linear | [0.4 dB](../spice/results/tran_tremolo_depth.txt "original_pot depth_pot=0.5 | ... DEPTH=") of tremolo half way, not 3 |
+| loudspeaker | 4 Ω | 4 or 8 Ω | more power, more heat: see below |
+
+**The pots.** Names, places and functions stay as they are on the panel. Five pots have to be new, about 14 dollars together (the one for SPEED was
+on the list already). VOLUME may stay; a new one is on the list, 2.42 dollars. To draw the circuit for the old values would mean another tone control, another
+reverb mixer and another oscillator, for the sake of pots that are more than fifty years old. Before you order, compare shaft and hole with your
+knobs and the panel ([docs/08](08-verified-bom.md)).
+
+**The loudspeaker.** The circuit did not have to change. At 120 V mains:
+
+| | 4 Ω | 8 Ω |
+|---|---|---|
+| Held note | [13.3 W](../spice/results/full_amp.txt "power4.120V.sustained =") | [9.0 W](../spice/results/full_amp.txt "power.120V.sustained =") |
+| Heat in the LM1875 at worst | [13.4 W](../spice/results/full_amp.txt "power4.120V.LM1875_dissipation_worst_loudspeaker =") | [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") |
+| `F1`, T1.6A, full power / overdriven | [1.56](../spice/results/full_amp.txt "power4.120V.F1_rms =") / [2.16 A](../spice/results/full_amp.txt "power4.120V.F1_rms_overdriven_loudspeaker =") | [1.04](../spice/results/full_amp.txt "power.120V.F1_rms =") / [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") |
+| Drawn from the transformer (50 VA) | 53 VA | 36 VA |
+| Low corner | [23 Hz](../spice/results/ac_power_amp_lm1875.txt "load=spk4ohm ... SPK_P=") | [19 Hz](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... SPK_P=") |
+
+- The heatsink should have 2.5 K/W, not 4, and the LM1875 mica and grease instead of the silicone pad. The parts list names the kit with
+  mica now ([docs/05](05-thermal-placement.md)).
+- `F1` holds: a T1.6A carries 2.4 A for an hour. `C_main`, `C_out`, the rectifier and the tracks carry the current as well. The peak, overdriven at 132 V mains, is
+  [3.56 A](../spice/results/full_amp.txt "power4.132V.LM1875_peak_current ="). The LM1875 limits at 4 A, the weakest one at 3 A: that one clips a little earlier.
+- The transformer AS-0524 is fully loaded. For hours of overdriven playing there is a larger one ([docs/09](09-transformers-magnetics.md)).
+- The socket AUXILIARY SPEAKER at the back lies in parallel with the built-in loudspeaker. Two of 4 Ω are 2 Ω, too little for the
+  LM1875: leave it unwired, or use it instead of the built-in one ([docs/03](03-wiring-harness.md#loudspeaker)).
+
+**The pedal's plug.** Page 9 of the schematic said "pins 4 to 6 are ground". Those are the pads of `FS1` on the board. On the plug of the original pedal, pin 4 is
+the MRB button, 1 is tremolo, 3 reverb and 6 the common. Whoever had soldered the plug by the numbers would have had a tremolo button for the reverb and no MRB. The sheet
+and [docs/03](03-wiring-harness.md#footswitch) name both now.
+
+**The third input jack** was a guitar input like the other two. The documents only said that the pad `J_IN3` is none (errata #63) and left the
+jack unwired. It stays an input now, wired to the other two jacks ([docs/03](03-wiring-harness.md#input-jacks)); the board does not change.
+
+**MID CUT** is an addition of this project; the original has no such switch. It stands in the hole of the line-reverse switch.
+**Severity:** MEDIUM — four of six controls would have done much less than they should, a sound loudspeaker would have been replaced, and on a
+heatsink of 4 K/W the original one makes the LM1875 too hot in warm air: 157 °C in air of 55 °C, its limit is 150 °C.

@@ -36,6 +36,12 @@ Which lead goes where, and the test that finds a winding turned round: [docs/03]
 Another make will do if it has two secondaries of 24 V and at least 50 VA, and gives not more than 26 V per half without
 load.
 
+**With the original loudspeaker of 4 Ω the AS-0524 is fully loaded:** each half of its winding carries 1.1 A during a held note at full power
+(rated 1.04 A), 1.5 A if you overdrive the amplifier all the time. Music has pauses, and a transformer of this size needs the better part of
+an hour to get hot (estimate), so it will do. If you play very loud for hours, take the larger **AnTek AS-1224**: 100 VA, $30 at antekinc.com, the
+same voltages (25.0 V without load, 23.2 V at 3.5 A, both windings in parallel) and the same wires. It is 4.1 in (104 mm) across, 1.9 in (48 mm)
+high and weighs 3.5 lb (1.6 kg).
+
 **Mounting it:** rubber pad, transformer, rubber pad, holding disk, bolt; all of that comes with it. Tighten the bolt
 until the transformer no longer turns by hand.
 
