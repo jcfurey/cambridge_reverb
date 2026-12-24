@@ -1,86 +1,113 @@
 # Vox Cambridge Reverb (V1031/V1032) — Electronics Rebuild
 
-Complete electronics rebuild of a Vox Cambridge Reverb solid-state guitar amplifier:
-the original electronics are gutted and replaced with modern parts while preserving
-the original functionality, the front/rear panel layout (no new holes), and the
-chassis. Guitar-frequency and 10″ alnico-speaker optimized throughout.
+New electronics for a Vox Cambridge Reverb, a solid-state guitar amplifier of 1966/67. The original circuit comes out.
+One new board takes its place, with parts you can buy today. Chassis, panels, loudspeaker and foot pedal stay, the
+reverb tank only if its input coil is the right one. Every control sits in an old hole.
 
-> **Honesty up front:** the Part 1–10 design docs were **reconstructed** from a prior
-> conversation (see `docs/PROVENANCE.md`); some values were gap-filled, and a few stages
-> are designed substitutes. The KiCad project, BOM, order package and ngspice sims are
-> **generated and tool-verified** — both boards are fully routed with 0 DRC errors, and
-> `kicad/gen/verify.py` checks them pin for pin against the schematic and the
-> datasheets. **Nothing has been built or measured.** A datasheet audit and new simulations
-> found six faults in November 2026 that ERC and DRC could not see (errata #25–#30), and
-> measuring the copper found a slotted ground plane and blind vias (errata #31);
-> expect the bench to find more. Order one batch, bring it up on a series lamp.
+> **Nothing has been built or measured yet.** Every figure here is simulated or calculated.
 
-## Core design decisions
+## Where it stands
 
-| Block | Replacement |
-|-------|-------------|
-| Power amp | LM1875T (replaces germanium push-pull; eliminates driver transformer T2) |
-| Preamp JFETs | MMBF5457 (SOT-23: direct on the SMD variant, on an adapter for THT) or J113 (2N5457 discontinued) — **availability watch**; pins 1 D / 2 S / 3 G (errata #18) |
-| Reverb / tremolo | TL072 ×2 (no transformer T3): IC1 = tank driver + **active wet/dry summer**; IC2 = tremolo LFO + **output buffer** |
-| Reverb pan | Accutronics 4FB2A1C (~1475 Ω input) — 8 Ω 4AB3C1B is **incompatible** |
-| Tremolo modulation | Xvive VTL5C1 or DIY LED/LDR optocoupler (axial part, **pad 1 = LED cathode** — errata #25), driven by a TL072 Wien LFO — **symmetric, dual-gang 250 k speed pot, 0.6–10.6 Hz** (errata #19: the recovered single-arm pot could not oscillate at tremolo rates); LED-limited LFO + **2N3904 emitter-follower LED driver, 14 dB depth** (errata #22: as drawn the vactrol LED ran at 7 mA DC — a fixed −20 dB pad with 1.7 dB of wobble) |
-| Footswitch | Three contacts to ground on the original DIN connector: reverb off, tremolo off, **MRB on** — the MRB tank returns to ground *through* the pedal, so with no pedal the amp is flat (errata #27: the lines used to end on pull-downs and the 577 Hz band-pass was permanently in circuit) |
-| Preamp gain | Two JFET stages, source-bypass caps `C_s1` / `C_s2` **optional and off by default**: 21 dB, clean to ~0.3 V pk; fitted they give 33 / 45 dB and an overdriven second stage (errata #28) |
-| Power | Centre-tapped secondary into the KBP410G as a **two-diode full-wave** (link `JP_BR` open; fit it only for a single 24 V winding — errata #26: CT and the bridge's "−" were both grounded, a short across each half-winding); LM317T-regulated +17 V rail with **`C_adj`** and an RC-decoupled **`+17V_PRE`** rail for the JFET stages (errata #21: the regulator's noise sat 23 dB above the JFET floor); split `VBIAS_R`/`VBIAS_T`/`VBIAS_3` mid-rails; `VREG_IN` RC pre-filter; **bypassed LM1875 bias divider** (errata #21: as drawn it fed rail ripple ×23 to the speaker — 0.4 Vrms of hum) |
-| Tone | **Bass + Treble** (the panel's pots) on a passive James / Thomas-Vox network with a TL074 buffer + make-up (IC3), 470 pF chime cap as a bright cap, and a **MID CUT toggle** (−9.6 dB @ ~800 Hz, broad) in the line-reverse switch hole — errata #20 (the recovered 470 pF-only coupling passed no bass at all) |
+- **One circuit, two boards.** Order the **SMD board** (`kicad/smd/`, 170 × 105 mm): JLCPCB, a maker of circuit boards,
+  fits the small parts, you solder the rest. The other one, the **THT board** (`kicad/`, 190 × 115 mm), is soldered by
+  hand completely.
+- **Both boards are drawn, routed and checked.** The result is in `kicad/reports/verify-smd.txt` and `verify-tht.txt`.
+  Order a board only if the last line of its report says that all checks passed.
+- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #65).
+  Circuit and boards have changed. **Do not order from files of November 2026.**
 
-## What's verified (all via real tools — `kicad/gen/build.sh smd`, `kicad/gen/verify.py smd`)
-- **One gate:** `kicad/gen/verify.py` — **90 of 90 checks** on the SMD board, 79 of 79 on the THT board (`kicad/reports/verify-*.txt`). It reads the finished files, not the generator's data: ERC, DRC, schematic-to-board parity pin for pin, a pin-function audit against the datasheets, net-level electrical assertions (clamp-diode direction, rectifier topology, electrolytic polarity at the DC operating point, supply pins, pot directions, footswitch), silkscreen, JLCPCB's published limits, the star-ground topology and a solve of the return currents in the routed copper, ground loops (on the board, through the hardware, through the wiring), geometric and DC offsets, the ground-system ("RF") rules measured on the finished copper, order-package consistency, and the SPICE suite with a schematic-to-netlist value cross-check.
-- **Schematic:** generated by `kicad/gen/gen_kicad.py` → 8 hierarchical sheets, **ERC 0 violations** (KiCad 8.0.9). SMD build: 162 components + 29 test points, 89 nets; the THT build has 182 parts (that board is full: a few parts are single where the SMD board uses JLCPCB-basic multiples, and three bleeders live off the board).
-- **The JLCPCB board** (`kicad/smd/`, **170 × 105 mm**, 4 layers): **256 of 256 connections routed, 0 DRC errors, 0 warnings** with JLCPCB's limits as constraints. 105 small parts (0805 / 1206 / SMA / SOT-23) are placed by JLCPCB; 36 through-hole parts — power devices, electrolytics, socketed op-amps, the bench-trimmed resistors, the bright cap — are soldered by hand. Every part is labelled on the silkscreen and every wiring pad says what it is for.
-- **Star ground** (errata #32, `kicad/gen/ground_audit.py` → `kicad/reports/ground-*.md`): the planes are signal ground only; transformer centre tap, reservoir, speaker return and the LM1875's ground pin are separate routed nets that meet the planes through one 0 Ω link at the speaker's return terminal. Solving the routed copper as a resistor network puts the ground-return buzz at the speaker at **13 µV** at idle (the single-net board: 4.4 mV, 31 dBA at 1 m) and no speaker current in the planes.
-- **Ground loops and offsets** (errata #37–#43, `kicad/gen/loop_audit.py`, `offset_audit.py`, `tidy_tracks.py` → `kicad/reports/loops-*.md`, `offsets-*.md`): no closed loop in any routed net; no ground copper under the mounting hardware; the wiring mistakes that would bridge the star are simulated and listed as eight rules in Part 3; the reverb tank's shield loop — the largest in the amplifier — is opened by a 10 Ω return on the SMD board (7 µV (7 hot) at the speaker for a reference stray field, against 903 µV (902 hot)). Every track end lands on the centre of its pad or via. Three DC faults found by simulating the real bias levels with no signal: the output buffer followed the tremolo oscillator's bias rail (0.37 V pp of LFO at the speaker, now 8 mV), the footswitch thumped (2.5 V pp, now 5 mV), and the vactrol's blocking capacitor charged its node while the tremolo was off (8–19 V pp on re-engaging, now 0.04 V).
-- **Power-amp stability** (errata #35, `spice/ac_pa_stability.cir`): the roll-off capacitor across the LM1875's feedback resistor is gone — it took the noise gain of a gain-≥-10 amplifier to 1 (−9° / −1° of phase margin in a three-pole model); the 7.7 kHz roll-off is an RC at the input, +68° / +76°.
-- **Ground system** (errata #31, `kicad/gen/rf_audit.py` → `kicad/reports/rf-*.md`): signal / **solid ground** / signal / **solid ground**, nothing routed on a plane, each signal layer 0.21 mm from its own plane; plane openings sized by the holes so no slot forms along a row of pins (3 openings over 5 mm in the inner plane, was 31); copper 0.5 mm back from the edge with a ground via fence every 5 mm; a via beside every SMD ground pad and 340 ground vias in all, no point further than 15 mm from one; top pour 0.5 mm from every trace and 1.0 mm from high-impedance nets. Stray capacitance of every sensitive net is tabulated: the lowest corner is `TONE_OUT`, 25 pF → 101 kHz. All vias are plain through vias.
-- **Order package** (`production/smd/`, built by `kicad/gen/fab_jlcpcb.py`): Gerber + drill zip, assembly BOM with **an LCSC part number on every one of its 28 lines** (each looked up in JLCPCB's library — stock, class, package; `kicad/gen/jlc_parts.py --check` re-reads them), pick-and-place file in JLCPCB's format with the SOT-23 rotation offset, assembly drawing. 21 basic / 4 preferred / **3 extended** part types: assembly fees ≈ $21 for five boards, ≈ $45 with the parts (`kicad/gen/jlc_cost.py`).
-- **THT board** (`kicad/`, 190 × 115 mm, the original outline): same circuit, same stack, same star ground, all through-hole, **245 of 245 routed, 0 DRC errors, 0 warnings**; ground-return hum 27 µV. It is full — no room for the tank loop breaker or the three convenience bleeders, which Part 3 covers with wiring rules.
-- **Routing:** `kicad/gen/route_board.py` autoroutes headlessly with Freerouting on the two signal layers; `kicad/gen/finish_routes.py`, a small maze router that applies the project's rules as written, closes the 7–13 links Freerouting leaves (signal-level branches of power nets, the tank drive), re-ordering and starting over if one finds no path; `kicad/gen/stitch.py` then stitches the grounds. Keepout areas between every part's pins, nets classed by impedance, RC stoppers at the two antenna inputs (errata #24). See `kicad/PCB-NOTES.md`.
-- **BOM:** generated from the schematic by `kicad/gen/gen_bom.py` (1:1 with the netlist, no drift) → `bom/bom.csv` + `bom/bom-grouped.csv` (THT) and `bom/bom-smd*.csv` (variant).
-- **Noise / hum / crosstalk / thermal** (`docs/06c-…`): `.noise` of the whole front end with the regulator's own noise (EIN 37 → 2.7 µV, SNR at 12 W 34 → 57 dB after errata #21), rail-ripple paths (hum 408 mV → 0.3 mV at the speaker), a vactrol-level tremolo model, a geometric **crosstalk audit** of both routed boards, and an electro-thermal LM1875 model (2.5 K/W sink: Tj 97 °C at 40 °C ambient, worst-case sine).
-- **SPICE:** `spice/run_all.sh` runs 16 ngspice block checks (preamp bias, reverb driver, MRB engaged / bypassed, tremolo LFO and its **DC thumps and LFO feed-through with no signal**, power amp and its **loop stability**, **rail-aware** reverb summer and its **stability against stray capacitance**, **rail-aware** tone stack, Class-A stage, front-end noise, hum paths, tremolo depth with the footswitch, LM1875 thermal, **preamp headroom at pickup levels**) **plus 6 parameter sweeps** and saves every result table to **`spice/results/`** (committed evidence).
+## What it should do
 
-## Honest engineering notes (from the audit/roast passes — see `docs/roast-2026-06-16.md`)
-- 🔴 **Output power ≈ 12 W, not 18 W.** A single 33.5 V rail can't swing the 17 V peak that 18 W into 8 Ω needs; the LM1875 ceilings at ~12 W clean (~1.8 dB down). Fine for a 10″ combo.
-- 🔴 **Fit a MAINS (primary) fuse** — the design's other fuse is only on the secondary. Required for safety.
-- 🔴 **Know your transformer before you wire it** (errata #26): centre tap to `CT` with `JP_BR` open, *or* a single winding with `JP_BR` fitted and `CT` empty.
-- ⚠️ **Chassis fit:** the THT board is **190×115 mm** (the original 25-5274-2 outline), the JLCPCB board **170×105 mm**. Nobody has measured the actual chassis (errata #9); set `BW, BH` in `gen_pcb.py` and run `build.sh` if it disagrees — the placer and both routers adapt.
+- **Power: about 10 W** into 8 ohm at 120 V mains, with the transformer on the parts list:
+  [9.7 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
+  [11 W](spice/results/full_amp.txt "power.120V.first_20ms =") in its first moment.
+- **Preamp:** two JFET stages, [20.7 dB](spice/results/dc_preamp_jfet.txt "bypass_caps=none ... preamp=") of gain, clean.
+  Nothing to trim: 8.5 to 14 V at the drains is right, and the source resistors stay 2.2 kΩ.
+- **Tone:** BASS, TREBLE, and a MID CUT switch in the hole of the old line-reverse switch.
+- **Reverb:** with the old tank, if its input coil has about 200 ohm. Do not count on it: the original drove its tank
+  through a transformer, and such a tank is usually of another type. [docs/09](docs/09-transformers-magnetics.md) names
+  the one to buy then.
+- **Tremolo:** 0.58 to 10 Hz. The loudness swings by [15.9 dB](spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=")
+  with a typical vactrol (`VTL1`, the light-controlled resistor), by 11 to 21 dB with others.
+- **MRB** ("mid resonance boost", a button of the foot pedal) **is a filter, not a boost.** It keeps a band around 610 Hz
+  and lowers everything else. A chord gets about
+  [13 dB](spice/results/ac_mrb.txt "smd ... closed - open ... chord 1/n=-") quieter.
+- **Input 3 is no input.** It is a tap behind the volume control. Leave it unwired, or use it as a line
+  output into 100 kΩ or more.
+- **After switching off wait half a minute before switching on again.** Otherwise one loud bang can follow, up to
+  [25 V](spice/results/full_amp.txt "switch.after_cut.worst_peak =") at the loudspeaker. From cold it is a thump of about
+  [3 V](spice/results/full_amp.txt "switch.cold.120V.peak =").
 
-## Key constraints
-- No new holes in original panels; all improvements internal only.
-- MRB tuned to 600 Hz (original spec), switched by the footswitch; tremolo rate LED is PCB-mounted (diagnostic).
-- Original 6-pin DIN footswitch connector and pedal retained (one contact to ground per effect).
+## What to do next
 
-## Repository layout
+**Before you reach into the old amplifier:** pull the plug, empty the big capacitor, and measure less than 1 V across it.
+[docs/03](docs/03-wiring-harness.md#every-time-before-you-touch-anything-inside) says how.
 
-```
-docs/         Parts 1–10, errata, PROVENANCE, audits (component-availability, roast)
-kicad/        Generated KiCad project + gen/ scripts (build.sh, verify.py, …); symbols/
-              footprints/ reports/; SCHEMATIC-BUILD / PCB-NOTES / PCB-AUDIT
-spice/        ngspice block sims + run_all.sh + models/ (LTspice power-amp kept for provenance)
-bom/          bom.csv (generated), bom-grouped.csv, cross-check
-datasheets/   sourcing pointers (SOURCES.md)   photos/  capture checklist
-production/   JLCPCB order package (smd/: Gerber zip, BOM with LCSC numbers, CPL) + checklist
-```
+1. **Photograph and measure the old amplifier:** [photos/CAPTURE-CHECKLIST.md](photos/CAPTURE-CHECKLIST.md) and
+   [docs/07](docs/07-chassis-measurement.md). Take the pictures before you remove anything.
+2. **Look at the mains side and test the parts that stay**, all with the plug out: first section of
+   [docs/03](docs/03-wiring-harness.md), and [docs/08](docs/08-verified-bom.md).
+3. **Order:** [production/CHECKLIST.md](production/CHECKLIST.md).
+4. **Drill and file while the chassis is empty**, then take out every chip of metal:
+   [docs/05](docs/05-thermal-placement.md#order-of-work).
+5. **Build the new mains side and test it without the board:**
+   [docs/03](docs/03-wiring-harness.md#test-it-before-the-board-is-connected). Only now can the voltage of the
+   transformer be measured.
+6. **Build the board and switch on, step by step:** [production/BRING-UP.md](production/BRING-UP.md). It ends with a form
+   for the readings that no simulation can give.
 
-## Tools
-- **EDA / verification:** KiCad 8.0.9 (`kicad-cli`, `pcbnew` Python). `kicad/gen/build.sh smd|tht` rebuilds a board end to end (generate → Freerouting 1.9.0 → `finish_routes.py` → reports → order package → verify; needs Java, the Freerouting jar, xvfb, numpy, scipy, ngspice); `kicad/gen/verify.py smd|tht` checks an existing build
-- **Datasheets:** `datasheets/` holds the manufacturer PDFs the footprints and pinouts were taken from, with a manifest (`SOURCES.md`: file, revision, checksum, which decision it backs)
-- **Simulation:** ngspice (`spice/run_all.sh`); LTspice netlist kept for the power amp
-- **PCB fab / sourcing:** JLCPCB · Mouser / Digikey
+## Before you order
 
-## Status
-Reconstructed Parts 1–10 + errata, then verify / audit / roast passes and, in November
-2026, a pinout and wiring audit that found what the rule checks could not (reversed
-clamp diodes and vactrol LED, a shorted centre-tapped rectifier, a footswitch that
-switched nothing, a preamp with no clean range — errata #25–#30), then a rebuild of the
-copper to RF grounding practice (errata #31). Both boards are fully routed and
-rule-clean, and the JLCPCB order package for the SMD / THT board is in `production/smd/`.
-**Remaining, none of it doable from a keyboard:** measure the chassis, identify the
-transformer, build one board and bring it up on a series lamp, trim the three JFET
-source resistors, and tune tremolo depth and the MRB by ear. See `production/CHECKLIST.md`
-and `CHANGELOG.md`.
+- [ ] The chassis has room for the board (54 mm of height), and behind one edge for the heatsink: 26 mm deep, 105 mm wide,
+      76 mm tall.
+- [ ] The mains cord has three cores, with earth. If not, choose one of the two ways in docs/03.
+- [ ] The old transformer is made for your mains voltage, has a centre tap, and has passed an insulation test at 500 V
+      ([docs/03](docs/03-wiring-harness.md#transformer)). Otherwise buy the new one on the parts list, an AnTek AS-0524.
+      The voltage of the old one is measured later, when the new mains side is finished.
+- [ ] The other old parts that stay (tank, pots, loudspeaker and others) have passed the checks in
+      [docs/08](docs/08-verified-bom.md).
+- [ ] The vactrol VTL5C1 is ordered, two pieces. It comes first: only small dealers have it, and nothing else fits. The
+      parts list names two dealers.
+- [ ] JLCPCB makes at least five boards. Have only two of them assembled: nobody has tested this design yet.
+- [ ] You have decided about the loudspeaker: a ready-made protection relay in front of it, or the half-minute rule alone.
+      If the old loudspeaker matters to you, take the relay.
+
+## What only a real board can show
+
+- **The LM1875 (power amplifier):** how it behaves in the first second after switching on, and whether it stays stable
+  with real wires and a real loudspeaker.
+- **The op-amps:** what they do near the ends of their input range. The circuit stays away from there.
+- **The vactrol:** no two are alike, and the tremolo depends on it.
+- **The rest:** the sound, the old tank's springs, hum from the wiring, and whether everything fits.
+
+More about this: [spice/README.md](spice/README.md), "How far to trust it".
+
+## What is where
+
+| You want | Look in |
+|---|---|
+| the parts to buy | `bom/bom-smd-grouped.csv` (board soldered by hand: `bom/bom-grouped.csv`) |
+| the files for JLCPCB, and what to click | [production/smd/README.md](production/smd/README.md) |
+| checklists for the order and for the first power-up | [production/](production/README.md) |
+| mains side, wiring, ground rules, fault finding | [docs/03](docs/03-wiring-harness.md) |
+| how the circuit works, block by block | [docs/02](docs/02-bom-schematics.md) |
+| all other documents, and which of them are history | [docs/README.md](docs/README.md) |
+| every fault found so far | [docs/errata.md](docs/errata.md) |
+| schematic, boards and options such as more gain | [kicad/README.md](kicad/README.md), [kicad/PCB-NOTES.md](kicad/PCB-NOTES.md) |
+| the results of the checks | `kicad/reports/` |
+| the simulations and their results | [spice/README.md](spice/README.md), `spice/results/` |
+| the makers' data sheets | [datasheets/README.md](datasheets/README.md) |
+| what changed, and when | [CHANGELOG.md](CHANGELOG.md) |
+
+## Rebuild and check
+
+The scripts in `kicad/gen/` write schematics, boards, parts lists and order files. A full build overwrites whatever was
+edited by hand. The tools you need, and how to change something: [kicad/README.md](kicad/README.md).
+
+| Command | What it does | Takes about |
+|---|---|---|
+| `kicad/gen/build.sh smd` | everything, from the schematic to the checked order files | about 10 minutes, up to an hour if it has to route again |
+| `python3 kicad/gen/verify.py smd` | checks the files as they are | 2 to 3 minutes |
+| `bash spice/run_all.sh` | runs all simulations again | 10 to 15 minutes |
+
+For the other board write `tht` instead of `smd`.

@@ -1,44 +1,63 @@
 # Photo & measurement capture checklist
 
-Part 7 is emphatic: **measure first, design second.** Fill in the table below from
-your specific chassis before finalizing the `Edge.Cuts` outline — every surviving
-1960s stamped-steel chassis differs.
+> **You need** a multimeter, and a 100 Ω / 5 W resistor with two insulated clip leads. The resistor is on no parts list.
 
-## Chassis / PCB measurement table
+> **First, every time:** pull the plug; the power switch is not enough. Empty the big filter capacitor: hold a 100 Ω /
+> 5 W resistor across it for five seconds, by insulated leads. Measure across it: below 1 V, or do not touch it yet.
+> More about it in [docs/03](../docs/03-wiring-harness.md#every-time-before-you-touch-anything-inside).
+> **Everything on this page is done with the plug out.**
 
-| Measurement | Value | Notes |
-|-------------|-------|-------|
-| Chassis internal length (mm) | | along the long axis |
-| Chassis internal width (mm) | | |
-| Usable PCB length = length − 15 mm (mm) | | per Part 7 clearance rule |
-| Usable PCB width = width − 15 mm (mm) | | |
-| Chosen Edge.Cuts size (mm) | | 190×115 if it fits; else 155×90 (errata #9) |
-| Vertical clearance PCB→control panel (mm) | | gates main-cap mounting (Part 7) |
-| Tallest component height (main filter cap) (mm) | | split to 2×2200µF if tight |
-| Original mounting-hole positions | | match 25-5274-2; measure x/y of each |
-| Heatsink-bracket location | | LM1875 mounts where germaniums were |
+This page collects what only the old amplifier can tell. The sizes of the chassis have a sheet of their own:
+[docs/07](../docs/07-chassis-measurement.md). The readings on the new board go into the form at the end of
+[production/BRING-UP.md](../production/BRING-UP.md).
 
-## Photos to take (before / during / after)
+## Photos to take
 
-**Before teardown**
+**Before you remove anything**
 - [ ] Full chassis, top and bottom
 - [ ] Front control panel (all knob positions/labels)
 - [ ] Rear panel (jacks, fuse, power entry)
-- [ ] Under-chassis overview before removing anything
-- [ ] Close-up of original PCB 25-5274-2 (both sides)
-- [ ] Transformer T1 wiring + any markings
-- [ ] Heatsink bracket + original output devices
-- [ ] Footswitch DIN wiring at the chassis
+- [ ] Under-chassis overview
+- [ ] Close-up of the original PCB 25-5274-2 (both sides)
+- [ ] **Mains side:** where the cord enters and how many cores it has, fuse holder, power switch, line-reverse switch, and
+      every capacitor that sits on that switch or between a mains wire and the chassis
+- [ ] Transformer T1: every lead with its colour, and any markings
+- [ ] Heatsink bracket with the original output devices, and the room around it
+- [ ] Footswitch socket: the wires on its six pins
+- [ ] Input jacks: all their lugs. A third lug is a switch contact
+- [ ] Reverb tank: the part number, and how it sits in the cabinet (flat or upright, open side, sockets)
 
-**During**
-- [ ] Wire colors/routing as you remove the loom (label both ends)
-- [ ] Pot and jack lug wiring before desoldering
-- [ ] Reverb pan part-number sticker (confirm 4FB2A1C vs 4AB3C1B)
-- [ ] MRB inductor + its DCR reading
+**While you take it apart**
+- [ ] Wire colours and routes, before you remove the loom (label both ends)
+- [ ] Pot and jack lug wiring before you unsolder it
 
-**After / build progress**
-- [ ] New PCB populated by stage (PSU → preamp → effects → power amp)
-- [ ] DC-rail readings at each test point
-- [ ] Final install in chassis
+**While you build**
+- [ ] The boards as they arrive, both sides
+- [ ] The new board after each step of BRING-UP
+- [ ] The wiring in the chassis, before it goes back into the cabinet
 
 Keep filenames descriptive (`01-chassis-bottom.jpg`, `08-T1-secondary.jpg`).
+
+## Readings to take, with the ohmmeter
+
+Take one wire off each part first, otherwise you measure the rest of the amplifier with it. What to do when a part
+fails: [docs/08](../docs/08-verified-bom.md).
+
+| Part | Measure | Yours | Right |
+|---|---|---|---|
+| Reverb tank, input coil | core to shell of the INPUT socket, cable off | | about 200 Ω. From under 1 Ω to about 60 Ω: wrong type |
+| Reverb tank, output coil | the same at the OUTPUT socket | | about 200 Ω |
+| MRB inductor | its two leads; if you can, the inductance as well | | 50 to 100 Ω; about 1 H |
+| VOLUME pot | outer lugs / wiper to lug 1 at half | | 50k to 250k, audio |
+| REVERB pot | the same | | 25k to 250k, audio |
+| BASS, TREBLE pots | the same | | 250k, linear |
+| DEPTH pot | the same | | 100k, linear |
+| Loudspeaker | its two terminals | | about 6 to 7 Ω |
+| Transformer, secondary | each end to the centre tap | | both the same, a few ohms at most |
+| Transformer, primary | its two leads | | clearly more than the secondary |
+| Input jacks | tip lug to the third lug, without and with a plug | | 0 Ω without, open with |
+| Input jacks | sleeve lug to the bare panel | | 0 Ω: metal jacks. Open: insulated jacks |
+| Footswitch plug | which two pins close with REVERB / TREMOLO / MRB | | one pin is common to all three, probably |
+
+The voltage of the transformer is **not** measured here. That needs the mains, a fuse and a series lamp:
+[docs/03](../docs/03-wiring-harness.md#test-it-before-the-board-is-connected).

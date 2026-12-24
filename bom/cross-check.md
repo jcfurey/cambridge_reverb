@@ -1,5 +1,9 @@
 # BOM cross-check (2026-06-14)
 
+> **History.** This note describes the lists and the circuit of June 2026. Since then R_fb is 220k, R_gain 10k and C_gain 2.2 µF (errata #50); the
+> bias network and the roll-off of the power amplifier have changed (#21, #35); R_s1, R_s2 and R_rec2 stay at 2.2k (#52); input 3 is a tap, not an
+> effects loop (#63). The values that count are in the schematic and in `bom-smd.csv` / `bom.csv`, which `verify.py` compares with it.
+
 Cross-checked `bom.csv` against the recovered component values in
 `../docs/02-bom-schematics.md` (Part 2), `../kicad/netlist-notes.txt`, and
 `../spice/power_amp_lm1875.cir`. Summary of what was found and what changed.
@@ -64,6 +68,7 @@ The sims also surfaced two real findings (both folded into errata):
   adds a second LF pole the docs didn't count. Beneficial for guitar.
 - **Preamp bias is cold with Rs = 2.2 kΩ** (Vd ≈ 12 V vs the 8–9 V target);
   **Rs ≈ 1–1.2 kΩ** lands it. See errata Issue 15. (BOM note added on R_s1/R_s2.)
+  *(Withdrawn 2026-12-23, errata #52: R_s1 and R_s2 stay 2.2 kΩ.)*
 
 ## 4. Tone stack — designed (Bass / Treble + MID CUT; errata #20)
 The original 25-5274-2 tone-network values were **not recovered**, but the panel

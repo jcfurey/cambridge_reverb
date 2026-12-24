@@ -1,173 +1,167 @@
-# spice/
+# Simulations
 
-ngspice simulations for the design blocks: **14 fixed-point block checks** and
-**6 parameter sweeps**. `./run_all.sh` runs everything and writes each result
-table to **`results/<name>.txt`** — those files are committed as the evidence for
-the numbers below (re-run and diff after any value change). The original set was
-LTspice (only the power-amp netlist was recovered verbatim; kept as
-`power_amp_lm1875.cir` for provenance, it does not run under ngspice).
+Nothing in this project has been built or measured yet. Every electrical figure is simulated, calculated or read in a data sheet.
+This folder holds the simulations:
 
-Requires ngspice (`apt install ngspice`; verified with ngspice-42).
+- `full_amp.py` simulates the whole amplifier, from the transformer to the loudspeaker, straight from the KiCad schematic.
+- 23 small simulations (`*.cir`, called "decks" here) look at one stage each. They run in the program ngspice.
+- `power_amp_lm1875.cir` is the output stage for LTspice, to look around by hand.
+- `results/` holds what each of them found, one text file per simulation. The numbers below come from there.
 
-## Files
-| File | Block | What it checks |
-|------|-------|----------------|
-| `dc_preamp_jfet.cir` | Preamp | JFET bias point + midband gain (recovered R_s = 2.2 k) |
-| `ac_reverb_driver.cir` | Reverb driver | Non-inverting gain (11×) |
-| `ac_mrb.cir` | MRB | Resonant peak with the footswitch closed; **flatness with it open** (errata #27) |
-| **`tran_preamp_headroom.cir`** | Preamp, both stages | Gain and THD at pickup levels (20 mV – 0.5 V pk) with both / one / no source-bypass cap (errata #28) |
-| `tran_tremolo_lfo.cir` | Tremolo LFO | Oscillation + rate at the fast end of the **errata #19** network |
-| `ac_power_amp_lm1875.cir` | Power amp | Gain + LF/HF −3 dB with the input low-pass `R_lp` / `C_lp` + a 10″ speaker model |
-| **`ac_pa_stability.cir`** | Power amp | **Phase margin** of the LM1875 loop with a three-pole amplifier model: roll-off capacitor across `R_fb` (as drawn until errata #35) vs resistive feedback + input low-pass |
-| `tran_reverb_mixer.cir` | Reverb summer | **Rail-aware**: mid-rail bias, unity sum, headroom / clipping |
-| **`ac_summer_stability.cir`** | Reverb summer | Closed-loop peaking vs stray capacitance on the summing node, without / with `C_mixfb` (errata #31) |
-| `ac_tonestack.cir` | Tone | **Rail-aware**: IC3 bias, noon response, MID CUT on/off (errata #20) |
-| `tran_classa_output.cir` | Class-A stage | AB vs A: idle current and crossover THD |
-| **`noise_frontend.cir`** | whole front end | `.noise` 20 Hz–20 kHz incl. the LM317's rail noise; EIN, SNR at 12 W, per supply fix (Part 6c) |
-| **`ac_hum_psrr.cir`** | PSU → PA / preamp | Rail-ripple paths to the speaker (bias divider, LM317 → JFETs), before / after errata #21 |
-| **`tran_tremolo_depth.cir`** | Tremolo | LFO → LED driver → behavioural VTL5C1 → audio: depth in dB, as drawn vs errata #22, and with the **footswitch closed** (errata #27) |
-| **`tran_tremolo_thump.cir`** | Tremolo → speaker | **No audio, real DC levels**: LFO feed-through, footswitch thump and the thump on re-engaging after a pause — as drawn vs errata #37 / #38 (capacitor leakage, LDR dark resistance, footswitch as a switch) |
-| **`tran_thermal_lm1875.cir`** | Power amp | Electro-thermal RC ladder: Tj vs heatsink / ambient, heatsink saturation time |
-| `models/opamp_noise.sub` | shared | Op-amp macromodel with an en source and noiseless internals, for `.noise` |
-| **`sweep_preamp_bias.cir`** | Preamp | **Vd vs R_s for LO / TYP / HI JFET corners** (datasheet Idss 1–5 mA) |
-| **`sweep_tonestack.cir`** | Tone | Bass / Treble pot travel + the mid-cut switch |
-| **`sweep_lfo_speed.cir`** | Tremolo LFO | Rate and amplitude vs the speed pot (built network) |
-| **`sweep_lfo_speed_recovered.cir`** | Tremolo LFO | The recovered single-arm network — evidence for errata #19 |
-| **`sweep_classa_bias.cir`** | Class-A stage | Standing current, heat and THD vs the bias spreader |
-| **`sweep_pa_headroom.cir`** | Power amp | Clean output ceiling vs the rail (mains −10 % … +10 %) |
-| `models/opamp1p.sub` | shared | One-pole op-amp macromodel (small-signal, **no rails**) |
-| `models/opamp3p.sub` | shared | Three-pole op-amp macromodel for stability questions (a one-pole model has 90° of margin at any gain) |
-| `models/opamp_rail.sub` | shared | **Rail-aware** one-pole op-amp (output clamped to the supplies) |
-| `models/jfet_2n5457.lib` | shared | 2N5457/MMBF5457 nominal model (Idss ≈ 3 mA, Vp = −1.8 V) |
-| `run_all.sh` | — | Runs everything, saves `results/`, exit ≠ 0 if ngspice fails |
+## Run them
 
-## Fixed-point results (`results/*.txt`, ngspice-42)
-| Block | Measured | Documented | Verdict |
-|-------|----------|------------|---------|
-| Power amp midband gain | **26.66 dB** (21.5×) | 23× less 0.6 dB in the input network (R_lp against R_bias3, C_in_pa against C_lp) | ✅ |
-| Power amp HF −3 dB | **7.68 kHz** | ~7.5 kHz (`R_lp` ∥ `R_bias3`, `C_lp`) | ✅ errata #35 |
-| Power amp LF −3 dB | **10.9 Hz** | "7.2 Hz" (C_gain only) | ⚠️ input pole adds a second LF corner — fine for guitar |
-| LM1875 phase margin, 1 nF across `R_fb` (as drawn) | **−9° / −1°** (amplifier modelled with 45° / 60° at the data sheet's minimum gain of 10) | stable | ❌ noise gain 1 above 160 kHz on an amplifier compensated for ≥ 10 |
-| … resistive feedback, roll-off at the input | **+68° / +76°** | stable | ✅ errata #35 |
-| Reverb driver gain | **20.83 dB** (11.0×) | 11× | ✅ |
-| MRB resonant peak (footswitch closed) | **590 Hz**, −29 dB at 100 Hz, −9 dB at 1 kHz | ~620 Hz (1 H ‖ 3 × 22 nF; 610 Hz with the THT board's 68 nF) | ✅ (pulled low by the output network) |
-| MRB bypassed (footswitch open, 1 nF of pedal cable) | **−1.0 … −1.4 dB, 100 Hz – 5 kHz**; −2.1 dB at 10 kHz | flat | ✅ errata #27 (was: band-pass always in circuit) |
-| Preamp, both stages, no source bypass (as built) | **21.0 dB**; THD 0.5 % at 0.1 V pk, 1.1 % at 0.2 V, 4.7 % at 0.5 V | clean amplifier | ✅ errata #28 |
-| Preamp with `C_s1` + `C_s2` fitted (as drawn) | 44.7 dB; THD **8 % at 20 mV**, 35 % at 0.1 V | — | ⚠️ the reason the caps are optional |
-| Tremolo LFO, pot at min | **10.59 Hz**, 0.48 V amplitude | 10.6 Hz = 1/(2π·15 k·1 µF) | ✅ (errata #19 network) |
-| Preamp drain Vd (R_s = 2.2 k, nominal JFET) | **12.1 V** | 8–9 V target | ⚠️ see the sweep below |
-| Reverb summer bias / gain / clip | **8.50 V**, **0.0 dB**, clips 15.5 / 1.5 V | mid-rail, unity, ±7 V | ✅ |
-| Reverb summer, 10 pF on the summing node, no feedback capacitor | **5.3 dB peak at 624 kHz** (2.7 dB at 5 pF, 9.1 dB at 25 pF) | flat | ⚠️ as drawn until errata #31 |
-| … with `C_mixfb` 33 pF | **no peaking** for 5–25 pF; −0.09 dB at 7 kHz, −0.72 dB at 20 kHz | flat in the audio band | ✅ |
-| Tone stack, pots at noon / MID CUT on | **−0.21 dB** flat 100 Hz–10 kHz / **−9.6 dB @ 796 Hz**; all IC3 nodes 8.50 V | flat / ~−10 dB @ ~800 Hz, mid-rail | ✅ (errata #20) |
-| Class-A stage AB → A | THD 1.05 % → 0.0025 %, idle 0.11 → 0.49 A | crossover removed | ✅ |
-| Front-end noise, as drawn → errata #21 | EIN **37 µV → 2.7 µV** rms; SNR at 12 W **34 → 57 dB** | LM317 noise was 23 dB above the JFET floor | ✅ fixed |
-| Hum at the speaker (0.25 Vrms rail ripple), as drawn → #21 | **408 mV → 0.3 mV** rms (−28 → −90 dB re 12 W) | unbypassed PA bias divider | ✅ fixed |
-| Tremolo depth, as drawn → errata #22 / #27 / #38 | **1.7 dB → 13.8 dB** (15.1 before `R_qb`, 14.1 before `R_tb`); insertion loss −19.5 → −0.8 dB; footswitch closed **0.02 dB** | vactrol LED was 7 mA DC | ✅ fixed |
-| Tremolo with **no signal**, at the speaker, as drawn → errata #37 / #38 | LFO feed-through **0.37 V pp → 8 mV pp**; footswitch **2.5 V pp → 5 mV pp**; re-engaging after a pause **8.2 V pp → 38 mV pp** | output buffer was biased from the LFO's reference; `C_dc_blk`'s leakage charged a floating node | ✅ fixed |
-| LM1875 Tj, 2.5 K/W sink, worst sine, Ta 40 °C | **97 °C** (4 K/W: 111; 8 K/W: 149) | < 150 °C | ✅ Part 5 spec confirmed |
+| Command, from the repository's top folder | What it does | Time on 4 cores |
+|---|---|---|
+| `bash spice/run_all.sh` | every deck, then the whole amplifier; writes `spice/results/` | 10 to 15 minutes |
+| `bash spice/run_all.sh --decks` | every deck, not the whole amplifier | under a minute |
+| `bash spice/run_all.sh ac_mrb` | one deck | 2 seconds |
+| `python3 spice/full_amp.py` | the whole amplifier; writes `spice/results/full_amp.txt` | about 11 minutes |
+| `python3 spice/full_amp.py --quick` | voltages, signal levels and input range only; prints what changed, writes nothing | 1 to 2 minutes |
 
-## Sweeps
-### JFET bias vs R_s across the device spread (`sweep_preamp_bias`, errata #15)
-Drain voltage (V) on the +17 V rail with R_d = 10 k. Corners: LO = Idss 1 mA / Vp −0.8 V,
-TYP = 3 mA / −1.8 V, HI = 5 mA / −3.0 V (2N5457 & MMBF5457 limits, datasheets committed).
+You need ngspice (`apt install ngspice`; version 42 was used). `full_amp.py` also needs KiCad 8 and python3 with numpy.
+One ngspice runs on each core. `SPICE_JOBS=2 bash spice/run_all.sh` allows only two at a time and leaves the other cores free.
+The exit code is 0 only if every simulation ran without an error message and printed a result.
+In a results file, an error stands behind `!!`; the numbers beside it are worth nothing.
 
-| R_s (Ω) | Vd LO | Vd TYP | Vd HI |
-|--------:|------:|-------:|------:|
-| 470 | 11.9 | 3.9 | 1.5 |
-| 680 | 12.8 | 6.3 | 1.9 |
-| **1000** | 13.6 | **8.5** | 2.9 |
-| 1200 | 14.0 | 9.5 | 4.5 |
-| 1800 | 14.7 | 11.3 | 7.5 |
-| **2200** | 15.0 | 12.1 | **8.8** |
-| 2700 | 15.3 | 12.8 | 10.0 |
+## The whole amplifier: `full_amp.py`
 
-Reading: the recovered **2.2 k is right for a high-Idss part**; a typical part wants
-**~1.0 k**; a low-Idss part (1 mA) cannot reach 8–9 V with any R_s — it needs a
-larger R_d or should be rejected. Hence "trim per device": measure Idss once
-(drain to +17 V via 10 k, gate/source grounded) and pick R_s from the row above.
-This is why `R_s1`, `R_s2`, `R_rec2` stay through-hole even on the SMD variant.
+How it works:
 
-### Bass / Treble pots and the MID CUT (`sweep_tonestack`, errata #20)
-Passive James network (250 k lin pots) + TL074 buffer / ×2 make-up, volume at max,
-gain in dB re the Q2 drain signal. 0 = fully counter-clockwise (cut), 1 = clockwise (boost).
+1. KiCad exports the netlist of the schematic: the list of all parts and of what is connected to what.
+2. Every part becomes one element of the simulation, with its own value and its own connections. The three grounds stay separate. Nothing is typed by hand, so a mistake in the schematic is in the simulation as well.
+3. At a value it cannot read, or a part it has no model of, the script stops. It does not guess.
+4. The results file carries a fingerprint of both schematics, of the script and of its own numbers. If one of them changes, the project's check program asks for a new run.
 
-| Bass pot | 60 Hz | 100 Hz | 200 Hz | 400 Hz | 1 kHz |
-|---------:|------:|-------:|-------:|-------:|------:|
-| 0 (cut) | −11.3 | −7.5 | −3.2 | −1.0 | −0.3 |
-| 0.5 | −0.3 | −0.3 | −0.2 | −0.2 | −0.2 |
-| 1 (boost) | +5.2 | +4.9 | +3.6 | +1.6 | +0.1 |
+What it found; three numbers belong to 108 / 120 / 132 V mains:
 
-| Treble pot | 1 kHz | 2 kHz | 3 kHz | 5 kHz | 10 kHz |
-|-----------:|------:|------:|------:|------:|-------:|
-| 0 (cut) | +0.2 | −1.1 | −6.8 | −10.7 | −16.5 |
-| 0.5 | −0.2 | −0.2 | −0.2 | −0.2 | −0.2 |
-| 1 (boost) | −0.2 | +2.4 | +5.0 | +5.5 | +5.6 |
+| Run | Question | Answer |
+|---|---|---|
+| `dc` | Which voltages are there without a signal? | `+33V5` 29.7 / 33.2 / 36.7 V, `+17V` 17.0 V, drains of the JFETs 12.0 V. Every net is in the file. Both boards agree |
+| `signal` | What does 10 mV at the guitar jack give, VOLUME full? | 1.73 V at the loudspeaker, 173 times as much. About 72 mV peak at the jack give full output. From 40 Hz to 2.5 kHz the response is flat within 0.4 dB; at 5 kHz it is 1.7 dB down |
+| `range` | Do the op-amps stay inside their input range with 1 V peak from the guitar and every pot full? | Yes: lowest input [4.25 V](results/full_amp.txt "range.lowest ="), highest 12.56 V. Guaranteed are 4 to 13 V |
+| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.6 / [9.7 W](results/full_amp.txt "power.120V.sustained =") / 12.0 W. In the first 20 ms of a note 8.6 / [11 W](results/full_amp.txt "power.120V.first_20ms =") / 13.7 W |
+| `switch` | What does the loudspeaker get at switch-on? | From cold [2.9 V](results/full_amp.txt "switch.cold.120V.peak =") for a moment. Switched on again after 3 s off: [−23 V](results/full_amp.txt "switch.cut3s.120V.peak ="), a loud bang. After 30 s off: 2.7 V. Reason and remedy: [errata #50](../docs/errata.md) |
+| `fault` | What happens if a part is shorted or open? | Currents and heat for six faults. The worst for the loudspeaker is a shorted `C_out`: 11.8 V DC, 22 W ([errata #51](../docs/errata.md)) |
+| `model` | Does the LM1875 model behave like the data sheet? | Next table |
 
-| MID CUT | 200 Hz | 400 Hz | 600 Hz | 800 Hz | 1 kHz | 1.5 kHz | 2 kHz | 4 kHz |
-|--------:|-------:|-------:|-------:|-------:|------:|--------:|------:|------:|
-| off | −0.2 | −0.2 | −0.2 | −0.2 | −0.2 | −0.2 | −0.2 | −0.2 |
-| **on** | −0.9 | −3.2 | −7.1 | **−9.7** | −7.7 | −3.6 | −2.2 | −1.0 |
+### Where the LM1875 model comes from
 
-Noon is flat (the ×2 make-up cancels the network's centre loss); the controls
-are asymmetric — more cut than boost — as the passive Vox networks were, and
-the mid cut is a broad (Q ≈ 0.6) notch at the "honk" band, not a surgical one.
+The data sheet prints the circuit inside the chip (TI SNAS524A, page 6). `models/lm1875.sub` copies it, transistor by transistor.
+So it has what a simple amplifier model lacks: the mute at switch-on, the current limit, and an output that stops short of the supply.
+The sheet does not say what the transistors are like. That part was chosen here, so that supply current and output power come out right:
 
-### Tremolo LFO vs the speed pot (`sweep_lfo_speed` — the built network)
-Symmetric Wien, 15 k + one gang of a dual 250 k pot per arm, 1 µF, gain 3.13 + diode limiter.
+| | Model | Data sheet, typical |
+|---|---|---|
+| Supply current at ±15 V | 57.8 mA | 57.5 mA |
+| Output into 8 ohm at ±10 / ±15 / ±20 V | 3.9 / 9.9 / 18.6 W | 4.2 / 9.9 / 17.0 W |
+| Gain without feedback | 88.5 dB | 90 dB |
+| Gain-bandwidth at 20 kHz | 7.6 MHz | 5.5 MHz |
+| Rejection of supply ripple at 120 Hz, + pin / − pin | 103 / 95 dB | 94 / 97 dB |
+| Slew rate | 10.9 V/µs | 8 V/µs |
 
-| Pot (Ω) | f theory | f measured | Vpp |
-|--------:|---------:|-----------:|----:|
-| 0 | 10.61 Hz | **10.58 Hz** | 0.96 |
-| 50 k | 2.45 Hz | 2.44 Hz | 0.96 |
-| 100 k | 1.38 Hz | 1.38 Hz | 0.96 |
-| 250 k | 0.60 Hz | **0.60 Hz** | 0.96 |
+The model file lists everything that was chosen. The chip's thermal shutdown is not in it.
 
-### …and the recovered network (`sweep_lfo_speed_recovered` — why it was changed)
-Single-arm pot: series 10 k + 0–500 k, shunt 33 k, 100 nF.
+## The decks
 
-| Pot (Ω) | Series R | f theory | Result |
-|--------:|---------:|---------:|--------|
-| 0 | 10 k | 87.6 Hz | oscillates, **79.6 Hz**, 1.6 Vpp |
-| 20 k | 30 k | 50.6 Hz | oscillates, 50.2 Hz, 1.1 Vpp |
-| 27 k | 37 k | 45.5 Hz | marginal, 0.4 Vpp |
-| 35 k … 500 k | 45 k … 510 k | 41 … 12 Hz | **no oscillation** |
+Signal side:
 
-The Wien start condition is gain > 2 + R1/R2; with a fixed gain of 3.13 the series
-arm must stay under ~37 k, so the recovered LFO ran only over ~5 % of the pot and
-never below 45 Hz. Errata #19.
+| Deck | What it shows | Result |
+|---|---|---|
+| `dc_preamp_jfet` | both JFET stages at rest, gain, input impedance | Drains 12 V, sources 1.08 V, 0.49 mA. Gain [20.7 dB](results/dc_preamp_jfet.txt "bypass_caps=none ... preamp="). Input 1.1 MΩ at 100 Hz, 0.25 MΩ at 5 kHz |
+| `sweep_preamp_bias` | the same with weak and strong JFETs and other source resistors | first table below |
+| `tran_preamp_headroom` | gain and distortion at guitar level, with and without `C_s1` and `C_s2` | table "Voicing" in [PCB-NOTES](../kicad/PCB-NOTES.md#build-options) |
+| `ac_tonestack` | tone section with BASS and TREBLE at half | Flat. MID CUT takes out 9.3 dB at 787 Hz |
+| `sweep_tonestack` | BASS, TREBLE, MID CUT and VOLUME over their travel | tables below |
+| `ac_mrb` | MRB pedal open and closed | A band-pass, not a boost: only a band around 613 Hz stays (THT board 604 Hz). Closed against open: −1.7 dB there, −30 dB at 100 Hz and 5 kHz, [−12.6 dB](results/ac_mrb.txt "smd ... closed - open ... chord 1/n=") for a chord. The file also has other tunings and two gentler versions |
+| `ac_reverb_driver` | the op-amp that drives the spring tank, whose input is a coil | 330 Hz is 3.4 dB stronger than 1 kHz, 5 kHz 12.4 dB weaker. At most 6.7 mA peak, however hard it is driven |
+| `ac_reverb_recovery` | from the springs to the mixer | Gain 35 dB, 0.7 % distortion at 20 mV peak. A REVERB pot of 25 k to 250 k works; 1 M acts almost only in its last tenth |
+| `ac_summer_stability` | what `C_mixfb` is for | Without it the mixer has a peak of up to 12 dB at 320 kHz, with it none |
+| `tran_reverb_mixer` | the mixer on its real supply | Rests at 8.5 V, gain 5.1 dB dry and 15.6 dB wet, clips at 1.5 and 15.5 V |
+| `tran_tremolo_lfo` | does the tremolo oscillator start and keep running? | Yes, 2.4 V peak; also with capacitors 20 % apart and pot halves 10 % apart |
+| `sweep_lfo_speed` | speed over the travel of the SPEED pot | last table below |
+| `tran_tremolo_depth` | from the oscillator to the level of the sound | [15.9 dB](results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") at full depth and medium speed. 11 to 21 dB from one vactrol to the next: [Part 6c](../docs/06c-noise-hum-crosstalk-thermal.md), section 3 |
+| `tran_tremolo_thump` | tremolo without a guitar signal | At most 4.6 mV peak to peak at the loudspeaker; the pedal switch gives up to 17 mV |
+| `sweep_lfo_speed_recovered` | history: the oscillator of the recovered circuit | Ran only in a small part of the pot's travel, and far too fast ([errata #19](../docs/errata.md)) |
 
-### Class-A bias (`sweep_classa_bias`) — the heat/distortion trade
-Single +33.5 V rail, ~0.7 W into 8 Ω (0.38 A peak load).
+Power side:
 
-| Bias per base (V) | Standing current | Standing heat | THD |
-|--:|--:|--:|--:|
-| 0.60 | 0.111 A | 3.7 W | 1.41 % |
-| 0.66 | 0.119 A | 4.0 W | 0.40 % |
-| 0.70 | 0.173 A | 5.8 W | 0.049 % |
-| 0.72 | 0.276 A | 9.2 W | 0.0084 % |
-| **0.74** | **0.488 A** | **16.3 W** | **0.0025 %** |
-| 0.76 | 0.845 A | 28.3 W | 0.0022 % |
+| Deck | What it shows | Result |
+|---|---|---|
+| `ac_power_amp_lm1875` | gain and bandwidth of the output stage | 26.6 dB, 14 Hz to 7.8 kHz: [Part 6b](../docs/06b-spice-simulations.md) |
+| `ac_pa_stability` | how far the output stage is from oscillating | 80 degrees of phase margin, 56 in the worst case: Part 6b |
+| `noise_frontend` | hiss at the loudspeaker | 0.52 mV: Part 6c, section 1 |
+| `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.05 mV at rest: Part 6c, section 2 |
+| `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set, limit 150 °C: Part 6c, section 5 |
+| `sweep_pa_headroom` | clean output against the voltage at the chip | 10 W at 30 V, 12.3 W at 33 V. During a loud note the chip sees about 30 V |
+| `tran_classa_output`, `sweep_classa_bias` | illustration for the [Class-A note](../docs/classA-power-amp.md): a bare output stage, not the LM1875 | 1.05 % distortion without, 0.18 % with a 0.5 A current sink |
+| `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` at half the supply. Tried in ngspice only |
 
-Crossover distortion is gone once the idle current exceeds the peak load current
-(≈ 0.4 A); beyond that only the heat grows. 0.74 V ≙ the 0.5 A CCS in the Class-A
-variant (`docs/classA-power-amp.md`).
+## Tables for choosing parts
 
-### Power-amp headroom vs mains (`sweep_pa_headroom`, roast R2)
-Rail-aware LM1875 model (vsat 3 V), gain 23, 8 Ω, driven into clipping.
+**JFETs and source resistors** (`sweep_preamp_bias`). As built, every source resistor is 2.2 k. A drain between 8.5 and 14 V is right.
+Do not trim it to 8 or 9 V: a smaller resistor also raises the gain, and the stage distorts.
 
-| Rail | Output DC | Clean peak swing | Sine power into 8 Ω |
-|--:|--:|--:|--:|
-| 30.0 V (mains −10 %) | 15.0 V | 11.9 V | **8.9 W** |
-| 33.5 V (nominal) | 16.75 V | 13.7 V | **11.7 W** |
-| 37.0 V (mains +10 %) | 18.5 V | 15.4 V | **14.8 W** |
+| JFET (IDSS and VGS(off) in its data sheet) | Source resistors | Drain | Gain of both stages | Distortion at 0.1 / 0.2 / 0.3 V peak |
+|---|---|---|---|---|
+| typical (3 mA, −1.8 V) | **2.2 k** | 12 V | 20.7 dB | 0.5 / 1.1 / 1.8 % |
+| | 1 k | 8.4 V | 31.6 dB | 1.8 / 6.9 / 16 % |
+| weak (1 mA, −0.8 V) | **2.2 k** | 14.9 V | 19.9 dB | 1.4 / 3.8 / 12 % |
+| | 100 Ω | 8.6 V | 50 dB | 52 / 75 / 84 % |
+| strong (5 mA, −2.2 V) | **2.2 k** | 10.4 V | 21.5 dB | 0.4 / 0.8 / 1.2 % |
+| J113, middle of its range | **2.2 k** | 11.5 V | 23.5 dB | 0.3 / 0.7 / 1.4 % |
 
-Confirms the ~12 W ceiling (not 18 W) and shows it is a mains-voltage lottery of
-±3 W. The output DC tracks V+/2 exactly, which is what `TP_PA_OUT` should read.
+The strongest parts a data sheet allows pull the drain to about 5 V. The stage then stops working properly.
+A source resistor of 3.3 k or 4.7 k cures it: clean again, with 6 to 13 dB less gain.
 
-## Scope caveat (roast R7)
-`opamp1p.sub` is rail-less: gain/bandwidth of isolated blocks only. Large-signal
-behaviour is covered only where `opamp_rail.sub` is used (reverb summer, headroom
-sweep) and in the transistor-level Class-A stage. The LM1875 is a behavioural
-model (Aol, GBW, saturation), not TI's — the headroom numbers are a model of the
-ceiling, not a measurement. Component tolerances are covered only where swept.
+**Tone controls** (`sweep_tonestack`), in dB. With both pots at half it is −0.5 dB everywhere.
+
+| | 60 Hz | 100 Hz | 400 Hz | 1 kHz | 3 kHz | 10 kHz |
+|---|---|---|---|---|---|---|
+| BASS down | −11.5 | −7.7 | −1.2 | −0.6 | −0.5 | −0.5 |
+| BASS up | +4.9 | +4.6 | +1.3 | −0.2 | −0.5 | −0.5 |
+| TREBLE down | −0.4 | −0.3 | −0.1 | −1.4 | −7.1 | −16.7 |
+| TREBLE up | −0.6 | −0.7 | −0.5 | +2.1 | +4.8 | +5.4 |
+
+**VOLUME pot** (`sweep_tonestack`): level at 1 kHz in dB. In brackets: how much 5 kHz stands above 100 Hz, because of the bright capacitor `C_treble`.
+You reuse the old pot, so measure it first. Up to 250 k there is nothing to do.
+With 1 M the control acts almost only in its last tenth, and below that the sound is very bright: fit 250 k instead.
+
+| Pot | full | 0.9 | 0.7 | 0.5 | 0.1 |
+|---|---|---|---|---|---|
+| 100 k | 0 | −3.0 (0.1) | −8.4 (1.6) | −17.5 (4.0) | −30.4 (4.8) |
+| 250 k | 0 | −4.7 (0.9) | −10.6 (5.5) | −17.9 (9.9) | −29.4 (11.3) |
+| 1 M | 0 | −9.5 (6.6) | −13.4 (14.9) | −16.1 (19.9) | −23.5 (22.4) |
+
+**SPEED pot** (`sweep_lfo_speed`): tremolo speed in Hz; 1 is fully clockwise. It must be a dual pot: both halves are needed.
+Usual tremolo speeds are 3 to 8 Hz. The 250 k linear pot of the parts list has them all in its last sixth.
+A dual 100 k linear pot spreads them out and needs no change on the board.
+
+| Pot | 0 | 0.25 | 0.5 | 0.75 | 0.9 | 1 |
+|---|---|---|---|---|---|---|
+| dual 250 k linear | 0.58 | 0.75 | 1.1 | 2.0 | 3.8 | 10.2 |
+| dual 100 k linear | 1.3 | 1.7 | 2.4 | 3.8 | 6.1 | 10.2 |
+
+## How far to trust it
+
+A simulation is as good as its models. These are the weak points:
+
+- **Op-amps.** Two different chips are sold as TL072 and TL074. In the older one the output jumps to the wrong end when an input gets too low; in the newer one it does not. No data sheet says what either does below about 3.5 V of supply. That was assumed, and the bangs of the `switch` run depend on it.
+- **LM1875.** The model is made for switching on and for clipping. Its current limit is 1.1 to 1.8 times that of the real chip: do not judge a shorted loudspeaker with it. The sheet does not say at which supply voltage the mute lets go, so the `switch` run has three variants. Stability also depends on an output resistance that the sheet does not give.
+- **Vactrol** (an LED and a light-dependent resistor in one case). Its makers print typical curves but no limits. Expect anything from 11 to 21 dB of tremolo depth.
+- **Reverb tank.** The model has its coils but no springs. It says nothing about how loud or how good the reverb is.
+- **Your old parts.** Loudspeaker, guitar, MRB inductor and pots are typical values, not yours. The transformer model comes from the data sheet of the AS-0524.
+- **Not simulated:** wiring, radio frequency, and the spread of ordinary parts except where a deck steps through it.
+
+[`production/BRING-UP.md`](../production/BRING-UP.md) says what to measure on the first board. Those readings are worth more than any table here.
+
+## Change or add a deck
+
+- After a change of the circuit: change the same value in the decks, run `bash spice/run_all.sh` and commit `spice/results/`.
+- A new deck is a new file `spice/<name>.cir`. It is found by itself.
+- The check program (`python3 kicad/gen/verify.py smd`) then wants its result in `spice/results/`, and at least one limit for it in `kicad/gen/spice_checks.py` or `kicad/gen/spice_checks_power.py`.
+- Resistors, capacitors and coils carry their name from the schematic: `R_mk1`. Other parts get ngspice's letter in front: `JQ1`, `QQ_trem`, `DLED_rate`, `XIC2A` for the first half of IC2. `RPOT_BASS_32` is the track of `POT_BASS` between its pins 3 and 2.
+- A node with the name of a net is that net. `P17`, `VPRE` and `P33` stand for `+17V`, `+17V_PRE` and `+33V5`; `0` is every ground.
+- The check program compares all of these with the schematic: values, models and connections. Anything with another name is a helper and is not compared. A model that no deck has used before must be entered in `MODEL` in `kicad/gen/spice_checks.py`; the check program refuses names it does not know.
+- To quote a number so that it cannot go stale, make it a link, as some numbers above are. The check program looks it up; the text in quotes stands directly in front of the number in the results file:
+
+      [9.7 W](results/full_amp.txt "power.120V.sustained =")

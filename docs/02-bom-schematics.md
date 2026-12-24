@@ -1,231 +1,173 @@
-# Vox Cambridge Reverb V1031/V1032 — Part 2: BOM & Circuit Schematics
+# Vox Cambridge Reverb V1031/V1032 — Part 2: Parts and circuits, block by block
 
-> Reconstructed document — see `PROVENANCE.md`. The power-supply BOM table, the
-> tremolo/effects-loop/power-amp ASCII schematics, the gain/bandwidth math, and
-> the biasing procedure are recovered substantially verbatim. The preamp,
-> tone-stack, and reverb BOM rows marked `[RECONSTRUCTED]` were not fully
-> recovered — verify their values against the SPICE netlist and Part 8 before ordering.
+> **What this part is.** Every part of the circuit with its value and the reason for it, as drawn since December 2026.
+> Nothing has been built or measured yet: figures are simulated (`spice/results/`) or calculated. This document was first
+> reconstructed from an older one (`PROVENANCE.md`); values of earlier versions and why they changed are in `errata.md`.
 >
-> **For orderable, availability-checked part numbers, Part 8 is authoritative.**
-> Where this part and Part 8 differ, Part 8 wins (e.g. JFET, bridge rectifier).
+> **To buy parts use the lists, not this text:** `../bom/bom-smd-grouped.csv` (board assembled by JLCPCB) or
+> `../bom/bom-grouped.csv` (soldered by hand). Part numbers, sizes and remarks are only there.
+> **If this text and the schematic disagree, the schematic is right** (`../kicad/`, written by `../kicad/gen/gen_kicad.py`).
 
-## Bill of materials
+Both boards carry the same circuit. Where a value or a part differs, "SMD" is the board that JLCPCB assembles and "THT"
+the one soldered by hand.
 
-### Power supply
+## Supply
 
-| Ref | Description | Value | Package | Mouser P/N | ~Price |
-|-----|-------------|-------|---------|------------|--------|
-| BR1 | Bridge rectifier | 4A 1000V | Through-hole | 821-KBU4M (see Part 8: KBP410G preferred) | $0.65 |
-| C101–104 | Rectifier snubbing caps | 100nF **100V** X7R ceramic (errata #36: was 10 nF; the part number once listed here was a 50 V Y5V — each cap sees twice the secondary peak, ~70–85 V) | Disc | — | $0.10 ea |
-| C_main | Main filter cap | 4700µF 50V low-ESR | Radial | 667-EEU-FC1H472 | $3.50 |
-| C_filt1 | Secondary filter | 1000µF 50V low-ESR | Radial | 667-EEU-FC1H102 | $1.20 |
-| C_filt2 | Secondary filter | 1000µF 50V low-ESR | Radial | 667-EEU-FC1H102 | $1.20 |
-| U1 | Voltage regulator (17V rail) | LM317T | TO-220 | 926-LM317T/NOPB | $1.50 |
-| R_reg1 | Regulator set resistor | 240Ω 1% 1/4W metal film | Axial | 603-MFR-25FBF52-240R | $0.10 |
-| R_reg2 | Regulator set resistor | 3.0kΩ 1% 1/4W metal film | Axial | 603-MFR-25FBF52-3K | $0.10 |
-| C_adj | LM317 ADJ-pin bypass (errata #21: ripple rejection 65 → 80 dB, output noise ÷ ~10) | 10µF/25V electrolytic | Radial | — | $0.15 |
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| T1 | 2 × 24 V, centre tapped | the original transformer if it passes the test in Part 3, otherwise an AnTek AS-0524 (Part 9). The centre tap goes to power ground (`PGND`) |
+| BR1 | KBP410G | with a centre tap only two of its four diodes work. Its minus pin is not connected and swings to −[35 V](../spice/results/full_amp.txt "idle.120V.BR_NEG_peak = -"). Only a bridge in the KBP case fits |
+| JP_BR | not fitted | joins BR1's minus pin to `PGND`: only for a transformer *without* centre tap. With one it shorts half the winding (errata #26) |
+| C101–C104 | 100 nF / 100 V | against switching noise: C101 and C102 across the two working diodes, C103 and C104 from the ends of the winding to `PGND`. The first two see up to 78 V at 132 V mains, so 50 V parts will not do (errata #36) |
+| F1 | T1.6A, 250 V | between bridge and reservoir. Carries [1.07 A](../spice/results/full_amp.txt "power.120V.F1_rms =") rms at full power, [1.42 A](../spice/results/full_amp.txt "power.120V.F1_rms_overdriven_loudspeaker =") overdriven, because it sees the charging pulses (errata #33). Its two clips are bare metal and live, the one at `VRAW` even with the fuse blown: no other net has copper under them on the component side (errata #65) |
+| C_main | 4700 µF / 50 V | reservoir, `+33V5` to `PGND` |
+| R_bleed | 10 kΩ, 1 W | empties C_main in about three minutes after switching off (errata #51) |
+| F2 | MF-R010 | resettable fuse, 0.1 A: opens after about ten seconds when something behind it is shorted. F1 would never notice (errata #51) |
+| R_27V | 100 Ω, 1 W | keeps the pulses of the power amplifier away from the regulator. Drops 2.4 V at 24 mA, so its output `VREG_IN` (test point `VREG`) has [30.7 V](../spice/results/full_amp.txt "dc.120V.VREG_IN ="). The name is older than the circuit: there is no 27 V rail |
+| C_filt1, C_filt2 | 1000 µF / 50 V each | with R_27V: 0.8 Hz low-pass |
+| C_reg_in, C_reg_out1, C_reg_out2 | 10 µF, 22 µF, 100 nF | around the regulator. The first two are aluminium, no tantalum: a tantalum bead fails as a short. C_reg_out1 no larger: above 25 µF TI asks for a protection diode (errata #51) |
+| U1 | LM317T | `+17V` for everything but the power amplifier. [0.33 W](../spice/results/full_amp.txt "idle.120V.LM317_power ="): stands free, no heatsink. Its tab is +17 V |
+| R_reg1, R_reg2 | 240 Ω, 3.0 kΩ | 1.25 V × (1 + 3000/240) + 50 µA × 3 kΩ = 17.0 V; 16.4 to 17.7 V from one LM317 to the next (errata #34). SMD: 2 × 1.5 kΩ, `R_reg2` and `R_reg2b` |
+| C_adj | 10 µF | lowers the noise and the ripple of the LM317 (errata #21) |
+| R_pre, C_pre | 100 Ω, 220 µF | 7 Hz low-pass for `+17V_PRE`, the supply of the three JFETs, which pass on whatever is on it (errata #21) |
+| R_vb31, R_vb32, C_vb3 | 4.7 kΩ, 4.7 kΩ, 47 µF | half of 17 V for the tone section, `VBIAS_3` |
+| R_vbr1, R_vbr2, C_vbr | the same | for reverb, mixer and output buffer, `VBIAS_R` |
+| R_vbt1, R_vbt2, C_vbt | the same | for the tremolo oscillator, `VBIAS_T`: on its own, because the oscillator moves it (errata #37). 4.7 kΩ and not 100 kΩ: the three voltages come up quickly, and the thump at switch-on stays small (errata #50) |
+| C_byp3, C_byp4, C_byp5 | 100 nF | at the supply pins of IC3, IC1 and IC2 (errata #49) |
 
-> **Errata Issues 10 and 34:** 240 Ω + 3.0 kΩ is right. Issue 10 computed
-> 1.25 × (1 + 3000/240) = 16.88 V and asked for an E96 3.09 kΩ to reach "17.0–17.5 V";
-> it left out the LM317's 50 µA adjust-pin current, which adds 0.15 V across 3.0 kΩ:
-> **17.0 V typical**. The regulator's reference is 1.20–1.30 V, so any unit lands
-> between **16.4 and 17.7 V** whatever the resistor's last digit. (SMD board: two
-> 1.5 kΩ 0805 in series, `R_reg2` + `R_reg2b` — 42 mW each, a JLCPCB basic part.)
-| C_reg_in | Regulator input cap | 10µF 50V tantalum | Radial | 581-TAP106K050SCS | $0.80 |
-| C_reg_out1 | Regulator output cap | 10µF 25V tantalum | Radial | 581-TAP106K025SCS | $0.60 |
-| C_reg_out2 | Regulator output bypass | 100nF 50V MLCC | Disc/radial | 594-K104K15X7RF5TL2 | $0.10 |
-| R_27V | LM317-input pre-filter / power-amp decoupling (net `VREG_IN`, ~32 V) | 100Ω 1W metal oxide | Axial | — | $0.20 |
-| F1 | Secondary fuse | **T1.6A** 250V time-lag, 5×20 mm (errata #33: it carries the reservoir's charging pulses — 1.1 A rms at full sine power, 1.5 A rms clipped) | PCB mount | 576-021801.6MXP | $0.40 |
-| F1_holder | Fuse holder | PCB mount 5×20mm | — | 534-3557 | $0.60 |
+## Preamp
 
-### Preamp (JFET) `[RECONSTRUCTED rows — verify vs SPICE/Part 8]`
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| R_jb | 2.2 MΩ | keeps the input at 0 V with nothing plugged in: no pop when you plug in (errata #39) |
+| C_in_pre | 100 nF | input coupling |
+| D_in | H5VND5B, SMD only | takes a static discharge at the jack (errata #55) |
+| R_rf1, C_rf1 | 1 kΩ, 100 pF | 1.6 MHz low-pass: the guitar cable is an antenna (errata #24) |
+| R_g1 | 2.2 MΩ | gate to ground. With R_jb the guitar sees 1.1 MΩ |
+| Q1, Q2 | MMBF5457 | two stages, together 21 dB. THT: on an adapter, or a J113 (24 dB). Not a J112 |
+| R_d1, R_d2 | 10 kΩ | drain resistors |
+| R_s1, R_s2 | 2.2 kΩ | set the working point: 12 V at the drain with a typical JFET, 8.5 to 14 V is right. Do not trim them to a lower voltage: that raises gain and distortion (errata #52) |
+| C_s1, C_s2 | not fitted | option: 10 µF across R_s1 gives 33 dB, across both 45 dB. The amplifier then breaks up early (errata #28) |
+| C_cpl12, R_g2 | 100 nF, 1 MΩ | coupling between the stages |
+| C_pres | 100 pF | with R_d2: 159 kHz. Keeps radio out; it is no tone control |
+| C_cpl_out | 1 µF | to the tone section (errata #20) |
 
-| Ref | Description | Value | Notes |
-|-----|-------------|-------|-------|
-| Q1, Q2 | N-ch JFET | MMBF5457 (SOT-23 + adapter) or J113 | See Part 8. Bias targets 2N5457 specs |
-| R_g | Gate bias to GND | 1MΩ | High-Z input |
-| R_d | Drain load | ~10kΩ | Set Vd ≈ 8–9V |
-| R_s | Source self-bias | ~2.2kΩ | With bypass cap |
-| C_s | Source bypass | 10µF/25V | |
-| C_in | Input coupling | ~47nF film | |
-| C_pres | Presence rolloff at Q2 drain | 100pF | Guitar-frequency optimization |
-| C_cpl_out | Q2 drain → tone coupling | 1µF film | errata #20: the recovered 470 pF-only coupling was a 1.3 kHz high-pass |
-| C_treble | Vox "chime" cap — bright cap across the top of the volume pot | 470pF | |
-| R_pre, C_pre | `+17V_PRE` rail decoupling for Q1/Q2/Q_rec | 100R, 220µF/25V | errata #21: the JFET stages have ~0 dB PSRR; 7 Hz corner keeps the LM317's noise and ripple out |
-| R_rf1, C_rf1 | RF stopper at Q1's gate (guitar cable = antenna) | 1K, 100pF C0G | errata #24: 1.6 MHz corner; also R_rf2/C_rf2 at the recovery JFET (tank cable) |
-| R_jb | Input-jack bleeder, tip → ground | 10MΩ | errata #39: with nothing plugged in the tips floated on `C_in_pre`; plugging in then popped through the whole gain chain. **On the SMD board; on the THT board solder it across the lugs of input jack 1** (Part 3) |
+## Tone, mid cut, volume
 
-### Tone stack — Bass / Treble + MID CUT `[DESIGNED — errata #20]`
+A passive James network, as in Thomas Vox amplifiers of the time, between the four amplifiers of a TL074. The original values could not be recovered; these are designed (errata #20).
 
-Passive James (Thomas-Vox) network with a TL074 buffer / make-up / gyrator /
-output buffer (`IC3`, own mid-rail `VBIAS_3`). Swept in `spice/sweep_tonestack.cir`.
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| IC3 | TL074 | A buffers the input, B follows the network, C is the gyrator of the mid cut, D is the output with a gain of 4 |
+| R_ina, R_inb | 100 kΩ, 100 kΩ | halve the signal in front of IC3: its inputs must stay above 4 V, or the output jumps to the wrong end (errata #46) |
+| R_j1, R_j2, POT_BASS, C_j1, C_j2, R_j3 | 10 kΩ, 10 kΩ, 250 kΩ linear, 22 nF, 22 nF, 68 kΩ | bass |
+| C_j3, C_j4, POT_TREB, R_j4 | 2.2 nF, 2.2 nF, 250 kΩ linear, 1 kΩ | treble |
+| R_mk1, R_mk2 | 30 kΩ, 10 kΩ | gain 1 + 30/10 = 4: makes up for the network (2) and for R_ina / R_inb (2) |
+| R_mid, SW_MID | 10 kΩ, toggle switch | the cut: closed, C_res and the gyrator pull the middle down |
+| C_res, R_gL, R_gg, C_gg | 22 nF, 4.7 kΩ, 180 kΩ, 2.2 nF | gyrator: behaves like a coil of 4.7 k × 180 k × 2.2 nF = 1.86 H, resonance with C_res at 787 Hz |
+| R_midb | 1 MΩ | keeps C_res charged while the switch is open: no click (errata #39) |
+| C_tout | 1 µF | to the volume control |
+| POT_VOL | 250 kΩ audio | the original if it has 50 to 250 kΩ |
+| C_treble | 470 pF | bright cap, across pins 2 and 3 of the volume pot (wiper and clockwise end): lets treble pass at low volume. To taste, or leave it out |
+| R_fx_pad | 10 kΩ | from the wiper of the volume pot to input 3: a tap, no effects loop. Leave the jack unwired, or use it as a line output into 100 kΩ or more (errata #63) |
 
-| Ref | Description | Value | Notes |
-|-----|-------------|-------|-------|
-| IC3 | Quad op-amp, DIP-14 socket | TL074CN | A buffer, B ×2 make-up, C gyrator, D output buffer |
-| R_vb31, R_vb32, C_vb3, C_byp3 | VBIAS_3 divider + bypass | 100K, 100K, 47µF, 100nF | mid-rail for IC3 only (split bias) |
-| R_inb | Buffer input bias | 1MΩ | to VBIAS_3 |
-| R_j1, R_j2 | Bass ladder end resistors | 10K, 10K | |
-| POT_BASS | **Bass** (reused panel pot) | 250K lin | pin 3 (cw) = boost end |
-| C_j1, C_j2 | Bass ladder caps (across each pot half) | 22nF, 22nF | film |
-| R_j3 | Bass wiper → sum | 68K | |
-| C_j3, C_j4 | Treble ladder caps | 2.2nF, 2.2nF | C0G / film |
-| POT_TREB | **Treble** (reused panel pot) | 250K lin | |
-| R_j4 | Treble wiper → sum | 1K | |
-| R_mk1, R_mk2 | Make-up gain 1 + 10K/10K = 2 | 10K, 10K | recovers the network's ~6 dB centre loss |
-| R_mid | Series resistor ahead of the mid shunt | 10K | sets the cut depth with R_gL |
-| SW_MID | **MID CUT** toggle, SPST, panel | — | in the original line-reverse switch hole |
-| C_res | Resonating cap | 22nF | f₀ = 1/(2π√(L·C)) ≈ 790 Hz |
-| R_midb | Bleeder across `SW_MID` | 1MΩ | errata #39: keeps the open side of `C_res` at mid-rail so closing the switch does not click. **On the SMD board; on the THT board solder it across the toggle's lugs** (Part 3) |
-| R_gL, C_gg, R_gg | Gyrator (simulated inductor) | 4K7, 2.2nF, 180K | L = R_gL·R_gg·C_gg = 1.86 H (E24 values, errata #23) |
-| C_tout | Output buffer → volume pot | 1µF film | |
-| POT_VOL | Volume (reused) | 250K log | C_treble across pins 1–2 |
-| R_fx_pad | Internal FX-send tap | 10K | |
+Against the middle position: bass −7.2 / +5.1 dB at 100 Hz, treble −16.2 / +5.9 dB at 10 kHz, mid cut −9.3 dB at 787 Hz (`sweep_tonestack`, `ac_tonestack`).
 
-Response (250 k lin pots, dB re noon): bass **−7.5 … +4.9 @ 100 Hz**, treble
-**−16.5 … +5.6 @ 10 kHz**, noon flat within 0.3 dB, MID CUT **−9.6 dB @ 800 Hz,
-Q ≈ 0.6** (−3 dB ≈ 400 Hz … 1.7 kHz), flat when off.
+## Reverb and mixer
 
-### Power amplifier (LM1875) — recovered verbatim
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| C_drymix | 1 µF | feeds both the tank driver and the dry path |
+| R_drvser, R_drvbias | 220 kΩ, 220 kΩ | halve the signal in front of IC1, for the same reason as R_ina / R_inb (errata #46) |
+| IC1 A, R_drv1, R_drv2 | TL072, 100 kΩ, 4.7 kΩ | tank driver, gain 22 |
+| C_rev1, R_drv3 | 1 µF, 1 kΩ | into the tank. Its input is a coil (200 Ω and 0.23 H); with 10 Ω in place of the 1 kΩ it would resonate at 330 Hz and be overdriven (errata #47) |
+| REV1 | 4FB2A1C | the original tank if its input coil measures about 200 Ω, otherwise a new one |
+| R_tg | 10 Ω | between the tank's input shield and ground: opens the loop that both shields close through the tank (errata #41) |
+| C_rev2, R_rf2, C_rf2 | 22 nF, 1 kΩ, 100 pF | from the tank to the recovery stage, with the same radio filter as at the input |
+| Q_rec, R_rec_bias, R_rec1, R_rec2 | MMBF5457, 1 MΩ, 10 kΩ, 2.2 kΩ | recovery stage; the drain as with Q1 and Q2 |
+| C_rec_byp | 10 µF | this stage needs the gain, so here the capacitor is fitted |
+| C_rev4, POT_REV | 100 nF, 100 kΩ audio | reverb control. The original pot will do if it has 25 to 250 kΩ. The pedal shorts its upper end to ground |
+| C_wetmix, R_wetmix, R_drymix, R_mixfb | 1 µF, 30 kΩ, 100 kΩ, 180 kΩ | mixer with IC1 B: dry × 1.8, wet × 6 |
+| C_mixfb | 33 pF | keeps the mixer from ringing at 300 kHz and above (errata #31) |
+| R_mixp | 1 kΩ | from `VBIAS_R` to the + input of IC1 B: if a slipping probe shorts `+17V`, C_vbr cannot discharge through the op-amp (errata #51) |
 
-| Ref | Description | Value | Notes |
-|-----|-------------|-------|-------|
-| IC_PA | Power amplifier, TO-220 | LM1875T/NOPB | |
-| R_bias1 | Input bias high | 22K 1% | V+ to the bias node `PA_BREF` |
-| R_bias2 | Input bias low | 22K 1% | `PA_BREF` to GND |
-| C_bref | Bias-node bypass | 100µF/25V | errata #21: without it the divider fed rail ripple ×23 to the speaker |
-| R_bias3 | Bias node → + input | 22K 1% | errata #21; input impedance 22 k, 7 Hz corner with C_in_pa |
-| R_fb | Feedback resistor | 22K 1% | |
-| R_lp | Input low-pass / RF stopper | 1K 1% | errata #35: the 7.5 kHz guitar roll-off, at the **input** (was `C_fb_hf` 1 nF across R_fb — the LM1875 is only stable with a noise gain ≥ 10) |
-| C_lp | Input low-pass capacitor, + input to GND | 22nF C0G / film | with R_lp ∥ R_bias3: 7.5 kHz |
-| R_gain | Gain-setting resistor | 1K 1% | |
-| C_gain | Gain cap (LF rolloff) | 22µF/25V | |
-| C_in | Input coupling (film) | 1µF/50V | |
-| C_out | Output coupling | 2200µF/35V | **Required** for single-supply (Errata Issue 7) |
-| R_zobel | Zobel network R | 10R 1W | |
-| C_zobel | Zobel network C (film) | 100nF/100V | |
-| C_byp1 | V+ bypass MLCC, pin 5 to pin 3 **at the IC** | 100nF/100V | returns to power ground `PGND` (errata #32) |
-| C_byp2 | V+ bypass electrolytic, at the IC | 10µF/50V | returns to `PGND` |
-| D1 | Output clamp to V+ | 1N4007 | |
-| D2 | Output clamp to power ground | 1N4007 | |
-| R_spk_rtn | Speaker return link, `SPK_N` → `PGND` | 0R (wire link) | carries the speaker current |
-| R_gnd | **Star link**, `SPK_N` → signal ground | 0R | the only connection between the planes and the power ground (errata #32) |
+## Tremolo and output buffer
 
-### MRB — recovered verbatim
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| IC2 A | TL072 | Wien-bridge oscillator (LFO) |
+| R_lfo_ser, R_lfo_sh, POT_SPD_A, POT_SPD_B, C_lfo1, C_lfo2 | 15 kΩ, 15 kΩ, dual 250 kΩ linear, 1 µF, 1 µF | set the speed: [0.58 Hz](../spice/results/sweep_lfo_speed.txt "250k_lin rotation=0 ... rate=") to [10.2 Hz](../spice/results/sweep_lfo_speed.txt "250k_lin rotation=1 ... rate="). Both halves of the pot must turn together (errata #19) |
+| R_lfo_fb1, R_lfo_fb2 | 10 kΩ, 3.9 kΩ | loop gain 3.6 where 3 is needed: it still starts when the two halves of the pot do not match (errata #48) |
+| LED_rate, LED_lim | 3 mm, plain red | limit the swing of the oscillator, one half each: 1.6 to 1.9 V each, so no blue, white or bright green one. The shorter lead to `K`: with one turned round, one half is not limited (errata #48). No indicators: they do not light visibly |
+| POT_DPT, C_dpt | 100 kΩ linear, 100 µF | depth. The lower end of the pot rests on its own capacitor, so that depth 0 means no tremolo (errata #48) |
+| C_drv, R_qb | 100 µF, 1 kΩ | to the LED driver; R_qb lets the pedal stop the driver and not the oscillator (errata #27) |
+| Q_trem, R_b1, R_b2, R_e, R_c | 2N3904 / MMBT3904, 180 kΩ, 10 kΩ, 470 Ω, 100 Ω | drive the LED in VTL1: 0.5 mA at depth 0, peaks of [5.1 mA](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... LED peak=") at full depth (errata #22). Tremolo too shallow: R_e 330 or 220 Ω |
+| D_fst | H5VND5B, SMD only | takes a static discharge on the pedal line (errata #55) |
+| VTL1 | VTL5C1 | LED and photocell in one case. Pad 1, `K`, is the cathode of the LED; the lead marked + goes to pad 2, `+`. The bevelled corner of the case is no guide: some parts have it at the anode, others at the cathode (errata #56) |
+| R_trem1 | 10 kΩ | the photocell pulls the signal behind it down |
+| C_dc_blk | 2.2 µF ceramic | keeps DC off the photocell. No electrolytic: its leakage makes a thump. THT: a radial ceramic part, at most 4 mm thick (errata #38) |
+| R_tb | 220 kΩ | drains what still leaks (errata #38) |
+| IC2 B, R_rf3, R_obuf_b, C_obuf_in, C_rf3 | TL072, 100 kΩ, 100 kΩ, 1 µF, 100 pF | output buffer behind a 2:1 divider that also keeps radio from the pedal cable out (errata #46, #55). It rests on `VBIAS_R`, not on the oscillator's reference (errata #37) |
 
-| Ref | Description | Value | Notes |
-|-----|-------------|-------|-------|
-| L1 | MRB inductor | 1H toroid | Reuse original or 2× 0.5H wah (Fasel) |
-| C_mrb2 | 600 Hz position (default) | 68nF/50V film | f = 1/(2π√(LC)) ≈ 610 Hz. SMD board: 3 × 22 nF C0G (`C_mrb_600`, `b`, `c`) = 66 nF → 620 Hz |
-| C_mrb1 | 450 Hz position (optional) | 120nF/50V film | ≈ 460 Hz |
-| C_mrb3 | 750 Hz position (optional) | 47nF/50V film | ≈ 734 Hz |
-| C_mrb_in | Input coupling | 100nF/50V film | |
-| C_mrb_out | Output coupling | 100nF/50V film | |
-| R_mrb_b | Bleeder, `MRB_OUT` → ground | 1MΩ | errata #39: the node sat between two capacitors with no DC path. SMD board only (the THT board is full: do not probe `TP MRB` with the volume up) |
+Depth is about [16 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") with a photocell like the
+one in the data sheet, 11 to 21 dB from one to the next. With the LED off (tremolo switched off by the pedal) the stage loses 0.9 dB, with
+DEPTH at 0 about 2 dB.
 
-## ASCII schematics
+## MRB
 
-### Power amplifier (LM1875, single supply) — recovered verbatim
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| C_mrb_in, R_mrb_ser | 100 nF, 10 kΩ | feed the filter |
+| L1 | 1 H | the original toroid, or two red Fasel FL-02R in series beside the board (the peak then sits 6 % lower) |
+| C_mrb_600 | THT 68 nF; SMD 3 × 22 nF (`C_mrb_600`, `C_mrb_600b`, `C_mrb_600c`) | resonance at [604 Hz](../spice/results/ac_mrb.txt "tht ... closed: peak=-3.4 dB at") (THT), [613 Hz](../spice/results/ac_mrb.txt "smd ... closed: peak=-3.4 dB at") (SMD) |
+| C_mrb_450, C_mrb_750 | not fitted | options: 120 nF for 455 Hz, 47 nF for 727 Hz, in place of C_mrb_600 |
+| R_fs_mrb | 1 MΩ | keeps the pedal line at 0 V: no click |
+| C_mrb_out, R_mrb_b | 100 nF, 1 MΩ | to the output buffer; R_mrb_b holds the node at 0 V (errata #39) |
+
+The pedal joins the lower end of L1 and C_mrb_600 to ground. The circuit then lets only the band around 610 Hz pass; everything else
+gets quieter, a full chord by about 13 dB. It is a filter, not a boost (errata #63).
+
+## Power amplifier
+
+| Ref | Value | What it does, and why this value |
+|---|---|---|
+| IC_PA | LM1875T | leads in two rows, 4.0 mm apart, at the edge of the board (errata #44). Its tab is `PGND`: insulate it from the heatsink. The chassis carries the heatsink, not the leads (Part 5) |
+| C_in_pa | 1 µF | input coupling |
+| R_lp, C_lp | 1 kΩ, 22 nF | 7.5 kHz low-pass for a guitar loudspeaker, in front of the amplifier: a capacitor across R_fb can make the LM1875 oscillate (errata #35) |
+| R_bias1, R_bias2, C_bref | 22 kΩ, 22 kΩ, 100 µF | half of the main rail, with the ripple filtered out (errata #21) |
+| R_bias3 | 22 kΩ | from there to the + input |
+| R_fb, R_gain | 220 kΩ, 10 kΩ | gain 1 + 220/10 = 23 (27.2 dB). R_gain 22 kΩ gives 11, 4.7 kΩ gives 48. Never below 10: the LM1875 is not stable there |
+| C_gain | 2.2 µF / 50 V | gain 1 for DC. Small enough to be charged before the amplifier wakes up: only a soft thump at switch-on (errata #50) |
+| R_zobel, C_zobel | 10 Ω 0.5 W fusible, 100 nF / 100 V film | keep the LM1875 stable at high frequencies. If C_zobel shorts, R_zobel burns open without a flame; a stronger resistor would not (errata #51) |
+| C_byp1, C_byp2 | 100 nF, 47 µF / 50 V | from pin 5 to pin 3, directly at the IC (errata #49) |
+| D1, D2 | 1N4007 (SMD: the same in the SMA case) | take the voltage peaks of the loudspeaker to `+33V5` and `PGND` |
+| C_out | 2200 µF / 35 V | keeps the 16.5 V at the output away from the loudspeaker (errata #7) |
+| R_spk_bl | 1 kΩ | empties the loudspeaker side of C_out when no loudspeaker is connected (errata #50) |
+| R_spk_rtn | 1 mm copper wire in an insulating sleeve | loudspeaker return to `PGND`. You solder it on both boards; without it no supply voltage has a reference. The sleeve, because it crosses other copper (errata #65) |
+| R_gnd | 0 Ω (THT: wire link) | the star: the only connection between the ground planes and power ground (errata #32) |
+
+About 10 W into 8 Ω; 14 Hz to 7.8 kHz at the loudspeaker (`full_amp.txt`, `ac_power_amp_lm1875.txt`). The data sheet proposes 1 Ω + 0.22 µF
+instead of R_zobel and C_zobel. In the simulation the values above leave more margin: 67 against 48 degrees of phase, with an
+output resistance of 2 Ω that is assumed (`ac_pa_stability.txt`). Look at `PA_OUT` with an oscilloscope on the first board.
+
+The connections, pin by pin:
+
 ```
-# LM1875 pin assignments:
-#   Pin 1: Non-inverting input (+)
-#   Pin 2: Inverting input (-)
-#   Pin 3: V- (GND for single-supply)
-#   Pin 4: Output
-#   Pin 5: V+ (+33.5V)
-#
-# Connections:
-#   AUDIO_IN -> C_in(1uF) -> R_lp(1K) -> node_A          [as built since errata #21 / #35]
-#   node_A   -> C_lp(22nF) -> GND                         [7.5 kHz low-pass; feedback stays resistive]
-#   +33.5V   -> R_bias1(22K) -> BREF -> R_bias2(22K) -> GND;  BREF -> C_bref(100uF) -> GND
-#   BREF     -> R_bias3(22K) -> node_A
-#   node_A   -> IC_PA pin1 (+)
-#   IC_PA pin2 (-) -> R_fb(22K)   -> IC_PA pin4 (output)   [nothing in parallel with R_fb]
-#   IC_PA pin2 (-) -> R_gain(1K)  -> C_gain(22uF) -> GND
-#   IC_PA pin3 -> PGND (power ground)
-#   IC_PA pin5 -> +33.5V
-#   C_byp1, C_byp2: pin5 to pin3 / PGND (close to IC)
-#   IC_PA pin4 -> C_out(2200uF) -> SPEAKER(+)
-#   SPEAKER(-) = SPK_N -> R_spk_rtn(0R) -> PGND -> C_main(-)
-#   SPK_N -> R_gnd(0R) -> GND planes                      [THE star: errata #32]
-#   R_zobel(10R) + C_zobel(100nF) in series: pin4 to PGND
-#   D1: pin4(ANODE) -> +33.5V(CATHODE)  [clamp to V+; recovered text had the two labels swapped -- errata #25]
-#   D2: PGND(ANODE) -> pin4(CATHODE)    [clamp to power ground]
-#
-# GAIN: Av = 1 + (R_fb / R_gain) = 1 + 22000/1000 = 23 (27.2 dB)
-#   Adjustable: R_gain = 2.2K -> Av = 11;  R_gain = 470R -> Av = 48 (max rec.)
-# BANDWIDTH:
-#   Low -3dB:  f_L = 1/(2π × R_gain × C_gain) = 7.2 Hz
-#   High -3dB: R_lp(1K) || R_bias3(22K) with C_lp(22nF) -> 7.5 kHz (guitar limit), ahead of the amplifier
-```
-
-### Tremolo (Wien-bridge LFO + LED/LDR) — recovered verbatim
-
-> **Superseded twice — kept for the record.** Errata #19 replaced the single-arm speed
-> pot with a symmetric dual-gang network (the LFO below cannot oscillate at tremolo
-> rates), and **errata #22** replaced the LED drive: as drawn the vactrol LED is returned
-> to ground from a mid-rail LFO, so it carries ~7 mA DC and the "tremolo" is a fixed
-> −20 dB pad with 1.7 dB of wobble. Built design (`kicad/tremolo.kicad_sch`, Part 6c §3):
-> antiparallel red LEDs as the LFO limiter (`LED_rate` doubles as the rate indicator),
-> `Q_trem` 2N3904 emitter follower AC-coupled from the depth pot (`C_drv` 100 µF,
-> 180 k/10 k bias, `R_e` 470 Ω) driving the vactrol LED from +17 V via `R_c` 100 Ω —
-> 15 dB depth, 0.8 dB insertion loss (14 dB with the footswitch isolation resistor `R_qb`, errata #27).
->
-> **2026-11-12, errata #37 / #38 — two DC faults, neither visible with a signal generator:**
-> the output buffer's bias resistor `R_obuf_b` returns to **`VBIAS_R`**, not the LFO's
-> own reference (0.37 V pp of LFO at the speaker, 2.5 V pp from the footswitch);
-> `C_dc_blk` is **2.2 µF ceramic or film, never an electrolytic**, with **`R_tb` 220 k**
-> from the vactrol node to ground (leakage charged the node while the LED was dark:
-> an 8–19 V pp thump on re-engaging). Depth 13.8 dB.
-```
-#   IC_TREM   TL072CP    LFO oscillator (uses half)
-#   VTL1      VTL5C1     LED/LDR optocoupler
-#   R_lfo1/2  33K 1%     Wien bridge R (fixed)
-#   R_led     1K         LED current limiter
-#   R_led2    1K         Panel/diagnostic LED limiter
-#   R_trem1   10K 1%     Signal series resistor
-#   C_lfo1/2  100nF/50V  Wien bridge timing C (film)
-#   D_lfo1/2  1N4148     Amplitude clamp (back-to-back)
-#   LED_rate  3mm red    Diagnostic rate indicator
-#   POT_SPD   500K lin   Tremolo speed
-#   POT_DPT   100K lin   Tremolo depth
-#
-#   Output: Pin1 -> POT_DPT(wiper) -> R_led(1K) -> VTL1(LED anode)
-#           VTL1(LED cathode) -> GND
-#           Pin1 -> R_led2(1K) -> LED_rate -> GND
-#   Signal: Audio_in -> R_trem1(10K) -> Audio_out
-#                              |
-#                          VTL1(LDR)
-#                              |
-#                             GND
-#   When LED bright -> LDR low -> signal shunted; LED dim -> signal passes.
-#   LFO freq: f = 1/(2π R C), ~1 Hz (R=500k+33k) to ~10 Hz (R≈33k)
-#   [2026-09-07, errata #19: with these values the LFO oscillates only for the bottom
-#    ~5 % of the pot and then at 45-80 Hz (a single-arm pot breaks the Wien start
-#    condition). Built design: DUAL-GANG 250k lin speed pot, 15k floor in EACH arm,
-#    C_lfo1/2 = 1 uF -> 10.6 Hz (fast) .. 0.60 Hz (slow), swept in spice/sweep_lfo_speed.cir.]
+PA_IN    -> C_in_pa(1uF) -> R_lp(1k) -> PA_BIAS
+PA_BIAS  -> IC_PA pin 1 (+ input);  C_lp(22nF) from PA_BIAS to GND
++33V5    -> R_bias1(22k) -> PA_BREF -> R_bias2(22k) -> GND;  C_bref(100uF) from PA_BREF to GND
+PA_BREF  -> R_bias3(22k) -> PA_BIAS
+IC_PA pin 2 (- input) -> R_fb(220k)  -> pin 4 (output)       nothing in parallel with R_fb
+IC_PA pin 2 (- input) -> R_gain(10k) -> C_gain(2.2uF) -> GND
+IC_PA pin 5 = +33V5;  pin 3 and the tab = PGND;  C_byp1 and C_byp2 from pin 5 to pin 3
+IC_PA pin 4 = PA_OUT -> C_out(2200uF, plus at pin 4) -> SPK_P = loudspeaker +
+loudspeaker - = SPK_N -> R_spk_rtn(link) -> PGND;  SPK_N -> R_gnd(0R) -> GND planes: the star
+R_spk_bl(1k) from SPK_P to SPK_N
+R_zobel(10R) and C_zobel(100nF) in series from PA_OUT to PGND
+D1: anode PA_OUT, cathode +33V5;  D2: anode PGND, cathode PA_OUT
 ```
 
-### Effects loop (internal) — recovered verbatim
-```
-    FROM VOLUME POT WIPER
-         |
-         +---- FX SEND JACK (tip)   (switching: normals to return when no plug)
-         |          |
-         |      R_fx_pad (10kΩ)
-         |          |
-         +---- FX RETURN JACK (tip)
-         |          |
-         +---- TO POWER AMP INPUT
-```
+## Bias and first power-up
 
-## Biasing & setup procedure — recovered verbatim
-
-### Step 1: Power-supply verification (no signal)
-1. Apply power through a 60 W incandescent bulb in series with AC mains (current limiter).
-2. Main rail: 33–35 VDC.
-3. LM317 input (`VREG_IN`, after the R_27V/C_filt1 pre-filter): ~31–33 VDC (this
-   node is *not* a regulated 27 V — it tracks the main rail minus ~1 V).
-4. Regulated 17 V rail: 17.0 VDC typical, 16.4–17.7 V (errata #34).
-5. Power off: **0 Ω between the `GND` and `PGND` test points** (T1 `CT` pad on the THT board) — the star link R_gnd and the speaker link R_spk_rtn are both fitted. Without them the planes float.
-6. Confirm before proceeding to signal stages.
+There is nothing to adjust. The voltages at every test point, the order of the first tests and what to do when a JFET is out of range:
+[`../production/BRING-UP.md`](../production/BRING-UP.md).

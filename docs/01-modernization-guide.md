@@ -1,8 +1,12 @@
 # Vox Cambridge Reverb V1031/V1032 — Part 1: Modernized Rebuild Guide
 
-> Reconstructed document — see `PROVENANCE.md`. Design philosophy and the
-> power-amp section are recovered substantially verbatim; some surrounding prose
-> is `[RECONSTRUCTED]` to keep the guide coherent.
+> Reconstructed document — see `PROVENANCE.md`. The summary of the original amplifier and the aims are from the first
+> version. The sections about the circuit were brought in line with the schematic in December 2026. Powers, levels and
+> frequencies are simulated; nothing has been built or measured yet.
+
+This part is the overview: what the rebuild keeps, what it changes, and why. Every part with its value is in
+[docs/02](02-bom-schematics.md), mains side and wiring in [docs/03](03-wiring-harness.md), the first power-up in
+[production/BRING-UP.md](../production/BRING-UP.md). Read [Safety](#safety) before you open the amplifier.
 
 ## Original amp summary
 
@@ -12,56 +16,67 @@
 | Power | 18 W RMS into 8 Ω |
 | Topology | Single-channel, 3 inputs, OTL output |
 | Output devices | Matched germanium PNP pair (NTE-121MP equivalent) |
-| Driver | 2N2219 silicon NPN in TO-3, through driver transformer (T2) |
+| Driver | 2N2219 silicon NPN, through driver transformer (T2) |
 | Preamp | Discrete bipolar transistors on PCB 25-5274-2 |
 | Power supply | 33.5 VDC main, taps at 27 V and 17 V; full-wave rectifier, center-tapped transformer |
-| Effects | Reverb (2-spring pan), Tremolo, MRB (~600 Hz mid boost) |
+| Effects | Reverb (2-spring tank), Tremolo, MRB (~600 Hz mid boost) |
 | Speaker | 10" Oxford "Gold Bulldog" alnico |
 | Footswitch | 3-button: Reverb, Tremolo, MRB |
 
 ## Modernization philosophy
 
-The goal is to preserve the original signal-path topology and tonal character
-while replacing every component with modern, reliable, higher-performance parts.
-All improvements are internal only — the original front and rear panels are
-preserved exactly, with no new holes drilled.
+The aim is to keep the original's controls, effects and order of the signal path, with parts that can be bought today.
+The stages themselves are new designs. Nobody has compared them with an original amplifier by ear yet.
 
-Key improvements over the original:
-- LM317-regulated 17 V preamp rail (the single biggest noise reduction over the original)
-- Continuous bottom-layer ground plane (the original board had none)
-- Elimination of the germanium output stage and both audio transformers (driver T2, reverb T3)
-- Internal effects-loop provision (via IN3 jack repurposing)
-- On-board tremolo rate LED (diagnostic, not panel-mounted)
+What stays: chassis, control panel, loudspeaker, pedal, and the transformer, the reverb tank, the inductor and most
+pots if they pass their tests ([docs/08](08-verified-bom.md)).
+
+**Holes.** Every control sits in an old hole; the new MID CUT switch takes that of the line-reverse switch. New holes
+are needed inside the chassis for the board and its heatsink, unless you make an adapter plate
+([docs/07](07-chassis-measurement.md)). A mains inlet needs an opening of its own; the other way to connect the mains
+does without ([docs/03](03-wiring-harness.md#fuse-and-cord-entry-two-ways-your-choice)).
+
+What changes:
+
+- a regulator (LM317) makes 17 V for all small stages, behind a filter of its own;
+- the germanium output stage goes, and with it both audio transformers (driver T2, reverb T3);
+- a board with two continuous ground planes, on which power ground and signal ground meet in one single point;
+- a MID CUT switch;
+- a mains fuse and a protective earth.
 
 ## Section 1: Power supply — modernized
 
-KBP410G bridge rectifier feeding the 33.5 V main rail; an **RC pre-filter**
-(`R_27V` 100 Ω + `C_filt1` 1000 µF, net `VREG_IN`) feeds the LM317 input; the
-17 V preamp rail is regulated by an LM317T. Rectifier snubbing caps across the
-diodes. The LM317 on the 17 V rail is the most impactful single change for noise,
-and the `VREG_IN` pre-filter compounds it — it both attenuates main-rail ripple
-before the regulator and **decouples the preamp supply from the power amp's
-transient current draw** on the +33.5 V rail. (Note: under the modern light
-preamp load (~15 mA) `VREG_IN` sits at ~32 V — it is a pre-filter, **not** the
-original 27 V tap. Full values in Part 2.)
+- **Main rail.** The transformer has a centre tap, so two of the four diodes in the bridge `BR1` do the work. Behind it
+  come the fuse `F1` (T1.6A) and the reservoir `C_main` (4700 µF). The rail `+33V5` feeds the power amplifier directly:
+  [33 V](../spice/results/full_amp.txt "dc.120V.+33V5 =") at rest,
+  [30 V](../spice/results/full_amp.txt "power.120V.rail_mean =") at full power. `R_bleed` empties `C_main` in about
+  three minutes after switching off.
+- **17 V rail.** `F2`, a fuse that resets itself, then a filter (`R_27V` 100 Ω with `C_filt1` and `C_filt2`, together
+  2000 µF), then the LM317 (`U1`). The filter keeps the current pulses of the power amplifier away from the small
+  stages. The name `R_27V` is older than the circuit: about 31 V stand behind it, not 27 V.
+- The three JFETs get one more filter, `R_pre` and `C_pre`: they pass on whatever is on their supply.
+- The op-amps rest on half of that, 8.5 V. The tremolo gets its 8.5 V from a divider of its own, because its oscillator
+  makes that voltage wobble.
 
 ## Section 2: Preamp — modernized
 
-JFET common-source stages replace the original discrete bipolar preamp. JFETs
-clip softly (tube-like), present very high input impedance for guitar pickups,
-and self-bias easily. The Vox voicing comes from the tone stack: the panel's
-**Bass and Treble** pots drive a **passive James network** (the Thomas-Vox
-topology — asymmetric, more cut than boost, slightly bright at noon) buffered
-by a TL074 (`IC3`), with the 470 pF "chime" cap as a bright cap across the
-volume pot. New in this design: a **MID CUT toggle** (−9.6 dB, ~800 Hz, broad)
-in the original line-reverse switch hole, for honky-sounding pickups — off, the
-chain is flat. Errata #20 has the values and the SPICE sweeps.
+Two JFET stages in place of the bipolar transistors, together about 21 dB. They load the guitar with about 1 MΩ and
+set their working point themselves, through one source resistor each. **There is nothing to trim:** 8.5 to 14 V at the
+drains is right (errata #52). At guitar level they are clean; two capacitors that are not fitted (`C_s1`, `C_s2`) make
+them break up early ([kicad/PCB-NOTES.md](../kicad/PCB-NOTES.md)).
 
-**JFET device:** the through-hole 2N5457 is **discontinued** (see Part 8). Use
-the **MMBF5457** (SOT-23, exact same die) on a SOT-23→TO-92 adapter, or the
-through-hole **J113** with adjusted bias. The bias values throughout these
-documents target 2N5457 specs (Vp ≈ -1.8 V, Idss ≈ 3 mA) and work directly with
-the MMBF5457.
+**The JFET** is the MMBF5457, the same transistor as the discontinued 2N5457 in a tiny case. On the SMD board JLCPCB
+fits it. On the THT board it sits on a small SOT-23 adapter, whose pins 1-2-3 are drain, source and gate; or a J113
+goes straight into the holes, with the same resistors (about 24 dB instead of 21). Do not use a J112: it can need more
+voltage at its gate than this stage has.
+
+**Tone.** BASS and TREBLE drive a passive James network, as in the Thomas Vox amplifiers of the time. The original values
+could not be recovered, so these are designed (errata #20): flat in the middle position, more cut than boost at the
+ends. The network sits between the amplifiers of a TL074 (`IC3`). In front of it the signal is halved, because the
+inputs of this op-amp must stay above 4 V (errata #46); a gain of 4 behind the network makes up for both. The 470 pF
+"chime" cap bridges the volume pot and lets treble pass at low volume.
+
+**MID CUT**, new: a broad cut of 9 dB near 800 Hz, for pickups that sound honky. Off, it does nothing.
 
 ## Section 3: Power amplifier — modernized
 
@@ -70,85 +85,96 @@ Driver transistor Q7 (2N2219 silicon NPN) → driver transformer T2 (phase
 splitter) → 2× germanium PNP output transistors in push-pull OTL configuration.
 
 ### Modernized design
-**Eliminate the driver transformer entirely.** The selected design uses a
-monolithic power amplifier IC.
+**The driver transformer goes entirely.** One integrated power amplifier, an LM1875 with a gain of 23, does the work of driver
+and output stage. Its connections, pin by pin: [docs/02](02-bom-schematics.md#power-amplifier).
 
-**LM1875 implementation (the design used throughout this document set):**
-```
-Pin 1 (Non-inv input) ← from preamp/reverb blend through 1µF coupling cap
-  Input biased to V+/2 through resistor divider (2× 22kΩ)
-Pin 2 (Inv input) ← feedback network
-  R_feedback = 22kΩ (from output to pin 2)
-  R_ground = 1kΩ (from pin 2 to ground through 22µF cap)
-  Gain = 1 + 22k/1k = ~23x (adjustable)
-Pin 3: V- (ground in single-supply)
-Pin 4: Output → 2200µF/35V coupling cap → speaker
-Pin 5: V+ (connect to +33.5V main rail)
+The IC protects itself against heat and short circuits. It stands at the edge of the board with its tab outwards,
+screwed to a heatsink and insulated from it: [docs/05](05-thermal-placement.md).
 
-Zobel: 10Ω + 100nF across output to ground
-Bypass: 100nF + 10µF on each supply pin to ground
-```
-The IC includes thermal shutdown, short-circuit protection, and SOA limiting.
-Mount it on the existing heatsink bracket under the chassis where the germanium
-transistors were.
+If you change something here: never a capacitor across `R_fb` (errata #35), never a gain below 10. The LM1875 would
+oscillate.
 
-> **Power ceiling (roast R2):** on a single **33.5 V** rail the LM1875 can only
-> swing ~16.75 V peak to the rail, so the maximum into 8 Ω is **~12 W clean
-> (~14 W at clipping), an absolute ceiling of 17.5 W — it will not reach the
-> original 18 W** (that needs 17.0 V peak). This is ~1.8 dB down, still plenty for
-> a 10″ combo. If full 18 W is required it needs a different topology (bridged
-> LM1875, or LM3886/TDA7293 on a higher rail). Thermal/transformer sizing below is
-> based on the real ~12 W, not 18 W.
+**Power into 8 Ω**, with the AS-0524 (1 kHz sine, 1 % distortion):
 
-> **Note on alternatives:** A discrete TIP41C/TIP42C complementary output stage
-> was mentioned during design as a reference alternative for "vintage" breakup,
-> but it is **not** carried through the rest of the document set (no BOM, SPICE,
-> or wiring). All Parts 2–10 are built around the LM1875. Treat the discrete
-> output as a separate development effort not covered here. (Errata Issue 5.)
+| Mains | Held note | In its first moment |
+|---|---|---|
+| 108 V | [7.6 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.6 W |
+| **120 V** | **[9.7 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[11 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
+| 132 V | [12 W](../spice/results/full_amp.txt "power.132V.sustained =") | 13.7 W |
+
+So it is **about 10 W**, not the 18 W of the original: 2.7 dB less, a small difference to the ear. The limit is the
+single supply of 33 V, which sags under load. A higher voltage is not possible on these boards: the capacitors are
+rated 50 V. 18 W would need another board with another transformer.
+
+**Alternatives.** A discrete output stage with TIP41C / TIP42C was considered for "vintage" breakup; there is no circuit
+for it here (errata #5). A class A variant exists as a study only: [classA-power-amp.md](classA-power-amp.md).
 
 ## Section 4: Reverb — modernized
 
-A TL072 op-amp drives the reverb pan directly; the original reverb transformer
-T3 is eliminated. A JFET recovery amp provides the high input impedance for the
-return. The pan must be the high-impedance **Accutronics 4FB2A1C (~1475 Ω input)**
-— the 8 Ω-input 4AB3C1B is incompatible with the direct TL072 driver. (Detail
-in Part 2 / Part 9.)
+Half of a TL072 drives the input coil of the tank directly, through 1 kΩ (`R_drv3`); the reverb transformer T3 is gone.
+A JFET (`Q_rec`) amplifies the few millivolts that come back from the springs.
+
+**The tank must have a high-impedance input: about 200 Ω with an ohmmeter** (type F, the Accutronics / Belton
+4FB2A1C). The original was driven by a transformer, so measure it before you count on it. 8 Ω tanks such as the
+4AB3C1B do not work. More in [docs/09](09-transformers-magnetics.md#reverb-tank).
 
 ## Section 5: Tremolo — modernized
 
-A Wien-bridge LFO (TL072 half) drives an LED/LDR optocoupler (**Xvive VTL5C1**
-or DIY LED+LDR; original Perkin-Elmer vactrols are discontinued under RoHS
-cadmium restrictions). The LFO output also drives an on-board diagnostic rate
-LED. Speed and depth pots use the original panel positions — the speed pot is a
-**dual-gang 250 k linear** in the original hole (errata #19: a single-arm Wien pot cannot
-span tremolo rates); the LFO runs 0.6–10.6 Hz (`spice/sweep_lfo_speed.cir`).
+One half of the other TL072 is a Wien-bridge oscillator. It drives the **VTL5C1** (`VTL1`, made by Xvive), an LED and a
+photocell in one case. The photocell pulls the signal down in the rhythm of the oscillator.
+
+- **SPEED:** [0.58](../spice/results/sweep_lfo_speed.txt "250k_lin rotation=0 ... rate=") to
+  [10.2 Hz](../spice/results/sweep_lfo_speed.txt "250k_lin rotation=1 ... rate="). It needs a new pot with two gangs
+  (dual 250k linear, errata #19), in the old hole. The usual 3 to 8 Hz lie in the last sixth of its travel.
+- **DEPTH:** about [16 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") with a typical
+  photocell, 11 to 21 dB from one to the next. Too shallow: a smaller `R_e` ("Trim" in
+  [BRING-UP](../production/BRING-UP.md)).
+- **`LED_rate` and `LED_lim`** are parts of the oscillator: they limit its swing. You will not see them blink, and
+  without them it does not work properly.
 
 ## Section 6: MRB (Mid Resonance Boost)
 
-A parallel LC tank using the original-style inductor. Default is **hardwired at
-600 Hz** (original spec); the line-reverse switch hole is **now used by the tone
-stack's MID CUT toggle** (errata #20), so a multi-frequency MRB selector would have
-to be internal-only — no new panel holes. (Errata Issue 8.)
+In spite of its name it **does not boost anything**. With the pedal on, an inductor of 1 H and its capacitor let the
+band around [613 Hz](../spice/results/ac_mrb.txt "smd ... closed: peak=-3.4 dB at") pass (THT board: 604 Hz) and lower
+everything else:
 
-## Section 7: Added features (internal only)
+| | 100 Hz | 600 Hz | 1 kHz | 5 kHz | a full chord |
+|---|---|---|---|---|---|
+| on, against off | −30 dB | −2 dB | −13 dB | −30 dB | about −13 dB |
 
-- **Effects loop:** internal-only provision via IN3 jack repurposing; switching
-  jacks normal the dry path when nothing is inserted.
-- **Tremolo rate LED:** on-board diagnostic, not panel-mounted.
-- Headphone output described in early drafts was **removed** (would require a
-  new panel hole). (Errata Issues 1–2.)
+The tone turns hollow, like a telephone, and clearly quieter. That is what the recovered circuit does (errata #63); nobody
+has compared it with an original amplifier. Two changes make it milder (simulated, not tried):
+
+- `R_mrb_ser` 1 kΩ instead of 10 kΩ: a chord loses 10 dB instead of 13;
+- 10 kΩ in series with the `MRB` line, in the pedal or at `FS1`: a chord loses 8 dB, bass and treble 8 to 10 dB.
+
+The frequency is fixed. Two empty places on the board, `C_mrb_450` and `C_mrb_750`, take 120 nF for 455 Hz or 47 nF for
+727 Hz; the capacitors for 600 Hz then come off. There is no selector on the panel: the hole that was meant for it now
+has the MID CUT switch (errata #8).
+
+## Section 7: Input 3, and what is not there
+
+- **Input 3** is no input and no effects return. Its pad is a tap behind the volume control. Leave it unwired, or use it
+  as a line output into 100 kΩ or more (errata #63, [docs/03](03-wiring-harness.md#input-jacks)). There is no effects
+  loop.
+- A headphone output from early drafts was **removed**: it would need a new hole in the panel (errata #1, #2).
+- The **E-Tuner** of the V1032 is not part of the rebuild: this circuit has nothing that takes its place.
 
 ## Safety
 
-- **Fit a MAINS (primary) fuse (roast R1).** The design's only fuse (F1) is on the
-  secondary DC rail, which does **not** protect against a primary/transformer/
-  bridge fault. Add a primary-side fuse in the IEC inlet — **T800 mA 250 V slow-blow
-  at 120 V (≈ T400 mA at 230 V)** for the ~50 VA transformer. This is a fire-safety
-  requirement, not optional.
-- **Always discharge filter capacitors** before working on the circuit (10 kΩ/5 W resistor across each cap).
-- **Never work on the amp with power applied** unless experienced with live-chassis work and using one hand only.
-- **Install a proper 3-wire grounded power cord** if the original was 2-prong; bond the safety ground to the chassis.
-- A ground-lift, if used for hum, must keep the chassis grounded through a 100 nF/400 V safety capacitor.
+How the mains side is built and tested is described in one place only:
+[docs/03, "Mains side"](03-wiring-harness.md#mains-side-off-the-board-read-this-before-you-open-the-amplifier). The rules:
+
+- **Pull the plug** before you open or touch anything; the power switch is not enough. Empty the big filter capacitor (on
+  the rebuilt amplifier: wait three minutes), then **measure: below 1 V**.
+- **A mains fuse** in the line wire, in front of the power switch: T800 mA, slow, 250 V at 120 V mains, T400 mA at 230 V.
+  `F1` on the board sits behind the transformer and does not protect against a fault in it.
+- **A three-core mains cord**, its earth on a stud of its own on the chassis.
+  **Never lift or interrupt the mains earth, not even through a capacitor.** Hum is cured elsewhere.
+- **The line-reverse switch and every capacitor from a mains wire to the chassis come out** (errata #53).
+- **The strings are earthed through one single bond** between the board and the chassis. Check it before anybody plays: below
+  0.5 Ω from the earth pin of the plug to the sleeve of input 1.
+- **Measuring with the power on:** clip the meter on first, then switch on, one hand away. Never near the mains wiring.
 
 ## Appendix: schematic resources
 - Original V1031 schematic: schematicheaven.net (free PDF)

@@ -1,23 +1,53 @@
 # Vox Cambridge Reverb — Errata & Sanity Check
 
-> Reconstructed document — see `PROVENANCE.md`. The original errata listed 17
-> cross-document inconsistencies. Issues 1–8 below are recovered substantially
-> verbatim. Issues 9–17 were **not** recovered verbatim; they were re-derived by
-> a fresh consistency pass on 2026-06-14 (the resolutions are newly authored, the
-> reconciled values are recovered). The three HIGH-severity items (Issues 4, 7,
-> and the JFET/MRB items) are folded into the relevant reconstructed docs.
+> Everything that was found wrong in this project, why, and what changed. The newest
+> entries are at the end.
+>
+> Issues 1–8 are recovered nearly word for word. Issues 9–17 were written again on
+> 2026-06-14 (see [`PROVENANCE.md`](PROVENANCE.md)). Everything from Issue 18 on was found
+> later, in the design itself. Old entries keep their numbers and their figures: they are
+> history. Where a later entry changed the answer, a line "→ changed by #n" stands under
+> the heading.
+>
+> The circuit as it is now: the schematics and `kicad/gen/gen_kicad.py`. Its figures:
+> `spice/results/` and `kicad/reports/`. **Nothing has been built or measured yet:** every
+> figure here is calculated, simulated or from a data sheet.
+>
+> "The gate" in the newer entries is the project's check program,
+> `python3 kicad/gen/verify.py`. It has nothing to do with the gate of a JFET.
+
+## The ones that would have hurt
+
+| What was wrong | What it would have done | Entry | Now |
+|---|---|---|---|
+| The guide allowed lifting the mains earth through a capacitor, and did not say that the wiring of the old line-reverse switch must come out | a fault in the insulation puts the strings at mains voltage, and no fuse opens | #45, #53 | the earth is never lifted; mains side and tests in [Part 3](03-wiring-harness.md) |
+| Diodes numbered the wrong way round; centre tap and bridge both on ground | a short at the first power-up | #25, #26 | corrected on both boards |
+| The LM1875 has its leads in two rows, its footprint had one | the power amplifier cannot be fitted | #44 | new footprint, chip at the edge of the board |
+| Op-amp inputs left their range, and the LM1875's feedback capacitor charged too slowly | crackle on hard notes, and a bang of 28 V in the loudspeaker at every start | #46, #50 | about 3 V from cold. **After a short power cut the bang is still there: after switching off wait half a minute before switching on again** |
+| A short behind a resistor opened no fuse | a one-watt resistor at 10 W until somebody pulls the plug | #51 | resettable fuse F2, fusible `R_zobel` |
+| The two clips of the fuse holder were too close together, and their bare metal lay on ground copper | the fuse does not fit in. A short in front of F1, which only the fuse in the mains lead can end | #65 | the right hole distance; no other copper under the clips |
+| Both TO-220 tabs are live, and the texts contradicted each other | LM317 on the chassis: the +17 V rail is shorted. LM1875 on the chassis: a ground loop | #40, #54 | LM1875 insulated, LM317 stands free |
+| The parts list named parts that do not fit, do not exist or are something else | a second order, or the wrong part in the right holes | #57 | every part has a checked number and size |
 
 ## Issue 1 — Part 1 referenced external FX-loop / headphone jacks
+> → changed by #63: the boards have no effects loop. IN3 is a tap behind the volume control,
+> usable as a line output.
+
 The user keeps the original panel with no new holes. FX loop must be internal-only
 (IN3 repurposing); headphone output removed; MRB internal-only.
 **Severity:** MEDIUM. *(Folded into Part 1 §7.)*
 
 ## Issue 2 — Part 1 key-improvements list mentioned external features
+> → changed by #63 (IN3 is a tap, not a loop) and #48 (nobody can see the rate LED blink).
+
 Change to: internal FX-loop provision (IN3), on-board tremolo rate LED
 (diagnostic, not panel), remove headphone output.
 **Severity:** LOW.
 
 ## Issue 3 — Bridge rectifier naming (KBU4M vs KBP410G)
+> → changed by #57: KBP410G only. The board has no holes for a KBU4M or for four single
+> diodes.
+
 Both are 4A/1000V; different packages (KBP410 inline 4-pin, KBU4M SIP 4-pin).
 PCB footprint should accommodate both. Part 8 prefers KBP410G for availability.
 **Severity:** LOW.
@@ -53,6 +83,9 @@ Remove the qualifier.
 **Severity:** HIGH. *(Folded into Part 2 BOM + Part 1 §3.)*
 
 ## Issue 8 — Part 1 §6 described MRB with a panel rotary switch
+> → changed by #27 (the pedal switches the filter), #53 (the line-reverse switch carried
+> mains) and #63 (the filter makes the amplifier quieter, not louder).
+
 Implies a new panel control. Default is hardwired 600 Hz; any selector is
 internal-only (inside chassis or repurposing the line-reverse switch).
 **Severity:** MEDIUM. *(Folded into Part 1 §6.)*
@@ -67,6 +100,9 @@ authored** (not recovered originals); the underlying values they reconcile are
 recovered. Re-verify before fabrication.
 
 ## Issue 9 — Board dimensions: 190×115 vs 155×90 mm
+> → changed by #24, #30 and #63: the boards are 170 × 105 mm (SMD) and 190 × 115 mm (THT). The
+> parts do not fit on 155 × 90 mm.
+
 Part 4 (and the Part 5 floor plan) use **190 × 115 mm** to match the original
 25-5274-2 footprint; Part 7 recommends **155 × 90 mm** as a measure-first "safe
 bet." These are not contradictory — the outline is a measurement-gated decision
@@ -76,6 +112,8 @@ to 155×90 only if you cannot measure. Both numbers are intentionally retained.
 **Severity:** MEDIUM (decision point — must be closed before the PCB outline is final).
 
 ## Issue 10 — 17 V rail: LM317 set resistors yield 16.9 V, below the stated 17.0–17.5 V band — re-verify
+> → changed by #34: 3.0 kΩ is right.
+
 Part 2 specifies `R_reg1 = 240 Ω`, `R_reg2 = 3.0 kΩ`. With the LM317
 (`Vout = 1.25 × (1 + R_reg2/R_reg1)`, I_adj negligible) this gives
 **1.25 × (1 + 3000/240) = 16.88 V** — about 0.13 V *below* the 17.0–17.5 V
@@ -86,6 +124,9 @@ window quoted in Part 2 §setup and the Part 3 troubleshooting table.
 **Severity:** MEDIUM.
 
 ## Issue 11 — Net-class table is missing a high-current (speaker/PA) class
+> → changed by #24: HighCurrent is 1.5 mm, Power 1.0 mm (THT) and 0.5 mm (SMD), and there are
+> classes `HiZ` and `TankDrive`. What counts are the two `.kicad_pro` files.
+
 Part 4's net-class table defines only **Default (0.30 mm)** and **Power
 (1.50 mm)** and assigns +33V5/VREG_IN/+17V/GND/SPK_P/SPK_N all to Power. But the Part 4
 pre-order checklist *and* `netlist-notes.txt` both call for **2.5 mm** on the
@@ -108,6 +149,9 @@ board they cannot pass between 0805/1206 pads and starved the router. Electrical
 2.0 / 1.0 mm on 1 oz copper carry several amps — ample for ~1.7 A peak / <1 A RMS.
 
 ## Issue 12 — Via-drill specs disagree between Part 4 and netlist-notes
+> → changed by #24: the vias in force are those of the net classes in the two `.kicad_pro`
+> files.
+
 Part 4 design rules give min via drill **0.3 mm** and a Power-class via drill of
 **0.5 mm**; `netlist-notes.txt` instead says **signal vias 0.5 mm**, **power
 vias 1.0 mm**, **ground-stitch 0.8 mm**. **Resolution** (reconciled, encoded in
@@ -117,6 +161,8 @@ ground-stitch vias **0.8 mm**. All are ≥ JLCPCB minimums and surcharge-free.
 **Severity:** LOW.
 
 ## Issue 13 — Signal trace width: 0.30 mm (net class) vs 0.50 mm (netlist-notes)
+> → changed by #24: high-impedance nets have a class of their own, `HiZ`, with 0.3 mm.
+
 Part 4's Default net class is 0.30 mm; `netlist-notes.txt` suggests 0.50 mm for
 signal. Both pass DRC and exceed JLCPCB's 0.127 mm minimum. **Resolution:** adopt
 **0.50 mm** as the working signal default for hand-assembly robustness (more
@@ -125,6 +171,8 @@ still legal. Encoded in the `.kicad_pro` Default class.
 **Severity:** LOW.
 
 ## Issue 14 — Reverb-pan part number consistency — confirmed, no action
+> → changed by #47: the tank's input is a coil. 1475 Ω is its impedance at 1 kHz only.
+
 Cross-checked Part 1 §4, Part 9, and `bom/bom.csv`: all specify the
 high-impedance **Accutronics 4FB2A1C (~1475 Ω)** and all explicitly flag the
 8 Ω-input **4AB3C1B as incompatible** with the direct TL072 driver. Consistent
@@ -132,6 +180,9 @@ across every document. **No change required.**
 **Severity:** NONE (verified consistent).
 
 ## Issue 15 — JFET bias values across Part 2 and netlist-notes — consistent; preamp SPICE absent
+> → changed by #28 (the two preamp stages have no bypass capacitor) and #52: no trimming. All
+> three source resistors stay 2.2 kΩ; 8.5 to 14 V at the drain is right.
+
 Part 2's preamp self-bias (`R_g = 1 MΩ`, `R_d ≈ 10 kΩ`, `R_s ≈ 2.2 kΩ`,
 `C_s = 10 µF`) matches the reverb-recovery JFET in `netlist-notes.txt`
 (`R_rec_bias = 1 MΩ`, `R_rec1 = 10 kΩ`, `R_rec2 = 2.2 kΩ`, `C_rec_byp = 10 µF`).
@@ -148,6 +199,8 @@ on the bench**. The BOM keeps the recovered 2.2 kΩ with this note.
 **Severity:** LOW (bias trim) — but verify before relying on the stated 8–9 V.
 
 ## Issue 16 — Main filter cap: 4700 µF (Part 2) vs 2× 2200 µF split (Part 7)
+> → changed by #57: the boards have one place for one 4700 µF can, not for two smaller ones.
+
 Part 2's BOM gives **C_main = 4700 µF/50 V**; Part 7 notes the original ~5000 µF
 cap was chassis-mounted and suggests **2× 2200 µF side-by-side** *only if* you
 PCB-mount it and vertical clearance to the control panel is tight. Not a conflict
@@ -156,6 +209,9 @@ BOM keeps 4700 µF; clearance check in Part 7 decides whether the split is neede
 **Severity:** LOW.
 
 ## Issue 17 — "Bypass on each supply pin" wording vs single-supply reality
+> → changed by #32 (pin 3 is power ground, `PGND`) and #49 (the 100 nF sits right across pins
+> 5 and 3).
+
 Part 1 §3 says "100 nF + 10 µF on **each** supply pin." In the single-supply
 LM1875 design, V− (pin 3) **is** ground, so the bypass pair lands on **V+ (pin 5)
 only**, exactly as Part 2 and the netlist show (`C_byp1`, `C_byp2` on pin 5 → GND).
@@ -177,6 +233,9 @@ TO-92 adapter, wire the adapter D-S-G to pads 1-2-3.
 the datasheet of whatever JFET you actually buy (J113: also D-S-G).
 
 ## Issue 19 — The tremolo LFO as recovered cannot run at tremolo rates (2026-09-07) — HIGH
+> → changed by #22 (two red LEDs limit the swing) and #48 (gain 3.56). Now 0.58 to 10.2 Hz,
+> and 4.9 to 5.8 V pp at test point `LFO` (`spice/results/sweep_lfo_speed.txt`).
+
 The recovered Wien-bridge LFO put the speed pot in **one** arm only: series arm
 `R_lfo_ser` 10 k + `POT_SPD` 0–500 k with `C_lfo1` 100 nF, shunt arm a fixed
 `R_lfo1` 33 k with `C_lfo2` 100 nF, amplifier gain 1 + 10 k/4.7 k = 3.13. For an
@@ -199,6 +258,10 @@ schematic and BOM are the two gangs of **one** part.
 both boards regenerated and re-routed.
 
 ## Issue 20 — Tone: the single "cut" pot did not match the panel, and the recovered coupling had no bass (2026-09-07) — HIGH
+> → changed by #23 (gyrator 2.2 nF / 180 k), #39 (the switch did click), #46 (half the signal
+> in front of IC3-A, `R_inb` 100 k, gain 4 in IC3-D) and #53 (what has to come out of the
+> switch's hole).
+
 Two problems in the tone sheet, one recovered and one designed. **(a)** The
 recovered preamp coupled Q2's drain to the tone/volume network through
 `C_treble` **470 pF alone** — into the ~250 k volume pot that is a **1.3 kHz
@@ -235,6 +298,13 @@ radio) — fixed in the generator; both boards regenerated and re-routed. The
 "designed substitute" wording in cross-check §4 is superseded.
 
 ## Issue 21 — Hum and hiss: the LM1875 bias divider had no bypass, and the LM317's noise reached the JFETs (2026-09-07) — HIGH
+> → changed by #59: the hum figures left out the LM1875's own share, and the noise was that of
+> the hot preamp. Now [0.05 mV](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=")
+> of hum at idle with a typical chip, up to
+> [2.2 mV](../spice/results/ac_hum_psrr.txt "path=lm1875_guaranteed ... idle=") with one at
+> the limit of its data sheet, and 21 mV without `C_bref`. Hiss 0.52 mV, 84.5 dB below full
+> power, and 16.5 mV without the filters.
+
 Found by the first noise / hum models (`spice/ac_hum_psrr.cir`, `spice/noise_frontend.cir`,
 Part 6c). **(a) Hum.** The power-amp input was biased by `R_bias1`/`R_bias2` (22 k/22 k
 from +33V5) with the LM1875's + input sitting *on* the divider node and no bypass
@@ -252,6 +322,10 @@ EIN 2.7 µV, SNR 57 dB, hum path B −95 dB. Four cheap parts. **Severity:** HIG
 would have hummed audibly at idle and hissed like a much worse design).
 
 ## Issue 22 — Tremolo had no depth: the vactrol LED ran at 7 mA DC (2026-09-07) — HIGH
+> → changed by #27 (`R_qb`), #38 (`C_dc_blk`, `R_tb`) and #48: the vactrol's LED is biased ON
+> (0.49 mA), the rate LED is no indicator, DEPTH at zero did not switch the tremolo off. About
+> 16 dB of depth, 11 to 21 dB from part to part.
+
 `spice/tran_tremolo_depth.cir` (a behavioural VTL5C1 added to the errata #19 LFO) shows
 the tremolo as drawn: the LFO output sits at the 8.5 V mid-rail with a ±0.5 V swing
 (1N4148 limiter), and the vactrol LED was returned to **ground** through 1 k — so it
@@ -269,6 +343,9 @@ loss. The LM317 sees ≤ 6 mA more at the LFO peak (Part 6c §5). **Severity:** 
 effect did not work); the depth pot and the footswitch tap are unchanged.
 
 ## Issue 23 — Fab rules: two footprints under JLCPCB's annular-ring minimum; assembly cost knobs (2026-09-07) — MEDIUM
+> → changed by #30 and #36 (parts and cost), #31 (JLCPCB's limits), #44 (the LM1875's
+> footprint) and #57 (holes of the JFETs and the LM317).
+
 Checking both boards against JLCPCB's published 2-layer limits (Part 4, updated): the stock
 `TO-92_Inline` (1.05 mm pads on 0.75 mm holes) has a **0.15 mm** ring and the project's
 LM1875 footprint (1.45 mm pads on 1.1 mm holes) **0.175 mm** — both under JLC's 0.18 mm
@@ -290,6 +367,9 @@ pick-and-place camera. **Severity:** MEDIUM (a fab would have flagged the rings 
 produced breakouts; the rest is money).
 
 ## Issue 24 — Layout: traces threaded between component leads; no RF reference plane (2026-09-08) — MEDIUM (design change)
+> → changed by #30 (170 × 105 mm), #31 (which layer is a plane) and #55 (a third antenna, the
+> footswitch cable).
+
 The two-layer boards routed the way two-layer boards do: signal traces between the legs of
 resistors, under DIPs, beside the toroid, and the bottom "ground plane" was a pour
 sliced by every jumper — the first crosstalk audit (Part 6c §4) put the reverb drive
@@ -332,6 +412,9 @@ tier (Part 4). **Severity:** MEDIUM — the two-layer boards worked on paper; th
 layout a low-noise guitar amp should have.
 
 ## Issue 25 — Diode, LED and vactrol pads were numbered against their footprints (2026-11-11) — CRITICAL
+> → changed by #56: which lead of the vactrol that is on sale is the marked one. `verify.py`
+> checks the pins of every such part now (#58).
+
 The generator's `D` and `LED` symbols were numbered **1 = anode, 2 = cathode**. Every KiCad
 diode footprint the boards use — `D_SMA`, `D_DO-41_SOD81`, `LED_D3.0mm` — follows the
 library convention **pad 1 = cathode** (the silk bar, the printed "K", the LED's flat). So
@@ -361,6 +444,9 @@ would have blown its fuse or its clamp diodes at first power-up, and the tremolo
 not have worked.
 
 ## Issue 26 — Centre tap and bridge "−" both on GND: each half-winding shorted through a diode (2026-11-11) — CRITICAL
+> → changed by #32 (centre tap and `JP_BR` go to power ground, `PGND`) and #45 (measure the
+> transformer before it is connected).
+
 The power-supply sheet wired the transformer's centre tap (`T1` pad 2, "CT") to GND **and**
 the bridge's "−" pin to GND. With a centre-tapped secondary — the original transformer
 ("~48 VAC", Part 9) or a 2 × 24 V toroid in series — that is the classic mistake: on each
@@ -379,6 +465,10 @@ Never both. `verify.py` asserts that the two are not hard-wired together.
 a dead short across the secondary, limited by the mains fuse.
 
 ## Issue 27 — The footswitch switched nothing, and the MRB band-pass was permanently in the signal path (2026-11-11) — HIGH
+> → changed by #48 (without a pedal DEPTH at zero left some tremolo), #55 (an RF filter
+> against the pedal cable) and #63 (the filter fed as in the amplifier: −32 dB at 100 Hz,
+> −15 dB at 1 kHz, `spice/results/ac_mrb.txt`).
+
 `FS_REV` / `FS_TREM` / `FS_MRB` left the DIN connector and each ended on a 100 k
 pull-down — "defined control lines so they aren't single-ended" (SCHEMATIC-BUILD). No
 effect was switched by anything. Reverb and tremolo at least follow their panel pots,
@@ -411,6 +501,9 @@ effect. **Severity:** HIGH — as drawn the amplifier had a telephone-band frequ
 response and a dead footswitch.
 
 ## Issue 28 — 45 dB of gain ahead of the volume control (2026-11-11) — HIGH (build option, no board change)
+> → changed by #52: there is no trim, and it is not "a DC matter"; `R_s1` and `R_s2` stay
+> 2.2 kΩ. Full output from about 70 mV peak since #46.
+
 Both JFET stages had their source resistors bypassed (`C_s1`, `C_s2`): 22 dB each, 45 dB
 in front of the tone stack and the volume pot. `spice/tran_preamp_headroom.cir` drives
 the two stages with a 1 kHz sine at pickup levels: **8 % THD at 20 mV peak, 35 % at
@@ -434,6 +527,12 @@ and the silkscreen prints `CCW` / `W` / `CW` under the pads. **Severity:** MEDIU
 (caught at first power-up, fixed with a soldering iron — but on every board).
 
 ## Issue 30 — "Ready for JLCPCB" was not: no part numbers, no silkscreen, open links, unverified claims (2026-11-11) — MEDIUM
+> → changed by #36 and #57 (32 lines now; the order-number text is gone) and #58: a rule keeps
+> the tracks that carry the power at 0.5 mm or more. On the SMD board of November 2026 the
+> whole transformer current went through single vias with a 0.4 mm hole: the autorouter likes to
+> use the short connection of a small part (a snubber capacitor, `R_gnd`) as the main way. On
+> these nets such connections have the size of a power track now.
+
 What the SMD board lacked to be an order, and what each item is now:
 - **Part numbers.** The assembly BOM's LCSC column was empty "for the parts picker".
   `kicad/gen/jlc_parts.py` now holds one looked-up part per line — stock, class and
@@ -466,6 +565,10 @@ What the SMD board lacked to be an order, and what each item is now:
 **Severity:** MEDIUM — none of it dangerous, all of it between the design and an order.
 
 ## Issue 31 — Ground system: slotted plane, a signal layer over a chopped pour, sparse stitching; scripted fills ignored the rules (2026-11-11) — MEDIUM (design change)
+> → changed by #44 (the LM1875's row of pins is gone) and #46 (`R_mixfb` 180 k: without
+> `C_mixfb` the stage would peak by 3 to 12 dB at 290 to 670 kHz; with it 0.35 dB are lost at
+> 7.5 kHz).
+
 The question was whether the traces sit too close to the pours and lose signal to
 capacitance. Measured on the board as committed (`kicad/gen/rf_audit.py`, new), the
 answer to that is no — and the measurement found four other things that were wrong.
@@ -554,6 +657,10 @@ have been needlessly open to hum fields and radio pickup, and three of the four
 defects were invisible to DRC.
 
 ## Issue 32 — One ground net: the reservoir's charging pulses and the speaker current ran through the planes the preamp is referenced to (2026-11-12) — HIGH (design change)
+> → changed by #43, #49 (the distances in the table are straight lines) and #58: the tool was
+> written again. It reads 10 / 13 µV (SMD / THT) for the ground copper of the boards of this
+> entry, and 76 / 81 µV for the supply hum on all its ways together.
+
 A ground plane is not an equipotential. The rectifier refills `C_main` in pulses
 (0.7 A peaks at idle, 3 A at full power), and they returned from the reservoir's
 negative pin to the transformer's centre-tap pad **through the planes, 57 mm
@@ -604,7 +711,7 @@ in the power-supply corner although a resistor-loaded JFET stage has no supply r
 | After | SMD board | THT board |
 |---|---:|---:|
 | Buzz at the speaker at idle, standard / with bypass caps | **13 µV / 22 µV** | **31 µV / 82 µV** |
-| Loop gain through the ground copper | none dB | none dB |
+| Loop gain through the ground copper (the tool of that day printed "none"; calculated for these boards in December 2026) | −88 dB | −95 dB |
 | `C_byp1` / `R_zobel` from the IC | 20 / 15 mm | 25 / 25 mm |
 
 ![Signal-ground potential for 1 A of charging current, before and after](ground-return-before-after.png)
@@ -623,6 +730,10 @@ magnitude. Magnetic pickup from the transformer and chassis loops are outside it
 and on the THT board enough ground feedback to matter with the hot preamp option.
 
 ## Issue 33 — F1: a 1 A fuse in a path that carries 1.1–1.5 A rms (2026-11-12) — MEDIUM
+> → changed by #59 (1.07 A rms at full power, 1.42 A overdriven into a loudspeaker) and #63: the sentence about
+> 110 % is wrong. T1.6A holds 2.4 A for an hour. It clears a short; it does not protect the
+> transformer against an overload.
+
 `F1` sits between the bridge and the reservoir, so it carries the charging pulses, not
 the average rail current. The rectifier model in `ground_audit.py` (24-0-24 V, 2.8 Ω per
 half winding, 4700 µF): 0.24 A rms at idle, **1.11 A rms at full sine power (0.64 A
@@ -647,6 +758,10 @@ now quote 17.0 V typical, 16.4–17.7 V.
 **Severity:** LOW.
 
 ## Issue 35 — LM1875: the 1 nF across the feedback resistor takes its noise gain to 1; the IC is stable for gains ≥ 10 (2026-11-12) — HIGH
+> → changed by #50 (`R_fb` 220 k, `R_gain` 10 k), #59 (a model with the data sheet's figures:
+> 80 to 56 degrees of phase margin as built, 16 to −9 with the 1 nF; −3 dB at 7.8 kHz) and #60
+> (the Class-A sheet is drawn by the same function).
+
 `C_fb_hf` (1 nF across `R_fb` 22 k) set the 7.2 kHz "guitar" roll-off. It also makes the
 feedback network's attenuation fall with frequency: the noise gain 1 + Z_f/R_gain is 23
 in the audio band, **below 10 above 16 kHz and 1 above about 160 kHz**. The LM1875 "is
@@ -678,6 +793,9 @@ megahertz range, cooking the Zobel resistor; the Part 3 troubleshooting table ev
 lists "high-frequency squeal — LM1875 oscillating".
 
 ## Issue 36 — JLCPCB assembly: 14 extended part types where 3 are needed (2026-11-12) — LOW (cost)
+> → changed by #57: 32 lines and 113 parts now, prices in `production/smd/README.md`.
+> Snubbers, `C_in_pre`, `C_rev2` and `R_reg2` are as listed here.
+
 The 2026-11-11 part selection looked for C0G capacitors in the footprint the board
 already had (1206) and found every one of them "extended" ($3.07 loading fee per part
 type per order). JLCPCB's **basic** library does hold C0G 33 pF, 100 pF and 2.2 nF and a
@@ -705,6 +823,9 @@ or `PGND` test point): it is full — the three parts this pass adds there fit o
 **Severity:** LOW — money, and two parts that could have held an order up.
 
 ## Issue 37 — The output buffer was biased from the tremolo oscillator's own reference (2026-11-12) — HIGH
+> → changed by #48 (`C_dpt`) and #50 (dividers of 4.7 k): the oscillator moves `VBIAS_T` by
+> 0.2 to 1.0 V pp now.
+
 Roast R6 split the mid-rail reference into `VBIAS_R` (reverb, mixer) and `VBIAS_T`
 (tremolo) "so LFO current on the tremolo reference cannot modulate the reverb stage" —
 and left the **output buffer**, the last stage of the audio path, on `VBIAS_T`. The LFO
@@ -724,6 +845,9 @@ headroom at any setting with the tremolo merely switched on, and an audible thum
 the footswitch.
 
 ## Issue 38 — The vactrol's DC-blocking capacitor charged its own node while the tremolo was off (2026-11-12) — HIGH
+> → changed by #59, calculated again: 13 mV pp as built, 2.4 V pp without `R_tb`
+> (`spice/results/tran_tremolo_thump.txt`).
+
 `C_dc_blk` (10 µF electrolytic) holds off the 8.5 V of the mixer output; behind it,
 `TREM_S` is tied to ground by the vactrol's LDR and nothing else. With the LED dark the
 LDR is 50 MΩ, the capacitor's leakage has nowhere to go, and `TREM_S` creeps up with a
@@ -743,6 +867,10 @@ ground. Depth 14.1 → 13.8 dB.
 **Severity:** HIGH — a full-power thump from a footswitch.
 
 ## Issue 39 — Three nodes with no DC path (2026-11-12) — MEDIUM
+> → changed by #50 (there was a fourth such node, the loudspeaker side of `C_out`), #57
+> (`R_jb` and `R_g1` are 2.2 MΩ) and #63: both boards carry `R_jb`, `R_midb` and `R_mrb_b`.
+> Nothing is soldered to a jack or a switch.
+
 New `kicad/gen/offset_audit.py` walks the netlist for nets that reach a defined DC level
 only through capacitors. Such a node drifts, and the first switch, plug or meter probe
 that pins it sends the difference through the amplifier.
@@ -761,6 +889,11 @@ goes across the lugs of input jack 1 and `R_midb` across the lugs of the toggle 
 **Severity:** MEDIUM — clicks, not damage.
 
 ## Issue 40 — Ground loops through the hardware: copper under the mounting screws, live tabs, wiring that bridges the star (2026-11-12) — HIGH
+> → changed by #54 (tabs and heatsink), #58 (the grid was too coarse for these figures; those
+> of the present boards are in `kicad/reports/loops-smd.md` and `loops-tht.md`), #61 (the THT
+> board did have a closed ring) and #65 (the clips of the fuse holder are bare metal too). In
+> the standard build a bare tab makes no hum that could be heard: only the ohmmeter finds it.
+
 New `kicad/gen/loop_audit.py`. On the board itself it finds **no closed loop** in the
 copper of any routed net (the rings the routers do leave now and then — 30 mm² in
 `VBIAS_R`, 37 mm² in `TANK_IN`, 11 mm² at the reverb driver's output on three fresh
@@ -796,6 +929,9 @@ current in the input ground within a few dB of oscillation with the hot preamp o
 MEDIUM for the mounting holes.
 
 ## Issue 41 — Loops that close off the board: the reverb tank's two shields, jack sleeves, a second chassis bond (2026-11-12) — MEDIUM (design change on the SMD board)
+> → changed by #63: both boards have `R_tg` now. Solder both shields, on both boards. The
+> figures of the present boards are in `kicad/reports/loops-smd.md` and `loops-tht.md`.
+
 A stray field drives a current round any closed ground loop; where that current shares
 a conductor with a signal, its drop is amplified. `loop_audit.py` solves the board for a
 current between each pair of off-board ground pads and adds the off-board conductor
@@ -826,6 +962,9 @@ has them in one list.
 **Severity:** MEDIUM — hum that depends on how the cables happen to lie.
 
 ## Issue 42 — Geometric offsets: tracks that reached their pads off-centre; two faults in the completion router (2026-11-12) — LOW
+> → changed by #57 (do not order 1 oz inner copper, it is another stack-up) and #61 (one
+> closed ring escaped this pass).
+
 New `kicad/gen/tidy_tracks.py`, run after routing and stitching:
 
 | on the boards as committed on 2026-11-12 (SMD / THT) | before | now |
@@ -867,6 +1006,9 @@ order 1 oz inner copper if the amplifier is to run at full power continuously.
 **Severity:** LOW.
 
 ## Issue 43 — Power ground was a star only by luck: the charging pulses shared a trace with the amplifier's return (2026-11-12) — MEDIUM
+> → changed by #58: calculated on the tracks themselves, limit 1 mΩ. The last column of the
+> table came from a grid that was too coarse.
+
 Errata #32 made power ground (`PGND`) a net of its own, joined to signal ground at one
 point. *Inside* that net nothing was decided: an autorouter joins the pads of a net in
 whatever order is shortest. `loop_audit.py` now drives 1 A of charging current from the
@@ -904,3 +1046,512 @@ the zone, not the place). `tidy_tracks.close_necks` finds such necks and joins t
 openings with a 0.6 mm no-pour dot.
 **Severity:** MEDIUM — fault tolerance, not as-built performance.
 
+## Issue 44 — The LM1875's leads stand in two rows, its footprint had one (2026-12-23) — HIGH
+An `LM1875T/NOPB` comes with formed leads. Leads 1, 3 and 5 stand 8.24 to 8.70 mm from the
+back of the tab, leads 2 and 4 at 4.47 ± 0.23 mm (TI SNAS524A, p. 16, drawing NDH0005D).
+They are 1.70 mm apart, and one lead is at most 1.02 × 0.63 mm, 1.20 mm from corner to
+corner. Both boards had five 1.1 mm holes in one straight line and called the package
+"inline". Found by holding every package, lead by lead, against the drawing in its data
+sheet. The chip would have gone in only after somebody had straightened five short, stiff
+leads right beside its case.
+
+**Resolution:** new footprint `TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875`: two rows
+4.0 mm apart, 1.3 mm holes. The chip now stands at the edge of the board with its tab
+outwards, so that a heatsink with a flat back fits against it (#54). Order exactly
+`LM1875T/NOPB`; the endings `/LF02` and `/LF05` are formed differently. `verify.py` holds
+the place and the size of every hole of such a package against the typed-in drawing (rows
+"packages").
+**Severity:** HIGH — the power amplifier did not fit on either board.
+
+## Issue 45 — The guide allowed lifting the mains earth through a capacitor (2026-12-23) — CRITICAL (text)
+Part 1 said: "A ground-lift, if used for hum, must keep the chassis grounded through a
+100 nF/400 V safety capacitor." The line above it said the opposite. 100 nF is 26 kΩ at
+60 Hz. If the insulation of a mains wire or of the transformer fails, 4.5 mA flow to earth
+through it (7.2 mA at 230 V, 50 Hz), and the T800 mA fuse is only sure to open at about
+1.7 A. So the fuse holds, and the chassis, the jacks and the strings of the guitar stand
+at mains voltage.
+
+Part 1 named a fuse and a three-wire cord. How the mains side is wired stood nowhere, nor did a
+warning of two mistakes with the transformer: a 48 V winding without a tap together with
+`JP_BR`, and the tap exchanged with one end. Each puts more than 60 V on capacitors made for
+50 V (calculated). A series lamp does not prevent it, because the board draws too little.
+
+**Resolution:** [Part 3](03-wiring-harness.md) begins with the mains side. The earth has a
+stud of its own and is never lifted or interrupted, not even through a capacitor. The fuse
+is in the line wire: T800 mA at 120 V, T400 mA at 230 V. The transformer is measured
+before the board is connected. From the earth pin of the plug to the sleeve of input 1
+there must be less than 0.5 Ω. No script can check this. Your meter can.
+**Severity:** CRITICAL — danger to life.
+
+## Issue 46 — Op-amp inputs outside their range: the output turns over (2026-12-23) — HIGH
+A TL07x is specified for inputs down to 4 V above its negative supply (TI SLOS080W, 5.8;
+typically it works down to 3 V). Below that the output of the older type does not clip, it
+jumps to the other rail. With one 17 V supply and the signal round 8.5 V that leaves 4.5 V
+of swing, and the followers of this circuit got more. In the simulation IC3's input buffer
+left the range from 0.4 V peak of guitar, at any volume setting; its output buffer from
+0.22 V with BASS full up. The input of the tank driver went down to 0.9 V, that of the output
+buffer IC2-B to 2.4 V. It would have been a crackle on hard notes, with some op-amps and not
+with others. Found by comparing the swing at every op-amp input with the data sheet; the
+simulations until then had looked at the outputs only.
+
+**Resolution:** each of these inputs gets half the signal (`R_ina` / `R_inb` 100 k,
+`R_drvser` / `R_drvbias` 220 k, `R_rf3` / `R_obuf_b` 100 k), and the gain sits behind it:
+4 in IC3-D (it was 2 in IC3-B), 22 in the tank driver, `R_mixfb` 180 k in the summer.
+`C_drvin` is gone. With 1 V peak from the guitar and everything full up the inputs stay
+between [4.25 V](../spice/results/full_amp.txt "range.lowest =") and
+[12.56 V](../spice/results/full_amp.txt "range.highest ="). The price is 0.7 dB more hiss.
+With both `C_s1` and `C_s2` fitted IC3's input still comes down to
+[3.2 V](../spice/results/tran_preamp_headroom.txt "build=both_caps in=0.5 V pk ... down to"):
+inside the typical range, outside the guaranteed one.
+**Severity:** HIGH — audible with a normal guitar.
+
+## Issue 47 — The reverb tank is a coil, not a 1475 Ω resistor (2026-12-23) — MEDIUM
+1475 Ω is the impedance of the 4FB2A1C's input at 1 kHz. What is in there is a coil: 200 Ω
+of wire and 0.23 H. The simulation had used a resistor and could not show what a coil
+does. With `R_drv3` = 10 Ω it resonated with `C_rev1` at 330 Hz:
+[+15.6 dB](../spice/results/ac_reverb_driver.txt "response R_drv3=10 ... peak=") against
+1 kHz, 30 mA peak in a coil rated for 6 mA, and 15 dB less at 5 kHz, where the splash is.
+The reverb would have been boomy, dull and overdriven.
+
+**Resolution:** `R_drv3` is 1 k. It drives a current into the coil instead of a voltage:
+[+3.4 dB](../spice/results/ac_reverb_driver.txt "response R_drv3=1k ... peak=") at 330 Hz and
+6.3 mA peak at full output, 6.7 mA when the driver clips. `R_wetmix` 30 k (it was 100 k)
+gives the level back. The treble still falls, by 12 dB at 5 kHz: that is the coil. Checked
+in `spice/ac_reverb_driver.cir`, with limits in the gate.
+
+Before you connect the tank of the old amplifier, measure its input with an ohmmeter. About
+200 Ω is right. Anything from under 1 Ω to about 60 Ω is another type and gives next to no
+reverb: use a 4FB2A1C.
+**Severity:** MEDIUM — a poor reverb, no damage.
+
+## Issue 48 — Tremolo: a rest of it at zero depth, and an oscillator with hardly any margin (2026-12-23) — MEDIUM
+**(a)** The cold end of the DEPTH pot stood on `VBIAS_T`, and the oscillator's own current
+moves that node. With DEPTH at zero 1.7 dB of tremolo were left at medium speed and 6.4 dB
+at the slowest (simulated with the values of that time). Without a pedal nothing could
+switch it off. The old simulation only ever ran with the pot full up.
+**(b)** The oscillator had a gain of 3.13, and it needs 3 with perfect parts. 13 % of
+mismatch between the two arms of its network stops it; two gangs 10 % apart with two 10 %
+capacitors can come to that, and then it dies within 11 s. The old check counted zero
+crossings, and a dying oscillation has those as well.
+
+**Resolution:** the pot's cold end rests on a capacitor of its own, `C_dpt` 100 µF:
+[0.1 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=0 | ... DEPTH=")
+are left, 0.9 dB at the slowest speed. `R_lfo_fb2` is 3.9 k: gain 3.56, and the worst case
+starts by itself and reaches 2.2 V peak (`spice/tran_tremolo_lfo.cir`).
+
+What to expect now: 0.58 to 10.2 Hz and about
+[15.9 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") of
+depth at medium speed, 11 to 21 dB from one vactrol to the next. Too shallow: make `R_e`
+smaller (330 or 220 Ω). `LED_rate` is no indicator: with 14 µA on average nobody sees it
+blink. Look at test point `LFO` with a meter: it wanders between about 5.6 and 11.4 V. With one
+of the two limiter LEDs turned round, one half of the swing is not limited: `LFO` then rises to
+14 V (`LED_rate`) or falls to 2 V (`LED_lim`), simulated. The tremolo gets lopsided and deeper;
+nothing is damaged. Both have a printed `K` now.
+**Severity:** MEDIUM.
+
+## Issue 49 — Decoupling: the distance was measured in a straight line (2026-12-23) — MEDIUM (board)
+The gate printed "25 mm" from the LM1875 to its 100 nF on the THT board. Along the copper
+it was 114 mm of supply track, past the reservoir, and 20 mm of return: a loop of 12 cm²
+with 17 to 20 nH. At 5.5 MHz that is 0.6 to 0.7 Ω, where the capacitor itself has 0.3 Ω
+(calculated). On the SMD board it was 31 + 21 mm. The data sheet wants this capacitor "as
+close as possible" to the chip and names the layout as the usual cause of oscillation
+(SNAS524A, p. 7). Whether this layout would have oscillated is not known. IC1 and IC2 had
+no 100 nF of their own; the nearest one was 28 to 77 mm away along the rail. Found by
+following the tracks on the finished board files.
+
+**Resolution:** `C_byp1` sits right across pins 5 and 3, with about a millimetre of copper on
+each side, `C_byp2` (47 µF now) close beside it. `C_byp3`, `C_byp4` and `C_byp5` stand at the
+supply pins of IC3, IC1 and IC2. A short distance alone is not enough: the autorouter joins the
+pads of a net in any order, and with `C_byp3` 14 mm from its pin it once went 50 mm round. On the
+THT board that track is laid before the router runs. `loop_audit.py` measures both ways along the copper and the area between
+them; figures and limits are in section 3 of `kicad/reports/loops-smd.md` and `loops-tht.md`.
+
+If you have a THT board of November 2026: solder a 100 nF directly between pins 3 and 5 on
+the solder side.
+**Severity:** MEDIUM — the layout the data sheet warns of.
+
+## Issue 50 — A bang in the loudspeaker at switch-on (2026-12-23) — HIGH
+The first simulation of the whole amplifier with its supply (`spice/full_amp.py`) showed
+28 V at the loudspeaker for 15 ms at every start from cold. The LM1875 begins to amplify a
+third of a second after the mains comes. `C_gain` (22 µF, charged through 22 k) was still
+nearly empty then, and the output ran to the rail. The op-amps added a second bang: their
+mid-rail dividers of 100 k took 2.4 s, so their inputs came into range (#46) with a step of
+10 V, long after the LM1875 was awake.
+
+**Resolution:** `R_fb` 220 k, `R_gain` 10 k, `C_gain` 2.2 µF, close to the data sheet's own
+single-supply circuit: same gain, same corner, charged ten times more easily. The mid-rail
+dividers are 2 × 4.7 k and up after 0.1 s. From cold
+[2.9 V](../spice/results/full_amp.txt "switch.cold.120V.peak =") are left, 4.2 V in the worst
+variant: a soft thump. `R_spk_bl` 1 k keeps the loudspeaker side of `C_out` at 0 V; without it
+16 V stood there and waited for a loudspeaker to be plugged in. The price is 5 to 11 degrees
+of phase margin (#35).
+
+**The bang after a short power cut is still there.** If the mains comes back after 2 to 12 s,
+the supplies are half empty: 14, 23, 22, 11 and 9 V after 2, 3, 4, 6 and 12 s, up to
+[25 V](../spice/results/full_amp.txt "switch.after_cut.worst_peak =") in the worst variant.
+VOLUME at zero does not help. Three remedies on the board were simulated, and none works: a
+diode from `C_bref` to the rail, a transistor that empties `C_bref` when the mains goes, a
+slowly rising limit at the input of the LM1875. What helps: **after switching off wait half a
+minute before switching on again**, or a relay module for loudspeaker protection between
+`C_out` and the loudspeaker.
+**Severity:** HIGH for an old loudspeaker; the electronics do not mind.
+
+## Issue 51 — Supply faults that no fuse would clear (2026-12-23) — HIGH
+F1 does not see a short behind the 100 Ω resistor `R_27V`: it draws 0.3 A, and the 1 W resistor
+would have stood at 9 to 10 W for as long as the amplifier was on. The likeliest parts to
+cause it sat right there: two tantalum beads, a type that fails short. A shorted `C_zobel` was
+the same trap: 13 to 20 W in an ordinary 10 Ω resistor, and 2.0 to 2.4 A through F1, which it
+holds for an hour. And `R_bleed`, which should empty the reservoir, returned to signal ground:
+with a ground link open it did nothing. Found by simulating one shorted or open part after the
+other.
+
+**Resolution:** `F2`, a resettable fuse (Bourns MF-R010, normal load 24 mA), stands before
+`R_27V` and opens after about
+[10 s](../spice/results/full_amp.txt "fault.VREG_IN_short.120V.F2_trips_after =") at 120 V, 7 to
+25 s in all cases calculated. No tantalum is left. `C_zobel` is a film type and `R_zobel` a
+fusible resistor that burns open without a flame. `R_bleed` lies across `C_main`, on power
+ground: below 1 V about three minutes after switching off.
+
+Two values are there for a probe that slips. `C_reg_out1` is 22 µF of aluminium and not more: when
+`VREG_IN` is shorted, it discharges backwards through the LM317, with 47 µF at 11 to 17 A
+(calculated). Up to 25 µF such a chip takes that without a protection diode (TI SNVS774Q, LM317-N,
+section 8.4). `R_mixp` 1 k is new. It stands before pin 5 of IC1, the only op-amp input that lay
+straight on a reference capacitor (`C_vbr`). With +17 V shorted, that capacitor would have driven
+0.2 to 2 A through an input made for 10 mA. Now it is 8 mA (simulated).
+
+**Not cured:** a shorted `C_out` puts
+[11.8 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC on the
+loudspeaker, 22 W, and F1 is too slow for that. You hear a loud hum and see the cone stand
+out: switch off at once. The relay module of #50 covers this too. If the LM317 loses its ADJ
+connection, +17 V rises to 25 to 32 V: that is why this rail is read before the op-amps go
+into their sockets.
+**Severity:** HIGH — two resistors that would have glowed until somebody pulled the plug.
+
+## Issue 52 — The drain target of 8 to 9 V was wrong (2026-12-23) — HIGH (text)
+Several documents told the builder to change the source resistors until the drains of the
+JFETs read 8 to 9 V. That fits a stage with a bypass capacitor. Since #28 `C_s1` and `C_s2`
+are left out, and then the source resistor sets the gain as well. Both stages together
+(`spice/results/sweep_preamp_bias.txt`):
+
+| JFET | Source resistors | Drain | Gain | Distortion at 0.2 V peak |
+|---|---|---:|---:|---:|
+| typical | **2.2 k** | 12 V | 20.7 dB | 1.1 % |
+| typical | 1 k ("trimmed") | 8.4 V | 31.6 dB | 6.9 % |
+| weak | **2.2 k** | 14.9 V | 19.9 dB | 3.8 % |
+| weak | 100 Ω ("trimmed") | 8.6 V | 50 dB | 75 % |
+
+The trimming would have brought back the fault that #28 had removed.
+
+**Resolution:** leave `R_s1`, `R_s2` and `R_rec2` at 2.2 k. A drain between 8.5 and 14 V is
+right. 14 to 15 V is a weak JFET that still works. Below 8.5 V fit 3.3 k, and 4.7 k if that
+is not enough. Above 15 V fit another JFET, never a smaller resistor. A J113 works by the
+same rule (22 to 24 dB with 2.2 k), a J112 does not.
+**Severity:** HIGH — nothing wrong on the boards, but the text led to an amplifier without a
+clean sound.
+
+## Issue 53 — The MID CUT switch takes the hole of a mains switch (2026-12-23) — HIGH (text)
+The MID CUT toggle goes into the hole of the original line-reverse switch. On amplifiers of
+that time this switch chose which of the two mains wires a small capacitor tied to the
+chassis. (That is common practice; nobody has opened this amplifier yet.) After sixty years
+such a capacitor can be a short circuit from the mains to the strings. The documents called
+the hole free and did not say that anything has to come out of it.
+
+**Resolution:** [Part 3](03-wiring-harness.md) says it, and the row `SW_MID` of the parts list
+points there. The switch, all its wires and any capacitor from it or from the line to the
+chassis come out. Nothing at mains potential may remain at that place, and the two wires of
+the toggle keep away from the mains entry. The toggle on the list is a change-over type with
+three lugs: use the middle one and one outer one, and never join the two outer ones.
+**Severity:** HIGH — with an earthed chassis the fuse opens; without one it is a danger to
+life (#45).
+
+## Issue 54 — Two live tabs, contradicting texts, and a heat simulation without its pulses (2026-12-23) — MEDIUM
+The tab of the LM1875 is its pin 3, power ground. The tab of the LM317 is its output, +17 V.
+Part 3 said to insulate both. Part 5 said that an LM1875 bolted bare to a grounded heatsink
+saves 6 K, and that the LM317 may be bolted to the chassis, which would short the +17 V. And
+the thermal deck had never applied its pulses: ngspice wrote "Cannot alter parameters" into
+the results file and went on, so the 113 °C quoted for a set of loud songs belonged to a
+constant load.
+
+**Resolution:** one rule for each part.
+- **LM1875:** insulating pad and shoulder washer. Then the meter: tab to heatsink open. Do
+  not rely on your ears; in the standard build a bare tab makes no hum that could be heard.
+- **LM317:** stands free on the board, takes 0.33 W, needs no heatsink, and nothing may touch
+  its tab.
+- **Heatsink for the LM1875:** flat back, fins on one side only, 4 K/W or better
+  (`HS_LM1875` in the parts list). It is fastened to the chassis before the chip is soldered:
+  five thin leads must not carry it. With 4 K/W in air of 40 °C the chip reaches
+  [106 °C](../spice/results/tran_thermal_lm1875.txt "loud_set ... highest=") in ten loud minutes
+  and 116 °C with the worst endless tone. The limit is 150 °C.
+
+**Severity:** MEDIUM — a dead +17 V rail and a burning `R_27V`, or a ground loop.
+
+## Issue 55 — Radio and static on the lines that leave the board (2026-12-23) — LOW
+Errata #24 put RF filters at the two antennas, the guitar cable and the tank cable. There is
+a third: with the MRB filter switched on, the footswitch cable hangs on the input of the
+output buffer IC2-B, through `C_mrb_out`. And two lines that people touch, the tip of the
+input jack and the tremolo line of the pedal, ended at the gate of a JFET and at the base of
+a transistor with nothing against static discharge. Found by following every wire that
+leaves the board to the first semiconductor behind it.
+
+**Resolution:** `R_rf3` 100 k with `C_rf3` 100 pF at the input of IC2-B, corner 32 kHz (the
+resistor is half of the divider of #46 as well). On the SMD board also two 5 V diodes of
+20 pF, placed by JLCPCB: `D_in` behind `C_in_pre`, where a pedal's DC cannot reach it, and
+`D_fst` on `FS_TREM`. The THT board has no such diodes. `FS_REV` cannot have one on either
+board: up to 6 V of audio stand on it.
+**Severity:** LOW — a precaution; no calculation says that it was needed.
+
+## Issue 56 — Vactrol: the text named the wrong lead (2026-12-23) — MEDIUM (text)
+Pad 1 is the cathode of the vactrol's LED on both boards, and that is right (#25). The parts
+list and the footprint called it "the marked lead". The VTL5C1 that is still made, by Xvive,
+carries one mark, `LED+`, and that is the anode (maker's data sheet, p. 2). Whoever followed the
+text would have fitted the part the wrong way round: 16 to 19 V in reverse across a diode made
+for 3 V (simulated), and no tremolo at all. Found by comparing the text with the maker's
+drawing.
+
+The bevelled corner of the case is no mark either. PerkinElmer's drawing puts it at the cathode,
+and the printed outline followed that. A photograph in a data sheet of Xvive shows it beside the
+`+`, and on the parts that dealers sell today it is at the cathode.
+
+**Resolution:** the printed outline has no bevel any more. `K` stands at pad 1 and `+` at pad 2,
+and the lead marked `+` goes to the `+`. No mark, or only a coloured dot: find the anode with a
+diode tester before you solder.
+
+The body of the Xvive part may be 15.0 mm long. The holes of its two ends are now 17.78 mm apart
+(it was 15.24 mm). Hold each lead with pliers beside the body while you bend it.
+**Severity:** MEDIUM — no tremolo, and perhaps a dead vactrol.
+
+## Issue 57 — Parts that do not fit, do not exist or are something else (2026-12-23) — HIGH (data)
+The gate opened JLCPCB's half of the order only. The list the builder buys from was compared
+with nothing. Found by looking up every number and holding every size against its footprint:
+
+| Part | The list said | What that is | Now |
+|---|---|---|---|
+| `F1`, holder | 534-3557 | a clip for car fuses | two Keystone 3517 (#65) |
+| `C_main` | EEU-FC1H472, "or 2x2200uF" | does not exist; the board has one place | Rubycon 50PK4700MEFC18X40 |
+| `C_filt1`, `C_filt2` | EEU-FC1H102 | 16 mm wide, leads 7.5 mm apart; the holes are 5 mm apart | Nichicon UVY1H102MHD |
+| `BR1` | "or 4x 1N4007"; Part 2: KBU4M | no holes for either | KBP410G only |
+| JFETs | also LSK170 and J112 | LSK170: gate in the middle. J112: can need more bias than there is | J113 only |
+| `R_bleed` | 10 k 5 W | real body 0.2 mm from `R_27V` | 10 k 1 W |
+| LEDs | 160-1127-ND | 5 mm type in a 3 mm place | Lite-On LTL-4221N |
+| Speed pot | "dual 250 k linear" | the one Digi-Key has is a blend pot; the oscillator would stop over most of its travel | Alpha RV16A01F-41-15R-B250K |
+
+The sockets and the LM317 had dead order numbers, some 23 parts had none. Three kinds of holes
+were too tight for the thickest lead allowed: LM1875 (#44), LM317 (1.1 → 1.3 mm) and, on the
+THT board, the JFET places for the pins of the adapters (0.75 → 1.0 mm). On JLCPCB's side the
+10 MΩ chip `R_jb` had fallen from 56,192 to 55 pieces (now 2.2 MΩ, `R_g1` too), JLCPCB had
+dropped the order-number text in May 2026 (it is off the boards), and the README offered 1 oz
+inner copper together with JLC04161H-7628, a stack-up that has 0.5 oz inside.
+
+**Resolution:** `hand_parts.py` holds maker's number, order number and real size of every part
+bought by hand; lists, order READMEs and drawings are made from it, and `order_checks.py`
+compares them with the board. The THT board has an order package now, `production/tht/`.
+**Severity:** HIGH — a second order at best, the wrong part in the right holes at worst.
+
+## Issue 58 — The gate passed four of ten planted faults (2026-12-23) — HIGH (script)
+"90 of 90 checks passed", said the report, and the README and the order checklist with it. A
+test exchanged every pair of terminals, moved every terminal to another net of its sheet,
+left out every part and shifted the decimal point of every value, one at a time. On the SMD
+board 358 of 897 such slips went through, on the THT board 351 of 865. One of them was an
+LM1875 with its two inputs exchanged. Schematic and board come from the same function, so
+comparing one with the other finds nothing that is wrong in both. The copper checks let power
+tracks of 0.25 mm pass, and any crosstalk. After a crash the report of the board before stayed
+in place.
+
+**Resolution:** a table typed from the data sheets and not from the netlist
+(`golden/by_hand.txt`), an accepted reference of the whole design (`golden/smd.json`,
+`golden/tht.json`), drawings of the packages, ratings, and tracks followed as tracks
+(`track_graph.py`). A report says INCOMPLETE until the last check has ended, and it names the
+board file by its checksum. `gate_selftest.py` plants well over 100 faults on each board. It fails
+if one of them goes unnoticed, and also if a row of the gate never turned red: such a row proves
+nothing. With `--random` it tries the slips of the old test on the finished boards: 0 of 939 and
+0 of 918 go through. Leaving the simulation decks aside, 104 values on each board that are wrong
+by a factor of ten stand out only against the accepted reference. So read every line of the
+difference before you accept a new one.
+
+No wiring fault had slipped through on the two boards. In #44 and #46 to #51 the netlist was
+as intended, and the intention was wrong. No table finds that.
+
+**What a second review still got past the new gate.** It planted 71 more faults, and 16 that
+matter went through. The main ones:
+
+- The order package was compared with a second export by the same script. Two exchanged copper
+  layers looked right, because both exports had them.
+- A wrong LCSC number beside the right part number. JLCPCB fits what the number stands for.
+- An opening in the solder mask changed for the whole board, or the thermal spokes switched off.
+- A change in `gen_kicad.py` after which nobody had built the board again.
+- A number changed by hand in `full_amp.txt`.
+- Two order numbers exchanged in the list of the parts you buy yourself.
+
+Besides, a gate that stopped at its start left the old "all passed" report in place.
+
+**Resolution:** all 16 are caught now, and `gate_selftest.py` plants faults of the same
+kinds. The gate draws the copper from the Gerber files themselves, joins it by the holes of the
+drill file and compares it with the nets of the schematic, as a board maker's electrical test
+does. The LCSC number of every part that JLCPCB fits is compared with the answer of its catalogue
+(`kicad/gen/jlc_snapshot.json`). The shops' numbers of the parts you buy yourself belong to the
+accepted reference. The gate writes INCOMPLETE into its report before it does
+anything else. `spice/run_all.sh` had also accepted a deck that printed no result at all; it says
+so now and fails. None of the decks was affected.
+
+**Still open:** the accepted reference shows when a shop's order number changes, not whether it was
+right in the first place; no script can ask the shops. The numbers were read on the shops' own
+pages. When you order, compare the maker's part number in the shopping cart with the list.
+**Severity:** HIGH as a process fault, none on the boards.
+
+## Issue 59 — Simulations that could not show the faults (2026-12-23) — MEDIUM
+The decks answered the question they were built for and no other:
+- the tank was a resistor (#47), the oscillator was judged by its zero crossings (#48), the
+  vactrol was one curve;
+- the LM1875 had a gain-bandwidth of 2.5 MHz and 18 V/µs, the data sheet says 5.5 MHz and
+  8 V/µs; its own supply rejection was missing, the largest path for hum with a poor chip;
+- the recovered LTspice netlist had `R_gain` and `C_gain` in parallel, which would put the
+  output at the supply rail;
+- the MRB deck fed the filter from an ideal source, up to 6 dB too good; the noise deck
+  started from a build nobody gets by default;
+- the supply was a fixed voltage, so nobody saw it sag, start or fail;
+- ngspice ends with "success" after errors, and the gate read 9 of the 22 results files;
+- the worst heat in the LM1875 was simulated into a resistor. A cold loudspeaker of 8 Ω has only
+  6.5 to 6.8 Ω between 400 Hz and 1 kHz: 8.3 W at 120 V mains and 10.0 W at 132 V, not 7.1 and
+  8.6 W. Once the voice coil is warm the 10 W fall to about 9. The heatsink on the parts list was
+  large enough for either;
+- the two LEDs that limit the tremolo oscillator had the model of the vactrol's LED. The ones on
+  the parts list need 0.15 V more, and that makes the tremolo 1 dB deeper;
+- the noise was summed over a coarse grid of frequencies, which missed a resonance: 0.86 mV with
+  VOLUME and REVERB full, not 0.70 mV.
+
+**Resolution:** 14 signal decks are rewritten for the present circuit, and the gate compares
+their values, models and wiring with the schematic. Every deck has limits, and
+`spice/run_all.sh` fails at any message ngspice prints about an error.
+`spice/full_amp.py` simulates the whole amplifier from the exported schematic, supply
+included. The figures that moved most: the output is
+[9.7 W](../spice/results/full_amp.txt "power.120V.sustained =") at 120 V mains and not 12,
+because the supply sags (11 W at the start of a note). The hiss is
+[0.52 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker="),
+84.5 dB below that. A number in a document that links to a results file is compared with it by
+the gate.
+**Severity:** MEDIUM — wrong answers that looked like proof.
+
+## Issue 60 — The Class-A sheet had fallen behind the circuit (2026-12-23) — LOW
+`power_amp_classa.kicad_sch` was a copy of the power amplifier, made in June and corrected by
+hand since. The copy had missed the ripple filter of the bias divider (#21), the separate
+power ground (#32) and the voltage ratings of #36, and it still had the old feedback values
+(#50). In the simulation it hummed with 0.35 to 0.45 V rms at the loudspeaker. It put the
+0.5 A of its current sink on signal ground, and nothing said that the tab of its LM317 is
+live. The document beside it called the sheet a drop-in replacement, which it cannot be: no
+board has a place for the sink and its 16 W of heat. And it quoted the distortion of a bare
+transistor stage without feedback as if it were that of the LM1875.
+
+**Resolution:** the sheet is drawn by the same functions as the power amplifier of the boards
+(`output_stage()`, `speaker_and_star()` in `gen_kicad.py`), so it cannot fall behind again.
+It is marked "exploration only: on neither board", the sink returns to power ground, and the
+live tab is written beside the part. Hum in the same model: 0.23 mV rms.
+**Severity:** LOW — on no board. For somebody who had built it, HIGH.
+
+## Issue 61 — The build tools reported success when they had failed (2026-12-23) — MEDIUM (script)
+Found by breaking things on purpose and looking at what the scripts said:
+- With open links or rule errors left on the board `build.sh` went on and made the order
+  package, before the gate had run. `check.sh` always ended with exit code 0, and when KiCad
+  failed it read the report of the run before. A board too small for its parts was written
+  with parts lying on each other.
+- "ERC: 0 violations" could not have been anything else: every pin of every symbol was
+  declared passive. Two op-amp outputs tied together gave no message.
+- The generator drew new random identifiers at every run, and the board carried none. KiCad's
+  "Update PCB from Schematic", which the build notes offered, would have put all 191 (182)
+  parts beside the routed board a second time.
+- One unused file more or less in a footprint library changed the order in which the autorouter
+  got the nets. After two unused footprints had been deleted, the THT board missed a layout rule,
+  with every part in the same place. `build.sh` gave up after the second complete board, with
+  one of its four tries left.
+- A closed ring in the power ground of the THT board, 33 mm² at `C_zobel`, went unseen. The
+  frame that keeps tracks 2 mm from the edge was missing on the inner layer: on the SMD board
+  the guitar's input ran 1.4 mm from the edge, outside the fence of ground vias.
+- More than 200 labels per schematic lay on symbols or on each other.
+
+**Resolution:** `build.sh` works in a copy and brings back only a complete board; the name of
+the Gerber file ends in `-NOT-VERIFIED` until the gate has passed. Pins have their real types,
+and 25 planted faults of 25 are found; the circuit had none. Identifiers are computed, so the
+same circuit gives the same bytes, whatever else lies in the library, and board and schematic are
+linked. `build.sh` uses all four tries. `selftest.py` tests the tools themselves.
+**Severity:** MEDIUM — no fault on a board, but a guide that would have ruined the board file.
+
+## Issue 62 — Bring-up: table and order did not match the circuit (2026-12-23) — MEDIUM (text)
+The first power-up was spread over five documents, and they did not agree on the order. Part 2
+measured the supply first and checked the wire link `R_spk_rtn` after it. Without that link
+every rail reads 0 V against `GND` while `C_main` holds 33 V. No document asked for a load at
+the output before power is applied. Part 5 began with an empty board, although the SMD board
+arrives with more than a hundred parts on it. Six rows of the test-point table (`LFO`, `VB_T`,
+`PRE`, `TREM`, `SPK`, `MRB`) gave values at which a good amplifier would have failed, and no
+row said how large a signal should be. Found by holding the table against the simulation of
+the whole amplifier.
+
+**Resolution:** one document, [`production/BRING-UP.md`](../production/BRING-UP.md): ohmmeter
+first (0 Ω from `GND` to `PGND`), then the supply alone with a lamp in series, +17 V before the
+op-amps go in, a load on the output before the LM1875 gets its supply, and never the LM1875
+without its heatsink. Its voltages and levels come from `spice/results/full_amp.txt`.
+**Severity:** MEDIUM — a good board taken for a bad one, or a charged capacitor for an empty
+one.
+
+## Issue 63 — What the documents promised and the boards do not do (2026-12-23) — MEDIUM (text)
+Found by reading every document against the netlist, the board files and the results:
+
+| The documents said | What is true |
+|---|---|
+| the MRB switch boosts the mids | it is a band-pass at about 610 Hz. Nothing gets louder; the level of a chord changes by [−12.6 dB](../spice/results/ac_mrb.txt "smd ... closed - open: ... chord 1/n=") |
+| IN3 is an internal effects loop | it is a tap behind the volume control, through 10 k. Nothing returns there. Leave it unwired, or use it as a line output into 100 k or more; a shorted plug in it costs 8 to 13 dB |
+| the board can be made 155 × 90 mm | the parts do not fit. `gen_pcb.py` refuses such a size and names the nearest ones that work: SMD from about 163 × 103 mm, THT never narrower than 190 mm (routing not tried) |
+| F1 opens at about 110 % of the transformer's rating | T1.6A holds 2.4 A for an hour, 163 % of it. F1 clears a short; it does not protect the transformer against an overload |
+| the THT board is full, so `R_jb` and `R_midb` go to the lugs of a jack and a switch | both boards carry `R_jb`, `R_midb`, `R_mrb_b` and `R_tg` |
+| every part has its name beside it | on the THT board 74 of 182 names stood nearer to another part, on the SMD board 5 of 191. Now each name belongs to the part nearest to it, and the gate checks it |
+
+Many figures in the documents were those of an older board or an older simulation.
+
+**Resolution:** the documents are corrected. Figures that change with a new layout are no
+longer copied into them; they point to `kicad/reports/` and `spice/results/`.
+**Severity:** MEDIUM — wrong expectations, and a wrong picture of what the fuse does.
+
+## Issue 64 — The guitar input ran beside the volume control's wiper on the THT board (2026-12-23) — MEDIUM
+For 43 mm, 0.30 mm apart, on the inner layer: 1 pF from the output of the preamp back to its
+input. The autorouter knows clearances, not signals. As assembled, without `C_s1` and `C_s2`,
+the gain round that loop is a quarter and does little. With both capacitors it is 3.5 at
+4 kHz: no oscillation in the calculation, but a peak of some 15 dB at 6 to 7 kHz with VOLUME
+and TREBLE up, and little margin. Found when the crosstalk audit was changed from 13 chosen
+pairs of nets to all pairs, each calculated in the circuit of the board.
+
+**Resolution:** `pull_apart.py` looks for such pairs after routing and lays one of the two
+tracks again, 1 to 3 mm away from the other net's tracks, pads and vias. The gate holds every
+pair of nets below a loop gain of a third (−10 dB), with and without the two capacitors; the
+list is in `kicad/reports/crosstalk-tht.md` and `crosstalk-smd.md`.
+**Severity:** MEDIUM for a THT board of November 2026 with `C_s1` and `C_s2` fitted, none for
+the SMD board.
+
+## Issue 65 — The fuse did not fit between its clips, and their bare metal lay on ground copper (2026-12-23) — HIGH
+Three faults on both boards, the boards of November 2026 included.
+
+**The holes were too close together.** `F1` sits in two clips of tinned metal. KiCad's footprint
+for the Eaton clip 1A5601-01 has 20.80 mm from the first hole to the last, after a table in
+Eaton's data sheet (p. 9). The drawing in the same sheet (p. 5) contradicts the table: a clip is
+6.2 mm long, and its last 1.0 mm is a strip that stops the fuse. That leaves 18.2 mm between the
+two strips, for a fuse of 20 mm. Keystone makes the same clip, the 3517, and gives 23.1 mm for
+this fuse, which leaves 20.5 mm. The gate could not see it: its own table of holes had been typed
+from the wrong table. Found by adding up the lengths on the drawing.
+
+**Bare metal lay on ground copper.** Between its two pins each clip has a base of 6.4 × 6.3 mm that
+lies flat on the board, and both clips are live: one is `VRAW`, the side of the rectifier, the
+other `+33V5`. Under them, on the component side, ran the ground pour, ground vias and, on the THT
+board, the track of `VREG_IN`. Only solder mask lay between, and solder mask is not insulation;
+that was the reason for #40 already. A contact at the `VRAW` clip lies in front of `F1`, so only
+the fuse in the mains lead can end it. Found by looking at the Gerber files.
+
+**A bare wire crossed other copper.** On the SMD board the link `R_spk_rtn` runs over `SPK_P`,
+`VREG_IN` and the ground pour.
+
+**Resolution:** both boards have the holes for Keystone's clip now, 23.11 mm over all, and the
+parts list names two Keystone 3517. The Eaton clip fits the same holes. The end with the narrow
+strip points outwards. `clip_lands()` in `gen_pcb.py` keeps pour, vias and foreign tracks away from
+the component side under both clips; the gate measures it on the finished board (group "ground
+loops", row "fuse clips": nothing of another net under a clip or within 0.3 mm of it).
+`R_spk_rtn` is 1 mm copper wire in an insulating sleeve.
+
+If you have a board of November 2026: cut the strip off both clips, or solder in a fuse with wire
+leads. Put polyimide tape under the clips before you solder them.
+**Severity:** HIGH — the fuse cannot be put in. The bare metal: medium. The link: low.

@@ -1,164 +1,146 @@
 # Vox Cambridge Reverb — Part 6c: Noise, Hum, Crosstalk and Thermal Models
 
-> Added 2026-09-07. Everything here is reproducible: the netlists live in `../spice/`
-> (`spice/run_all.sh` writes the tables to `spice/results/`), the board audit is
-> `kicad/gen/crosstalk_audit.py`. Part 6b covers the functional block checks; this part
-> asks the questions a bench would ask *after* the amp works: how quiet, how much hum,
-> what talks to what on the board, and how hot.
+> How much does the amplifier hiss and hum, what on the board disturbs what, how deep is the tremolo, and how hot do the parts get?
+> Everything here is simulated, or calculated from the board files. Nothing has been measured.
+> How to run the simulations and how far to trust them: [`spice/README.md`](../spice/README.md).
+
+For comparison: full output is 9.7 W, which is 8.8 V at the loudspeaker.
 
 ## 1. Noise — `spice/noise_frontend.cir`
 
-Full front end in one `.noise` run: single-coil pickup (6 kΩ + 2.5 H, 470 pF cable) →
-JFET preamp → passive James tone stack + TL074 make-up → summer → output buffer →
-LM1875 (×23). Op-amps are 18 nV/√Hz voltage-noise sources (`models/opamp_noise.sub`,
-every internal resistor declared noiseless), JFETs carry channel + flicker noise, and the
-**+17 V rail carries the LM317's own noise** — TI specifies 0.003 % of V_out rms over
-10 Hz–10 kHz, i.e. **~510 µV rms**, ~5 µV/√Hz. That matters because a resistor-loaded
-common-source JFET stage has essentially **0 dB PSRR**: v_drain/v_rail = r_ds/(r_ds+R_d) ≈ 0.98.
+Hiss at the loudspeaker, 20 Hz to 20 kHz, guitar plugged in, REVERB at 0:
 
-| Supply configuration | Q2 drain noise (rms, 20 Hz–20 kHz) | Input-referred (EIN) | Hiss at the speaker | SNR at 12 W |
-|---|---:|---:|---:|---:|
-| **As drawn** (no ADJ cap, JFET loads on the raw +17 V) | **10.3 mV** | **37 µV** | 193 mV rms | **34 dB** |
-| + `C_adj` 10 µF on the LM317 ADJ pin (~10× less regulator noise) | 1.26 mV | 4.5 µV | 24 mV | 52 dB |
-| + `R_pre` 100 Ω / `C_pre` 220 µF decoupled `+17V_PRE` rail for Q1/Q2/Q_rec | 0.75 mV | **2.7 µV** | 14 mV | **57 dB** |
-| (reference: rail noise switched off) | 0.75 mV | 2.7 µV | 14 mV | 57 dB |
+| Build | At the loudspeaker | Below full output |
+|---|---:|---:|
+| **As built, VOLUME full** | [0.52 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") | [84.5 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") |
+| As built, VOLUME at 0 | 0.21 mV | 92.3 dB |
+| With the optional capacitors `C_s1` and `C_s2` | 6.1 mV | 63.2 dB |
+| Without `C_adj`, `R_pre` and `C_pre` | 16.5 mV | 54.5 dB |
 
-(With the errata #24 RF stopper at the gate, 1 k + 100 pF, the floor is 2.5 µV / 57.6 dB —
-the 100 pF slightly damps the pickup-cable resonance; the 1 k's 4 nV/√Hz is invisible.)
-The regulator was the dominant noise source by **23 dB**; the last row shows the two
-cheap parts bring the preamp to its own floor (2.7 µV rms ≈ 19 nV/√Hz input-referred —
-the pickup's 6 kΩ alone is 10 nV/√Hz). Both fixes are in the schematic (errata #21).
-Remaining floor by contributor at 1 kHz: JFET channel noise + R_d, then the tone stack's
-68 k / 10 k network and the ×2 make-up (~4 dB of the total), then the 100 k summer.
+- With REVERB full as well, the hiss is 0.86 mV.
+- The simulation of the whole amplifier (`spice/full_amp.py`) comes to the same result within 0.01 mV.
+- About half of the hiss comes from the guitar's own resistance and the two 2.2 M resistors at the input. A little more than a third comes from the op-amps, tone controls and mixers. The JFETs hardly matter.
+- The JFET stages pass on every noise of their supply. `C_adj`, `R_pre` and `C_pre` keep the noise of the LM317 away from them. Without these three the amplifier would hiss 30 dB louder ([errata #21](errata.md)).
 
 ## 2. Hum — `spice/ac_hum_psrr.cir`
 
-1 V of 100/120 Hz ripple on +33V5 (real: ~0.25 Vrms at full drive across 4700 µF),
-two paths to the speaker:
+The supply `+33V5` carries a little ripple: 0.038 V at rest, 0.21 V at full output. It has three ways to the loudspeaker (120 Hz):
 
-| Path | As drawn | Fixed |
-|---|---:|---:|
-| **(A)** LM1875 input bias divider `R_bias1/R_bias2` 22k/22k from +33V5 — no bypass, the divider feeds the + input directly | **+4.3 dB** (ripple → speaker, i.e. ×1.6) → **408 mV rms of hum, −28 dB re 12 W** | divider node bypassed (`C_bref` 100 µF) and fed to the + input through `R_bias3` 22 k: **−58 dB**, 0.3 mV |
-| **(B)** +33V5 → 100 Ω/2000 µF → LM317 (65 dB) → +17 V → JFET drains (0 dB PSRR) → ×13 → ×23 | −57 dB, 0.36 mV | with `C_adj` (80 dB): −72 dB; with the `+17V_PRE` RC too: −95 dB |
+| Way | What stops it | At rest | At full output |
+|---|---|---:|---:|
+| `R_bias1` / `R_bias2`, which set the LM1875 to half the supply | `C_bref` and `R_bias3` | 0.04 mV | 0.20 mV |
+| LM317 and preamp | `C_filt1`, `C_filt2`, the LM317, `R_pre` and `C_pre` | under 0.001 mV | 0.002 mV |
+| the supply pin of the LM1875 | the chip itself | 0.02 mV | 0.10 mV |
+| **all three together** | | [**0.05 mV**](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") | 0.3 mV |
+| all three, with an LM1875 that only just meets its data sheet | | [2.2 mV](../spice/results/ac_hum_psrr.txt "path=lm1875_guaranteed ... idle=") | 12 mV |
 
-Path A was the design's loudest defect: an idle amp humming at −28 dB below full power.
-The textbook single-supply input network (bypassed divider + series resistor) is now on
-the power-amp sheet; the LM1875's own 52 dB PSRR handles the supply pin. Total hum after
-the fixes: **0.3 mV rms at the speaker, −90 dB re 12 W**.
+The last line matters. A typical LM1875 suppresses the ripple at its supply pin by 94 dB; the data sheet promises only 52 dB.
+That figure refers to the input of the chip, so its gain of 23 comes on top. Nothing on the board can help with this; another LM1875 can.
+
+[`kicad/reports/ground-smd.md`](../kicad/reports/ground-smd.md) does the same sum for 50 Hz mains and adds the ground copper of the finished board.
+With a typical chip it stays below 0.1 mV: too quiet to hear one metre away. With a chip at the limit of its data sheet it is 3 mV. Trust these figures within a factor of two.
+
+**If your amplifier hums, suspect the wiring first.** The wiring is not in these figures, and mistakes there are far worse than anything on the board.
+A centre tap that also touches the chassis, for example, gives more than 10 mV.
+[`kicad/reports/loops-smd.md`](../kicad/reports/loops-smd.md) lists such mistakes in sections 5 and 6; [Part 3](03-wiring-harness.md) says how to wire it.
 
 ## 3. Tremolo depth — `spice/tran_tremolo_depth.cir`
 
-Errata #19 fixed the LFO; this model follows the modulation to the audio, with a
-behavioural VTL5C1 (datasheet LDR-vs-LED-current curve: 20 k @ 1 mA, 600 Ω @ 10 mA,
-200 Ω @ 40 mA, 50 MΩ dark; ~5 ms response) shunting the 10 k series resistor.
+An oscillator (the LFO) drives the LED in the vactrol through `Q_trem`. The vactrol's light-dependent resistor then pulls the signal down.
+Level at `TREM` against `BLEND`, SPEED at 85 % of its travel (2.9 Hz):
 
-| | LFO swing | Vactrol LED current | LDR | Insertion loss | **Depth** |
-|---|---:|---:|---:|---:|---:|
-| As drawn (LED from the depth-pot wiper via 1 k to GND) | 0.50 V pk | 6.4–7.4 mA **DC** | 960–1200 Ω | **−19.5 dB** | **1.7 dB** |
-| Redesign | 2.1 V pk | 0–4.7 mA | 1.9 k–50 MΩ | −0.8 dB | **15 dB** |
-| + `R_qb` 1 k (errata #27, as built) | 2.1 V pk | 0–4.2 mA | 2.2 k–50 MΩ | −0.8 dB | **14 dB** |
-| footswitch closed (`FS_TREM` to GND) | 2.1 V pk | 0 | 50 MΩ | −0.8 dB | **0.02 dB** |
+| DEPTH | Loudest / quietest | Depth | LED |
+|---|---:|---:|---|
+| 0 | −2.1 / −2.2 dB | 0.1 dB | 0.5 mA, steady |
+| half | −0.9 / −3.9 dB | 3.0 dB | 1.1 mA peak |
+| full | −0.9 / −16.8 dB | [**15.9 dB**](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") | 5.1 mA peak |
+| tremolo off at the pedal | −0.9 dB | 0 | off |
 
-The LFO sits at the 8.5 V mid-rail, so wiring its LED to ground gave 7 mA of DC with a
-±0.5 mA wiggle: the vactrol was a fixed −20 dB pad, not a tremolo. Redesign (errata #22):
-the 1N4148 limiter pair becomes two antiparallel **red LEDs** across `R_lfo_fb1` (knee
-~1.6 V → 2 V swing; one of them *is* the rate indicator, so `LED_rate`/`R_led_diag` go
-away), and an NPN emitter follower (`Q_trem`, 2N3904/MMBT3904), AC-coupled from the depth
-pot (`C_drv` 100 µF, base biased at ~0.9 V by 180 k/10 k, `R_e` 470 Ω) drives the vactrol
-LED from +17 V through `R_c` 100 Ω: 0…6 mA at the LFO rate, 15 dB of depth at maximum,
-0.8 dB insertion loss. The half-wave drive plus the LDR's 35 ms decay give a smooth,
-slightly asymmetric pulse — the classic optical-tremolo feel.
+**The vactrol decides how deep the tremolo gets.** Its makers print typical curves but no limits. At full depth:
+
+| Vactrol | Slowest speed | 2.9 Hz | Fastest speed |
+|---|---:|---:|---:|
+| like the table in the data sheet | 17.8 dB | 15.9 dB | 13.7 dB |
+| like the typical curve of the Xvive part | 16.6 dB | 15.3 dB | 13.8 dB |
+| after a day with its LED off | 20.4 dB | 18.5 dB | 16.2 dB |
+| after a day with its LED at 40 mA | 12.6 dB | 10.7 dB | 8.5 dB |
+| half / twice the resistance of the data sheet's table | | 21.2 / 11.1 dB | |
+
+The cell remembers how much light it had in the last day. Here the LED averages 2 mA at most, so a real cell lies between those two rows.
+(The worst curve in the data sheet, 50 °C and a day at 40 mA, would leave only 3 to 6 dB. This amplifier does not get there.)
+
+So expect 11 to 21 dB. **If yours is too shallow, change `R_e`.** With a vactrol of twice the resistance:
+
+| `R_e` | Depth | LED peak (40 mA allowed) |
+|---|---:|---:|
+| 470 Ω, as built | 11.1 dB | 5.1 mA |
+| 330 Ω | 14.6 dB | 7.1 mA |
+| 220 Ω | 18.7 dB | 10.3 mA |
+
+These things are normal:
+
+- Tremolo on with DEPTH at 0 is about 1 dB quieter than tremolo off at the pedal. The LED never goes quite dark.
+- In the first minute after switching on the sound is 1 to 3 dB quieter, until `C_dpt` and `C_drv` are charged.
+- Most of the effect lies in the last quarter of the DEPTH pot.
+- `LED_rate` does not visibly blink. It is part of the oscillator: do not leave it out, and do not use it as a check. Check at the test point `LFO` ([`production/BRING-UP.md`](../production/BRING-UP.md)).
 
 ## 4. Crosstalk on the routed boards — `kicad/gen/crosstalk_audit.py`
 
-A geometric screen, not a field solver: every pair of parallel track runs (within 20°,
-< 4 mm apart, ≥ 0.5 mm overlap) between an *aggressor* net (PA_OUT / SPK / ZOB 9.8 Vrms,
-AC1/AC2 24 Vrms, VRAW, +33V5 ripple, TANK_IN 3 Vrms) and a *sensitive* net gets a mutual
-capacitance (Howard-Johnson coupled-microstrip estimate over the 1.5 mm ground pour), and
-the coupled voltage is `V_aggr · |Z_victim| · 2πf · C_m` against an assumed signal level.
-Loop gain = forward gain (node → PA_OUT) + coupling.
+Two tracks side by side are a small capacitor. The audit looks at every pair of nets with copper within 8 mm of each other on one layer.
+It takes the capacitance from a field calculation, 30 % on the safe side, and puts it into the circuit of the board. Then it checks four things:
 
-Worst pairs on the routing *before* the clearance rules:
+| What could happen | Limit |
+|---|---|
+| a signal comes back round the amplifier; at 0 dB it would oscillate | −10 dB |
+| the reverb drive gets past the springs | 12 dB below what the springs deliver |
+| transformer and ripple reach the loudspeaker | 0.01 mV |
+| the tremolo oscillator reaches the loudspeaker | 0.3 mV |
 
-| Board | Aggressor → victim | C_m | Coupled vs signal | Loop gain |
-|---|---|---:|---:|---:|
-| THT | `TANK_IN` → `TANK_OUT` (11 mm parallel run) | 0.30 pF | **−37 dB** | — |
-| THT | `TANK_IN` → `QRG` / `WET` | 0.13 / 0.32 pF | −44 / −46 dB | — |
-| THT | `PA_OUT` → `PA_INV` | 0.42 pF | −70 dB | −97 dB |
-| SMD | `PA_OUT` → `TANK_OUT` (0.25 mm apart!) | 0.09 pF | **−37 dB** | **−44 dB** |
-| SMD | `TANK_IN` → `TONE_OUT` (14 mm) | 0.46 pF | −53 dB | — |
-| both | AC1 / AC2 / +33V5 → anything | — | < −100 dB | — |
+Both boards stay inside all four limits, with and without `C_s1` and `C_s2`. The check program (`kicad/gen/verify.py`) refuses a board that does not. The figures are in [`kicad/reports/crosstalk-smd.md`](../kicad/reports/crosstalk-smd.md) and [`crosstalk-tht.md`](../kicad/reports/crosstalk-tht.md).
 
-Nothing oscillates (worst loop −44 dB), but the reverb *drive* running beside the reverb
-*return* at −37 dB adds an un-reverbed leak to the wet signal, and the power-amp output
-0.25 mm from the recovery-JFET gate is not how a hand layout would look. Two rules now
-carry this into every routing (`kicad/cambridge_reverb.kicad_dru`, and the same numbers
-as per-class clearances in the DSN the router sees): **HighCurrent tracks/vias ≥ 0.6 mm
-from signal copper**, **tank-drive tracks ≥ 1.2 mm from the return path** (1.0 / 2.0 mm
-were tried first: the router then left 14–27 links open, because a class clearance also
-binds the traces entering pads that sit 0.8 mm from a neighbour; the SMD board takes
-0.4 / 0.6 mm). After re-routing: THT worst pair `TANK_IN` → `TANK_OUT` **−50 dB**
-(was −37), `PA_OUT` → `PA_BIAS` −66 dB with loop gain −59 dB; SMD `TANK_IN` → `TANK_OUT`
-−42 dB (the two nets share adjacent pads on the tank connector), `PA_OUT` → `TANK_OUT` no
-longer in the table, worst loop −68 dB. Full tables: `kicad/reports/crosstalk-{tht,smd}.md`,
-routing consequences in `kicad/PCB-NOTES.md`.
+Three things keep it that way:
 
-**Four layers (errata #24, 2026-09-08).** Both boards moved to a 4-layer stack with a solid
-GND plane under F.Cu (In2 is an inner signal layer against the same plane, B.Cu sits on
-the core with its GND pour): the audit's height term goes from 1.5 mm to 0.21 mm for the
-F.Cu / In2 traces, so the same parallel run couples ~10× less (the Howard-Johnson factor
-1/(1+(d/h)²) at d = 1.5 mm falls from 0.5 to 0.02), there is no broadside F.Cu ↔ B.Cu
-term at all, and the planes give RF a return path instead of a loop. On top of that every
-footprint carries keepout areas between its pins (no traces through parts) and the nets
-are classed by impedance (HiZ / Default / Power / HighCurrent) with clearance rules
-between the classes. Two RC stoppers (1 k + 100 pF) sit at the two antenna inputs.
-The re-audited numbers are in `kicad/PCB-NOTES.md`.
+- A ground plane lies 0.2 mm under the top layer, so tracks couple to the plane and not to each other.
+- Clearance rules: tracks with the loudspeaker's current keep 0.4 mm from signal tracks (THT board 0.6 mm). The reverb drive keeps 0.6 mm from the reverb return (THT board 0.8 mm). They are in the `.kicad_dru` file of each board.
+- `kicad/gen/pull_apart.py` lays a track again if it runs too close to another one for what the two carry ([errata #64](errata.md)).
+
+The wires off the board are not in this audit. The cables to the reverb tank must be shielded ([Part 3](03-wiring-harness.md)).
 
 ## 5. Thermal — `spice/tran_thermal_lm1875.cir`
 
-Electro-thermal RC ladder: junction —2 K/W— case —1.6 K/W (greased mica) or 1.0 (bolted
-to a grounded sink; the tab is at V− = GND on a single supply)— heatsink (m·0.9 J/K) —
-Rth_SA— ambient. Dissipation on the 33.5 V rail into 8 Ω (class B + 2.3 W quiescent):
-idle 2.3 W, **worst-case sine 9.4 W** (at 7 W out, V_pk = V_cc/π), 12 W clip point 8.8 W,
-loud music ~4 W average.
+### LM1875
 
-Steady-state junction temperature, greased mica (Tj limit 150 °C, shutdown ~170 °C):
+Temperature inside the chip in °C, in air of 25 / 40 / 55 °C. The tab is insulated with greased mica. The limit is 150 °C.
 
-| Rth_SA (K/W) | idle, Ta 25/40/55 | **worst-case sine**, Ta 25/40/55 | music, Ta 25/40/55 |
+| Heatsink | Worst steady tone, 10 W of heat | Loud music, 4 W | At rest, 2.3 W (132 V mains) |
 |---:|---|---|---|
-| 1.5 | 37 / 52 / 67 | 73 / 88 / 103 | 45 / 60 / 75 |
-| **2.5** (Part 5 spec) | 39 / 54 / 69 | **82 / 97 / 112** | 49 / 64 / 79 |
-| 4 | 42 / 57 / 72 | 96 / 111 / 126 | 55 / 70 / 85 |
-| 6 | 47 / 62 / 77 | 115 / 130 / **145** | 63 / 78 / 93 |
-| 8 | 52 / 67 / 82 | 134 / **149** / 164 | 71 / 86 / 101 |
-| 10 | 56 / 71 / 86 | **153** / 168 / 183 | 79 / 94 / 109 |
+| 1.5 K/W | 76 / 91 / 106 | 45 / 60 / 75 | 37 / 52 / 67 |
+| **2.5 K/W** | 86 / 101 / 116 | 49 / 64 / 79 | 39 / 54 / 69 |
+| **4 K/W** | 101 / [116](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=10 W ... =101 /") / 131 | 55 / 70 / 85 | 43 / 58 / 73 |
+| 6 K/W | 121 / 136 / 151 | 63 / 78 / 93 | 47 / 62 / 77 |
+| 8 K/W | 141 / 156 / 171 | 71 / 86 / 101 | 52 / 67 / 82 |
 
-So: the **≤ 2.5 K/W** sink Part 5 asks for keeps the junction under 115 °C even in a
-55 °C combo cabinet with a continuous sine — comfortable. A 4 K/W sink is fine to 55 °C
-ambient; 6 K/W survives a sine test only in a cool room; 8–10 K/W (a small clip-on) is a
-music-only sink that *will* hit thermal shutdown on a long sustained note at high volume.
-Bolting the tab straight to a grounded sink saves ~6 K at full dissipation. Time to
-saturate: a 40 g sink at 4 K/W has τ ≈ 145 s — the heatsink reaches steady state in
-about five minutes, and the transient run (60 s worst-case sine / 60 s music, from cold)
-peaks at 113 °C, so a set of loud songs is equivalent to the steady-state sine column for
-sizing purposes. The junction itself follows in under a second (τ_jc ≈ 0.7 s).
+- **4 K/W or less is enough.** The heatsink in the parts list (`HS_LM1875`) is better than that. Above 6 K/W a long loud note can switch the chip off.
+- The 10 W need three things at once: 132 V mains, a steady tone at about half output, and a loudspeaker whose voice coil is still cold. Once the coil is warm it is about 9 W. At 120 V it is 8.3 W at most. Into a resistor of 8 Ω it would be 8.6 and 7.1 W: a cold loudspeaker has only 6.5 to 6.8 Ω between 400 Hz and 1 kHz.
+- A loud set of ten minutes, one minute of the worst tone and one of music in turn, with 4 K/W in air of 40 °C: at most [106 °C](../spice/results/tran_thermal_lm1875.txt "loud_set ... highest="). After the first minute it is 89 °C.
+- The heatsink warms up slowly. Judge it after ten loud minutes, not after one.
+- The data sheet gives two values for the resistance between chip and tab: 2 K/W, used here, and 3 K/W. With 3 K/W the first column is 10 °C hotter.
 
-Other dissipators: **LM317** (32 V → 17 V) with the new IC3 and the redesigned LED driver
-carries ~25 mA average, ≤ 32 mA at the tremolo peak → 0.4–0.5 W → +25 K on a bare TO-220
-(Rth_JA ~50 K/W free-standing): no heatsink needed, as Part 5 says, but bolt it to the
-chassis if the amp lives in a hot cabinet. **KBP410G bridge** at 12 W out: I_dc ≈ 0.64 A,
-2 × 0.94 V → 1.2 W, +20–30 K on its leads: fine (rated 4 A). **Transformer**: 33.5 V ×
-0.64 A ≈ 21 W DC into the amp at full sine drive → ~35 VA continuous for a capacitor-input
-bridge; a **25 VA** unit (AnTek AS-0524) is adequate for music (average draw ≈ ¼ of peak)
-and will sag a few volts on a sustained full-power sine — acceptable for a 12 W combo,
-but do not size smaller. **MRB toroid** (1 H, 600 Hz at ~0.5 V): 0.13 mA of signal current
-— core saturation is not a concern.
+How the chip is mounted, and why its tab must be insulated from the heatsink: [Part 5](05-thermal-placement.md). It also says what the silicone pad of the kit may change.
+
+### The other parts
+
+| Part | Heat | What it needs |
+|---|---|---|
+| LM317 | 0.33 W, 0.41 W at 132 V mains | No heatsink: at most about 20 °C warmer than the air. Its tab carries +17 V and must not touch anything |
+| Bridge rectifier | about 0.5 W at full output | Nothing |
+| Transformer AS-0524 (50 VA) | about 36 VA drawn at full output | Do not take a smaller one: 50 VA, 1 A for each half of the winding |
 
 ## 6. What changed in the design because of this part
-- errata #21: `C_adj` 10 µF, `R_pre` 100 Ω + `C_pre` 220 µF (`+17V_PRE`), `C_bref` 100 µF +
-  `R_bias3` 22 k.
-- errata #22: tremolo LED limiter + `Q_trem` driver; `LED_rate` becomes one limiter LED.
-- Routing: `.kicad_dru` clearance rules + DSN class clearances (crosstalk).
-- Fab: JLCPCB design-rule limits in both projects, fiducials on the SMD board, wide
-  TO-92 and 1.5 mm LM1875 pads for the annular-ring minimum, 1206-only SMD capacitors and
-  E24 gyrator values for the basic-parts library (Part 4 update).
+
+The reasons are in [`errata.md`](errata.md):
+
+- #21: the parts against hiss and hum of the supply (`C_adj`, `R_pre`, `C_pre`, `C_bref`, `R_bias3`).
+- #22 and #48: the driver of the tremolo LED, and a DEPTH control that really goes down to zero.
+- #54: the insulated tab and the size of the heatsink.
+- #64: two tracks on the THT board that ran too close together.

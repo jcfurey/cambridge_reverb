@@ -1,84 +1,56 @@
 # Class-A power amp — "what it wanted to be" (exploration)
 
-Running the power amp in **Class A** for an AC15-style voice. This note has the
-real numbers (simulated) and the honest trade. **Status: explored, not yet built
-into the main design** — it's a real architectural change with thermal
-consequences (see the question at the end).
+> **An exploration, not a plan.** Neither board has a place for the extra parts or for their heat.
+> The sheet is not a drop-in replacement for the power amplifier. Nothing of it has been built or measured.
 
-## Why it's worth it (the tone)
-`spice/tran_classa_output.cir` (transistor-level, single +33.5 V rail, ~0.7 W into
-8 Ω) compares the output stage at AB vs Class-A bias:
+The idea comes from the Vox AC15, which is known as a Class-A amplifier. In Class A, current flows through the output stage all the time, whether a note sounds or not.
+An ordinary output stage (Class AB) hands the signal from one transistor to another at every zero crossing. That can leave a small notch, the crossover distortion. In Class A there is no such handover.
 
-| Mode | Idle current | THD @ ~0.7 W | What you hear |
-|------|-------------:|-------------:|---------------|
-| Class **AB** (small idle) | ~0.11 A | **1.05 %** | crossover notch — the SS "stiffness" |
-| Class **A** (idle ≥ peak load I) | ~0.49 A | **0.0025 %** | no crossover — smooth, even-harmonic compression |
+## What the simulation shows, and what it does not
 
-That ~400× drop in distortion (the crossover region simply vanishes) is exactly
-the smooth, compressed, "chimey" character people chase in an AC15. For a guitar
-amp the magic is at **low-to-mid volume**, which is precisely where Class A lives.
+`spice/tran_classa_output.cir` plays 0.5 W into 8 ohm with two bare transistors:
 
-## The catch (the heat) — Class A is a furnace
-Class A draws its full idle current **continuously, signal or not**. On a single
-33.5 V rail an idle of ~0.5 A is:
+| Bare output stage | Current at rest | Heat at rest | Distortion |
+|---|---:|---:|---:|
+| Class AB | 0.006 A | 0.2 W | [1.05 %](../spice/results/tran_classa_output.txt "stage=class_ab ... distortion=") |
+| Class A | 0.47 A | 15.9 W | 0.0005 % |
+| Class AB plus a 0.5 A current sink, as on the sheet | 0.50 A | 16.6 W | [0.18 %](../spice/results/tran_classa_output.txt "stage=sink_0.5a ... distortion=") |
 
-- **~16 W of continuous heat** at idle…
-- …for a **Class-A output ceiling of only ~1 W** into 8 Ω (`P = I_A²·R/2`).
-  Above ~1 W it slides into Class AB — so you get **pure Class A up to ~1 W,
-  then AB up to the ~12 W ceiling** (roast R2). That sliding behaviour is actually
-  *ideal* for guitar: Class-A sparkle where you play, full power on tap for loud.
+This only illustrates the principle. The two transistors have no feedback around them. **The LM1875 has a great deal of it**, and its data sheet gives 0.015 % of distortion at 20 W, in ordinary Class AB.
+Added to the simulated LM1875, the sink changes next to nothing: 0.015 % instead of 0.021 % at 1 W, 0.021 % instead of 0.023 % at 6 W. The preamp in front of it makes 0.5 % with a loud guitar (0.1 V peak).
+So nothing here promises a better sound. Only a comparison by ear could show one.
 
-**True 15 W of Class A is not happening in this chassis** — it would be 60 W+ of
-continuous heat and need a much bigger rail, transformer, and heatsink. The
-buildable, authentic move is **"Class A for the first watt, AB beyond."**
+## What it would cost
 
-## Recommended implementation: Class-A-biased LM1875 (keep the chipamp)
-Add a **constant-current sink** (~0.5 A) from the LM1875 output to ground. The
-LM1875's upper (sourcing) transistor then conducts continuously (it always feeds
-the CCS), so the stage runs **single-ended Class A up to ±I_A load current**, then
-reverts to push-pull AB. Minimal change; keeps the existing supply, gain network,
-and output cap.
+The whole amplifier with the sink added, 120 V mains, transformer AS-0524. It was simulated once for this note and is not in `spice/results/`.
 
-- **CCS as an LM317 current source** (recognizable, robust): `I_A = 1.25 / R_set`,
-  so `R_set ≈ 2.5 Ω (2 W)` for 0.5 A. The LM317 sinks 0.5 A at ~15 V ≈ **7.5 W**;
-  the LM1875 idle adds ~**8.4 W** → heat **splits across two devices** (each on its
-  own sink → far easier than 16 W in one package). A transistor/MOSFET CCS works
-  too.
-- **Heatsink:** the existing ≤2.5 °C/W bracket is *marginal* at this dissipation
-  (Tj ≈ 130 °C worst-case in a warm room). Recommend **≤1.5 °C/W** per device, or
-  accept it runs hot and lower `I_A` (less Class A, less heat). The original
-  germanium amp ran warm too — this is in that spirit but warmer.
-- **Supply/transformer:** the ~50 VA / ~1 A transformer can feed ~0.5 A of standing
-  current plus program; more Class A (higher `I_A`) needs a beefier transformer.
+| | With the sink | As on the boards |
+|---|---:|---:|
+| Heat at rest | 16 W: LM1875 8.5, `U_ccs` 6.7, `R_set` 0.6 | 2 W |
+| Clean output into 8 ohm | 8.3 W | 9.7 W |
+| Current in each half of the transformer's winding (rated 1.04 A), at rest | 0.75 A | 0.16 A |
+| ... at full output | 1.02 A | 0.76 A |
+| Hum at the loudspeaker, at rest | 0.2 to 0.3 mV (calculated) | 0.05 mV |
 
-## Knobs / variants
-- **`I_A` sets the Class-A window vs heat:** 0.3 A ≈ 0.4 W Class A / ~10 W heat;
-  0.5 A ≈ 1 W / ~16 W; 0.75 A ≈ 2.3 W / ~25 W (needs real cooling).
-- **Discrete purist option:** a JLH-1969-style discrete Class-A amp is the classic
-  "proper" route, but it's ~1.5 A standing (40 W+ heat) for ~10 W and needs a
-  bigger supply — a different build, noted for completeness.
-- **Switchable:** a panel/internal switch could disable the CCS (back to AB/cool)
-  vs enable Class A — but "no new holes," so it'd be an internal jumper.
+And it is Class A only up to about 1 W into 8 ohm. Above that the stage works in Class AB as before.
 
-## Verification
-`spice/tran_classa_output.cir` (in `run_all.sh`): AB THD ~1.05 % with ~0.11 A
-idle; Class A THD ~0.0025 % with ~0.49 A idle. Heat budget computed above from the
-0.49 A standing current.
+## What the sheet contains
 
-## Built — variant alongside the AB amp ✅
-`kicad/power_amp_classa.kicad_sch` (generated by `kicad/gen/gen_classa.py`) is a
-**standalone, ERC-clean** Class-A version of the power-amp sheet: the identical
-LM1875 stage **plus** `U_ccs` (LM317 as a constant-current sink, `R_set` = 2.5 Ω
-2 W → `I = 1.25/2.5 = 0.5 A` from `PA_OUT` to GND). It's a **drop-in alternative**
-to the main `power_amp` sheet — the main board stays Class AB; swap this in to go
-Class A.
+`kicad/power_amp_classa.kicad_sch` is a schematic of its own. It has the LM1875 stage of the boards, 22 parts with the same values and connections, because the same code draws both. Three parts are extra:
 
-**Parts the Class-A variant ADDS** over the AB power amp:
-| Ref | Part | Note |
-|-----|------|------|
-| `U_ccs` | **LM317T** (2nd) | wired as a current source; **needs a heatsink** (~7.5 W) |
-| `R_set` | **2.5 Ω 2 W** | sets `I_A` = 1.25/R_set = 0.5 A (use 2.4 Ω E24 ≈ 0.52 A) |
-| heatsink | **≤1.5 °C/W** on both the LM1875 and the LM317 | the ~16 W standing heat splits across the two devices (~8 W each) |
+| Ref | Part | Purpose |
+|---|---|---|
+| `U_ccs` | a second LM317T | draws 0.5 A from `PA_OUT` to `PGND`, all the time |
+| `R_set` | 2.5 Ω, 2 W | sets that current: 1.25 V / 2.5 Ω. The nearest part you can buy is 2.4 Ω, which gives 0.52 A |
+| `J_PAIN` | connector | stands for the output of `IC2-B`, where the signal comes from |
 
-Regenerate: `python3 kicad/gen/gen_classa.py` (writes the `.kicad_sch` + a minimal
-`.kicad_pro`). `kicad-cli sch erc` → **0 violations**.
+KiCad's rule check finds no errors in it. Its extra parts are on no parts list. To write the sheet again:
+
+    python3 kicad/gen/gen_classa.py
+
+## If somebody tries it anyway
+
+- **Insulate the tab of `U_ccs`.** The tab of an LM317 is its output. It is live, 1.25 V above power ground, and needs an insulating kit of its own (pad and shoulder washer). Before the first power-up an ohmmeter must show no connection between tab and heatsink. Bolted bare to grounded metal it shorts `R_set`, and the sink then draws 1.5 A or more.
+- **Heatsinks:** one of 1.5 K/W or better for both chips, or one of 2.5 K/W for the LM1875 and one of 3 K/W for `U_ccs`. Both ways the chips stay below 110 °C (calculated for air of 40 °C and 132 V mains). The heatsink in the boards' parts list is too small for both.
+- **Ground:** the sink returns to power ground, `PGND`, never to signal ground.
+- **Transformer:** the AS-0524 has nothing left at full output, and is over its rating at 132 V mains. Take a larger one with the same voltage.

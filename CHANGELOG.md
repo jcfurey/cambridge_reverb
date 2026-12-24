@@ -3,6 +3,107 @@
 All notable design work on this project. Parts correspond to the structured
 deliverables produced during the design phase.
 
+### Everything checked again: circuit, boards, checks, simulations, parts, documents (2026-12-23)
+Every part, connection, number and script was gone through again, with twenty-two new errata,
+**#44 to #65**. Nothing has been built or measured yet: all figures are calculated or
+simulated. **Circuit and boards have changed. Do not order from files of November 2026.**
+
+**Circuit** (both boards, unless a line says otherwise)
+- **Errata #46 (high) — op-amp inputs stay in range:** half the signal goes into IC3-A, the
+  tank driver and IC2-B, and the gain sits behind them. New `R_ina` 100 k, `R_drvser` 220 k,
+  `R_rf3` 100 k; `R_inb` 1 M → 100 k, `R_mk1` 10 k → 30 k, `R_drv2` 10 k → 4.7 k, `R_mixfb`
+  100 k → 180 k; `C_drvin` gone.
+- **Errata #50 (high) — bang at switch-on:** 28 V before, now
+  [2.9 V](spice/results/full_amp.txt "switch.cold.120V.peak ="). `R_fb` 22 k → 220 k, `R_gain`
+  1 k → 10 k, `C_gain` 22 → 2.2 µF, the six mid-rail resistors 100 k → 4.7 k, new `R_spk_bl`
+  1 k. After a power cut of a few seconds up to
+  [25 V](spice/results/full_amp.txt "switch.after_cut.worst_peak =") remain: after switching
+  off wait half a minute before switching on again.
+- **Errata #51 (high) — supply faults:** new resettable fuse `F2`, `R_zobel` fusible,
+  `C_zobel` film, no tantalum (`C_reg_out1` is 22 µF of aluminium), `R_bleed` right across the
+  reservoir; new `R_mixp` 1 k at pin 5 of IC1.
+- **Errata #47 — reverb:** the tank is driven with a current: `R_drv3` 10 Ω → 1 k, `R_wetmix`
+  100 k → 30 k.
+- **Errata #48 — tremolo:** new `C_dpt` 100 µF, so that DEPTH at zero is off; `R_lfo_fb2`
+  4.7 k → 3.9 k, so that the oscillator starts with every set of parts.
+- **Errata #49 — decoupling:** new `C_byp4`, `C_byp5` 100 nF at IC1 and IC2; `C_byp2` 10 → 47 µF.
+- **Errata #55 — radio and static:** new `C_rf3` 100 pF; on the SMD board the diodes `D_in`
+  and `D_fst`.
+- **Errata #57 —** `R_g1` 1 M → 2.2 M, `R_jb` 10 M → 2.2 M.
+
+**Boards**
+- Both placed and routed again, same outlines, marked REV D 2026-12.
+- **Errata #44 (high) — LM1875:** its leads stand in two rows, and now its holes do too. The
+  chip stands at the edge of the board, tab outwards (#54).
+- **Errata #65 (high) — fuse holder:** its two clips were 2.3 mm too close together, the fuse
+  did not fit in: now the holes for Keystone's clip 3517. No foreign copper under their bare
+  metal, which is live. The wire link `R_spk_rtn` gets an insulating sleeve.
+- **Errata #49, #61, #64 — layout:** 100 nF right at the LM1875's pins; guitar input and volume
+  wiper apart (THT board); inner tracks 2 mm from the edge; no closed ground ring.
+- **Errata #57 — holes:** LM317 1.3 mm, JFET places 1.0 mm (THT board).
+- **Errata #56 — vactrol:** its ends 17.78 mm apart; `K` and `+` printed beside the LED's pads.
+- **Errata #63:** the THT board carries `R_jb`, `R_midb`, `R_mrb_b` and `R_tg` too, nothing is
+  soldered to a jack or a switch; every name stands beside its own part.
+- **Errata #58:** no track that carries power is narrower than 0.5 mm, and a rule holds it.
+- **Errata #61 — schematics:** drawn again without texts on top of each other, pins with their
+  real types, parts linked to the board.
+
+**Checks**
+- **Errata #58 (high) —** the old gate let 358 of 897 (SMD) and 351 of 865 (THT) planted slips
+  through; now none. `verify.py` compares every terminal with a table typed from the data
+  sheets (`kicad/gen/golden/by_hand.txt`) and the design with an accepted reference, and
+  checks package drawings and ratings: 241 rows for the SMD board, 234 for the THT board; it
+  had 90 and 79.
+- **Errata #58, second part —** 71 more faults were planted and 16 still got through; all of them
+  are caught now. The gate reads the copper from the Gerber files themselves and compares it
+  with the schematic, the numbers of the parts JLCPCB fits with its catalogue, and the sheets
+  with what `gen_kicad.py` draws today. The shops' numbers of the parts you buy yourself belong
+  to the accepted reference; whether they were right when accepted, no script can know.
+- The copper audits follow the tracks themselves and calculate with the circuit of the board;
+  the crosstalk audit takes all pairs of nets.
+- New: `gate_selftest.py` (faults planted in the design), `selftest.py` (the build tools),
+  `order_checks.py` (order packages and parts lists).
+- **Errata #61 —** `build.sh` works in a copy; the Gerber file is called `…-NOT-VERIFIED.zip`
+  until the gate has passed. It is called so too when `fab_jlcpcb.py` is run by hand. An unused
+  file in a footprint library no longer changes how the board is routed.
+
+**Simulations**
+- **Errata #59 —** new `spice/full_amp.py`: the whole amplifier from the exported schematic,
+  with its supply, switching on, power cuts and faults.
+- 14 signal decks rewritten for the present circuit, `ac_reverb_recovery.cir` new. New models
+  of the LM1875, LM317, TL07x, the tremolo's parts and the coils, made from the data sheets.
+  The gate compares the values and the wiring of the decks with the schematic and has a limit
+  for every deck.
+- Output [9.7 W](spice/results/full_amp.txt "power.120V.sustained =") at 120 V mains, not 12:
+  the supply sags. Hiss
+  [0.52 mV](spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker="),
+  84.5 dB below that. Hum at idle
+  [0.05 mV](spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") with a typical LM1875.
+- A number in a document that links to a results file is compared with it by the gate.
+
+**Parts and order**
+- **Errata #57 (high) —** parts that did not fit, did not exist or were something else are
+  replaced: fuse clips, `C_main`, `C_filt1`, `C_filt2`, LEDs, sockets, LM317, speed pot.
+  KBP410G is the only bridge that fits, and J113 the only other JFET.
+- `hand_parts.py` holds number, maker and size of every part bought by hand; lists and order
+  READMEs are made from it.
+- The THT board has an order package, `production/tht/`. SMD board: 32 lines, 113 parts placed.
+- Removed from the footprint library: `Wiring_Edge_Array_35`, which no board ever used.
+- The order-number text is gone, JLCPCB no longer offers it.
+
+**Documents**
+- **Errata #45 (critical) —** the advice to lift the mains earth through a capacitor is gone.
+  Part 3 begins with the mains side.
+- **Errata #53 (high) —** the wiring of the old line-reverse switch has to come out before the
+  MID CUT toggle goes in.
+- **Errata #52 (high) —** no trimming of the drains: all three source resistors stay 2.2 k.
+- **Errata #62 —** new `production/BRING-UP.md`: the first power-up in one place, with the
+  values to expect.
+- **Errata #54, #56, #60, #63 —** tabs and heatsink, the marks on the vactrol, the Class-A
+  sheet ("exploration only"), and promises the boards do not keep.
+- Statements in older entries below that were wrong carry a note in brackets. Their figures are
+  those of their day.
+
 ### Ground loops and offsets (2026-11-12)
 - **Errata #37 (high) — output buffer on the tremolo's bias rail.** New
   `spice/tran_tremolo_thump.cir` (the real DC levels, no audio): the LFO pulled
@@ -238,7 +339,8 @@ deliverables produced during the design phase.
 - **Thermal.** Part 5's ≤ 2.5 K/W heatsink confirmed with numbers (Tj 97 °C at 40 °C
   ambient under a worst-case continuous sine; 4 K/W still fine; 8–10 K/W clip-ons reach
   shutdown); a 40 g sink saturates in ~5 min. LM317 0.4–0.5 W bare, bridge 1.2 W,
-  25 VA transformer adequate for music.
+  25 VA transformer adequate for music. *(Corrected 2026-12-23: the AS-0524 is a 50 VA type;
+  the deck had not applied its pulses, errata #54.)*
 - ⚠️ **Errata #23 — JLCPCB.** Both `.kicad_pro` files now carry JLC's 2-layer limits as
   DRC constraints; the stock TO-92 (0.15 mm ring) and LM1875 (0.175 mm) footprints were
   under the 0.18 mm minimum → `TO-92_Inline_Wide` (also the adapter pitch) and 1.5 mm
@@ -305,7 +407,8 @@ deliverables produced during the design phase.
   now writes every result table to **`spice/results/`** (committed evidence):
   JFET drain voltage vs `R_s` across the datasheet Idss/Vp spread (the recovered
   2.2 k suits a *high*-Idss part; a typical one wants ~1.0 k; a 1 mA part cannot
-  reach 8–9 V — errata #15 quantified), tone-pot travel, LFO rate vs speed pot,
+  reach 8–9 V — errata #15 quantified) *(withdrawn 2026-12-23: leave 2.2 k with every JFET,
+  errata #52)*, tone-pot travel, LFO rate vs speed pot,
   Class-A bias vs standing heat / THD, power-amp clean power vs mains ±10 %
   (8.9 / 11.7 / 14.8 W).
 - 🔴 **Errata #19 — the tremolo LFO did not work as recovered.** Sweeping the
@@ -365,7 +468,8 @@ deliverables produced during the design phase.
 - **PCB-AUDIT §1 defects fixed with datasheet-derived project footprints:**
   `TO-220-5_Vertical_P1.70mm_LM1875` (TI NDH0005D inline TO-220-5; 1.1 mm drill,
   **1.45 mm pads → 0.175 mm annular**, was 0.0875 → the 5 `annular_width` DRC
-  errors are gone) and `Bridge_KBP_P3.81mm` (Diodes DS39310 KBP404G–KBP410G:
+  errors are gone) *(corrected 2026-12-23: that package is not inline, its leads stand in two
+  rows, errata #44)* and `Bridge_KBP_P3.81mm` (Diodes DS39310 KBP404G–KBP410G:
   3.81 mm pitch, 1.2 mm drill, pins **+ ~ ~ −**; replaces the `PinHeader_1x04`
   placeholder). The schematic bridge symbol is renumbered to the KBP physical
   order (1=+ 2=~ 3=~ 4=−). One footprint cannot also take a KBU (5.08 mm pitch) —
@@ -427,7 +531,8 @@ deliverables produced during the design phase.
 - Explored running the power amp in **Class A** (AC15-style). Sim
   (`spice/tran_classa_output.cir`): Class A drops crossover THD from ~1.05% to
   ~0.0025% -- the cost is ~16W continuous heat for ~1W of pure Class A (slides to
-  AB beyond), documented in `docs/classA-power-amp.md`.
+  AB beyond), documented in `docs/classA-power-amp.md`. *(Corrected 2026-12-23: these are
+  figures of a bare transistor stage without feedback, not of the LM1875, errata #60.)*
 - Built it as a **variant alongside the AB amp** (user choice): standalone
   ERC-clean `kicad/power_amp_classa.kicad_sch` (gen_classa.py) = the LM1875 stage
   + an LM317 constant-current sink (R_set 2.5R -> 0.5A from output to GND) =>
@@ -436,11 +541,13 @@ deliverables produced during the design phase.
 
 ## Design deliverables
 
+As delivered in June 2026. What has changed since stands in the entries above.
+
 - **Part 1 — Modernization Guide:** all circuit sections, safety.
 - **Part 2 — Full BOM:** Mouser/Digikey part numbers, ASCII schematics.
-- **Part 3 — Wiring harness:** color codes, star grounding, footswitch DIN pinout, troubleshooting tables.
+- **Part 3 — Wiring harness:** star grounding, footswitch DIN pinout, troubleshooting tables. *(Corrected 2026-12-23: "color codes" stood here too; Part 3 never had any.)*
 - **Part 4 — JLCPCB fabrication guide:** KiCad design rules, Gerber export, silkscreen layout.
-- **Part 5 — Thermal & placement:** thermal calcs, component placement floor plan, assembly drawings (LM1875 requires ≤2.5 °C/W heatsink; original bracket suitable).
+- **Part 5 — Thermal & placement:** thermal calcs, component placement floor plan, assembly drawings (LM1875 requires ≤2.5 °C/W heatsink; original bracket suitable). *(Corrected 2026-12-23: 4 °C/W or better, flat at the back; nobody has measured the original bracket, errata #54.)*
 - **Part 6B — SPICE simulations:** guitar-optimized LTspice sims for all six circuit blocks (supersedes original Part 6).
 - **Part 7 — Chassis measurement:** measurement procedure and PCB sizing strategy.
 - **Part 8 — Verified BOM:** in-stock status, alternatives for discontinued parts.
@@ -482,7 +589,8 @@ issues flagged: discontinued JFET part numbers, output coupling cap, and related
   All run under ngspice-42 and reproduce the documented gains/frequencies.
 - **Two findings from running the sims** (folded into errata #15 + cross-check):
   power-amp LF −3 dB is ~17 Hz (input pole, not just C_gain); preamp Rs 2.2 kΩ
-  biases the drain cold at ~12 V — Rs ≈ 1–1.2 kΩ hits the 8–9 V target.
+  biases the drain cold at ~12 V — Rs ≈ 1–1.2 kΩ hits the 8–9 V target. *(Withdrawn
+  2026-12-23: 12 V is right and the target was wrong, errata #52.)*
 
 ### Generated hierarchical schematic (2026-06-14)
 - **Wired KiCad schematic generated** (kicad/): root + 8 hierarchical sheets
@@ -544,6 +652,8 @@ issues flagged: discontinued JFET part numbers, output coupling cap, and related
 ### Roast pass (2026-06-16) — see docs/roast-2026-06-16.md
 - 🔴 **R1 added a MAINS PRIMARY FUSE** (was missing — only a secondary fuse
   existed; a mains-powered amp needs primary fusing). BOM + Part 1 safety/Part 3.
+  *(Corrected 2026-12-23: Part 1 and the BOM had it, Part 3 did not. It has it now, with the
+  whole mains side, errata #45.)*
 - 🔴 **R2 corrected the power spec:** 18 W is unreachable on the 33.5 V single rail
   (needs 17.0 V peak, only 16.75 V available) → real ceiling ~12 W. Fixed Part 1,
   Part 5 thermal, and the availability audit (which I'd built on the bad 18 W).

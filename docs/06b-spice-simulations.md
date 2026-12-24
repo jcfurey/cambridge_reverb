@@ -1,45 +1,61 @@
 # Vox Cambridge Reverb — Part 6B: Guitar-Optimized SPICE Simulations
 
-> Reconstructed document — see `PROVENANCE.md`. The LM1875 power-amp netlist is
-> recovered substantially verbatim. The actual `.cir`/`.asc` source files live
-> in `../spice/`. This supersedes the original Part 6.
+> Reconstructed document — see [`PROVENANCE.md`](PROVENANCE.md). Values and figures are those of the present circuit.
+> All figures are simulated. Nothing has been measured.
 
-## Guitar-optimization parameters (recovered verbatim from project)
-- 100 pF presence rolloff cap at Q2 drain
-- 1 nF feedback cap across LM1875 R_fb → 7.2 kHz bandwidth limit
-- 470 pF treble cap for Vox chime character
-- Guitar pickup model: 3 H / 6 kΩ / 100 pF, with 300 pF cable capacitance
-- 10" speaker model: 105 Hz mechanical resonance + voice-coil inductance
+This part says which components tune the amplifier for a guitar, and how its output stage behaves.
+The list of all simulations, how to run them and how far to trust them: [`spice/README.md`](../spice/README.md).
+Noise, hum, tremolo depth, crosstalk and heat: [Part 6c](06c-noise-hum-crosstalk-thermal.md).
 
-## LM1875 power-amp simulation note
-TI provides no official LTspice model for the LM1875, so it is modeled with
-`UniversalOpamp2` with parameters matched to LM1875 specs (Aol ≈ 100k, GBW ≈
-2.5 MHz, slew ≈ 18 V/µs, Rout ≈ 0.1 Ω), output clipped by the supply rails.
-Supply: +33.5 V single rail, 8 Ω load. Closed-loop gain 23× (27 dB).
+## Parts that shape the sound
 
-The full netlist is in `../spice/power_amp_lm1875.cir`. See that folder's README
-for the list of the six circuit-block simulations.
+| Part | What it does |
+|---|---|
+| `R_lp` 1 k and `C_lp` 22 nF, in front of the LM1875 | Treble roll-off, −3 dB at 7.8 kHz. It takes the harsh top end off |
+| `C_treble` 470 pF, at the VOLUME pot | "Bright cap": keeps the treble when you turn the volume down. It is fitted by hand, so you can leave it out or change it by ear |
+| `C_pres` 100 pF, at the drain of Q2 | A radio filter. It acts at 159 kHz and changes nothing you can hear |
 
-## ngspice companion set + verified results (2026-06-14)
-The original `.cir` is LTspice-flavored (`UniversalOpamp2`, `opamp.sub`). An
-**ngspice-runnable** set was added so the design can be re-verified with an
-open-source tool — `apt install ngspice`, then `cd ../spice && ./run_all.sh`.
-Measured vs. documented:
+**Never solder a capacitor across `R_fb`.** The recovered design had 1 nF there for the treble roll-off.
+With it the LM1875 rings or oscillates ([errata #35](errata.md)). `R_lp` and `C_lp` do that job now.
 
-| Block | Measured (ngspice-42) | Documented |
-|-------|-----------------------|------------|
-| Power-amp gain | 26.66 dB (21.5×: 23× less 0.6 dB in the input filter) | 23× / 27.2 dB ✅ |
-| Power-amp HF −3 dB | 7.68 kHz (input low-pass `R_lp` / `C_lp`, errata #35; was 6.83 kHz with `C_fb_hf`) | ~7.2 kHz ✅ |
-| Power-amp LF −3 dB | 10.9 Hz | "7.2 Hz" — see below ⚠️ |
-| Power-amp phase margin | +68° / +76° (−9° / −1° with the 1 nF across `R_fb`), `ac_pa_stability.cir` | stable ✅ errata #35 |
-| Reverb-driver gain | 20.83 dB (11.0×) | 11× ✅ |
-| MRB peak | 590 Hz (3 × 22 nF; 577 Hz with one 68 nF) | ~610 Hz ✅ |
-| Tremolo LFO | 10.6 Hz (pot 0) … 0.60 Hz (pot max), 1/(2πRC) with the errata #19 network | RC-set ✅ (swept) |
-| Tremolo, no signal, at the speaker (`tran_tremolo_thump.cir`) | LFO feed-through 8 mV pp (was 0.37 V pp); footswitch 5 mV pp (was 2.5 V pp); re-engage after a pause 38 mV pp (was 8.2 V pp) | silent ✅ errata #37 / #38 |
-| Preamp drain | 12.1 V (Rs 2.2 k) | 8–9 V — see below ⚠️ |
-| Tone stack (errata #20) | noon flat −0.2 dB; bass −7.5…+4.9 dB @ 100 Hz; treble −16.5…+5.6 dB @ 10 kHz; MID CUT −9.6 dB @ 796 Hz | James network + gyrator notch ✅ (swept) |
+The simulations use this guitar and this loudspeaker. Both are typical values, not measurements of yours:
 
-Two corrections fell out of running it: the power-amp LF corner is ~17 Hz (the
-input pole adds to `C_gain`; fine for guitar), and the preamp wants Rs ≈ 1–1.2 kΩ
-(not 2.2 kΩ) to hit the 8–9 V drain target. Both are in `errata.md` and
-`../spice/README.md`.
+- Guitar: a single-coil pickup of 6 kΩ and 2.5 H, with 470 pF for its cable.
+- Loudspeaker: 10 inch, 8 ohm, resonance at 105 Hz, with the inductance of its voice coil.
+
+## The output stage
+
+| From `PA_IN` to the loudspeaker | Simulated |
+|---|---|
+| Gain | [26.6 dB](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... 1 kHz="), 21.3 times. `R_fb` and `R_gain` give 23 times; the input filter takes 0.6 dB |
+| Low corner (−3 dB) | [14 Hz](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... SPK_P="); 18 Hz when the electrolytics have lost 20 % |
+| High corner (−3 dB) | 7.8 kHz |
+| At 5 kHz and 20 kHz | −1.5 dB and −8.9 dB |
+
+Three parts make the low corner together: `C_in_pa`, `C_gain` and `C_out`.
+
+### Is it stable?
+
+Phase margin is the reserve before an amplifier oscillates. At 60 degrees and more it is quiet, below about 30 it rings, at 0 it oscillates.
+
+| LM1875 stage | Phase margin |
+|---|---|
+| **As built**, with 0 / 5 / 12 pF of stray capacitance at pin 2 | [80](../spice/results/ac_pa_stability.txt "net=built stray=0 pF ... phase margin=") / 75 / 69 degrees |
+| As built, everything at its worst: chip, stray capacitance, 10 nF of cable | [56](../spice/results/ac_pa_stability.txt "amp=worst net=built stray=12 pF load=speaker_10nf ... phase margin=") degrees |
+| The same chip at a gain of 10, the lowest its data sheet allows | 70 degrees |
+| With 1 nF across `R_fb`, as in the recovered design | 16 degrees; −9 with a poor chip |
+
+`R_zobel` and `C_zobel` are 10 ohm and 100 nF. The data sheet proposes 1 ohm and 0.22 µF.
+The values on the board keep more reserve in the simulation: 67 instead of 48 degrees with an assumed output resistance of 2 ohm.
+The sheet does not give that resistance, so the first board has to show it: look at `PA_OUT` with an oscilloscope ([`production/BRING-UP.md`](../production/BRING-UP.md)).
+
+## How the LM1875 is simulated
+
+Three models are used, all made from its data sheet (TI SNAS524A):
+
+- For gain and bandwidth, a simple amplifier with 90 dB of gain and 5.5 MHz: `spice/models/opamp1p.sub`.
+- For stability, one that follows the sheet's graph of gain and phase: `spice/models/opamp3p.sub`.
+- For output power, switch-on and faults, the circuit inside the chip, transistor by transistor: `spice/models/lm1875.sub`. [`spice/README.md`](../spice/README.md) compares it with the data sheet.
+
+To look around by hand, open `spice/power_amp_lm1875.cir` in LTspice, run it, and click `PA_BREF`, `PA_OUT` and `SPK_P`.
+`PA_OUT` should rest at half the supply, and the loudspeaker should get 10.7 V peak. The file needs no library. It has been tried in ngspice only.

@@ -1,57 +1,93 @@
-# Pre-order checklist — mixed SMD/THT board
+# Checklist: before you pay, when the parcels arrive, before the first power-up
 
-Order settings and file-by-file instructions: `smd/README.md`. Background and the
-JLCPCB design limits: `../docs/04-jlcpcb-fabrication.md`.
+For the board that JLCPCB assembles. What to click, file by file: [`smd/README.md`](smd/README.md). Limits of the boards and
+costs: [docs/04](../docs/04-jlcpcb-fabrication.md). The first tests, in their order: [`BRING-UP.md`](BRING-UP.md).
 
-## Checked by the tools (run `kicad/gen/build.sh smd`, or `kicad/gen/verify.py smd` on an existing build)
+No board of this design has been built yet. Have two of the five boards assembled and finish one before you fit parts to the other.
 
-`kicad/reports/verify-smd.txt` is the last result — 90 of 90 on the committed board.
+## What the tools have checked already
 
-- [x] ERC: 0 violations
-- [x] DRC with JLCPCB's limits and the project rules: 0 errors, 0 warnings, **0 open
-      connections**
-- [x] Schematic and board agree pin for pin; same footprint on every reference
-- [x] Every polarised pad is what its datasheet says (diodes, LEDs, electrolytics,
-      JFETs, BJT, regulator, power amp, bridge, op-amps, vactrol)
-- [x] Clamp diodes reverse-biased; electrolytics the right way round at the DC
-      operating point; rectifier not shorted; supply pins; pot directions; footswitch
-- [x] Star ground: power ground, speaker return and signal ground are three nets joined
-      by `R_spk_rtn` and `R_gnd` only; return-current hum and feedback solved on the
-      routed copper (`kicad/reports/ground-smd.md`); LM1875 feedback resistive, its
-      decoupling and Zobel at the IC
-- [x] Ground loops: no closed loop in any routed net, no ground copper under the mounting
-      hardware, the tank shield loop opened by `R_tg`, wiring mistakes simulated
-      (`kicad/reports/loops-smd.md`)
-- [x] Offsets: every track end on the centre of its pad / via, placement-file centroids
-      on the pad centres, a DC path for every net, supply-trace drops
-      (`kicad/reports/offsets-smd.md`)
-- [x] Every part labelled on the silkscreen at a legal size; wiring pads labelled
-- [x] Project constraints at or above JLCPCB's published limits (re-read 2026-11-11)
-- [x] Ground system: signal / ground / signal / ground with nothing routed on a plane,
-      no slot along a pin row, copper 0.5 mm off the edge, via fence and stitching,
-      a via for every SMD ground pad, through vias only, no stray capacitance in the
-      audio band (`kicad/reports/rf-smd.md`)
-- [x] BOM = pick-and-place file = placed SMD footprints; an LCSC number on every line
-- [x] Gerber zip complete (4 copper layers); drill count = pads + vias
-- [x] SPICE suite runs; schematic values = netlist values
+The circuit against the data sheets, the board against the circuit and against JLCPCB's limits, polarity marks, hole sizes,
+ground system, order package, parts lists and simulations. The result of the last complete run is
+[`kicad/reports/verify-smd.txt`](../kicad/reports/verify-smd.txt). They cannot see your chassis, your transformer, whether a shop's
+order number belongs to the part, or what is really in the parcel. That is what this list is for.
 
-## Yours to check
+## Before you pay for the boards
 
-- [ ] **Chassis measured** — the board is 170 × 105 mm with M3 holes 5 mm in from each
-      corner (errata #9)
-- [ ] **Transformer identified** — centre-tapped (leave `JP_BR` open, CT to the `CT`
-      pad) or single winding (fit `JP_BR`, `CT` pad empty). Never both (errata #26)
-- [ ] `python3 kicad/gen/jlc_parts.py --check` — parts still in stock
-- [ ] **Fuse F1 is a T1.6A** time-lag 5 × 20 mm (errata #33), and the bright cap
-      `C_treble` is on your parts order (hand-fitted, errata #36)
-- [ ] After soldering: **0 Ω between test points `GND` and `PGND`** before first power-up
-- [ ] **Both TO-220 tabs insulated** — meter: LM1875 tab to chassis open, LM317 tab to
-      chassis open (errata #40)
-- [ ] **Wiring follows the eight ground-loop rules** in `docs/03-wiring-harness.md`: one
-      chassis bond, centre tap to `CT` only, insulated speaker jack, one sleeve wire with
-      a metal jack panel
-- [ ] JLCPCB's Gerber viewer matches `smd/cambridge_reverb_smd-top.svg`, every layer
-- [ ] JLCPCB's placement preview: D1 / D2 cathodes, Q1 / Q2 / Q_rec / Q_trem orientation
-- [ ] Mains side: fused IEC inlet (T800 mA at 120 V), earth bonded to the chassis —
-      not on this board, and not optional (roast R1)
-- [ ] Footswitch pedal: each button shorts its line to the common (errata #27)
+- [ ] **The package is the checked one.** The last line of `kicad/reports/verify-smd.txt` says that all checks passed, and
+      `sha256sum production/smd/cambridge_reverb_smd-gerbers.zip` prints the number that stands beside this file name in the first lines of
+      the report. The word FAIL or INCOMPLETE there, or a zip whose name ends in `-NOT-VERIFIED`: do not order; run
+      `kicad/gen/build.sh smd --no-route`. It makes the package of this board again and checks it; if a check fails, the last lines name it.
+- [ ] **The parts that JLCPCB fits are in stock, and the order numbers are right:** `python3 kicad/gen/jlc_parts.py --check` asks JLCPCB about
+      each of them. Replacements for the scarce ones are in `smd/README.md`.
+- [ ] **The chassis is measured** ([docs/07](../docs/07-chassis-measurement.md)):
+  - Board 170 × 105 mm, four 3.2 mm holes for M3 on a rectangle of 160 × 95 mm, 5 mm in from the edges. (Hand-soldered board: 190 × 115 mm,
+    holes 180 × 105 mm.) For a drilling template print `smd/cambridge_reverb_smd-assembly.pdf` at 62.5 % (it is drawn 1.6 : 1) and check
+    the 160 mm with a ruler.
+  - Height: `C_main` stands 42 mm above the board, with 10 mm standoffs 54 mm above the floor of the chassis.
+  - Behind the edge with `IC_PA`: a strip about 26 mm deep and 105 mm long for the heatsink, which is 76 mm tall
+    ([docs/05](../docs/05-thermal-placement.md)).
+- [ ] **The old transformer is good** ([docs/03](../docs/03-wiring-harness.md#transformer)), all tested with the plug out: it is made for your mains
+      voltage, it has a centre tap (ohmmeter), and it has passed an insulation test at 500 V: primary to secondary and both to the core at least
+      10 MΩ. If you have no insulation tester, let someone test it, or order the AS-0524. **Do not connect it to the mains yet:** its voltage is
+      measured when the new mains side is finished. The board is the same for both transformers; `JP_BR` stays open (errata #26).
+- [ ] **The other old parts that stay have passed the checks** in [docs/08](../docs/08-verified-bom.md): reverb tank, pots, loudspeaker, MRB inductor,
+      jacks, pedal. What fails is ordered now as well: group "only if the original part is missing or unfit" of the parts list.
+- [ ] **Options that are easy to get wrong:** Mark on PCB = Remove Mark; stack-up JLC04161H-7628 with 0.5 oz inner copper; PCBA Economic, Top
+      Side, 2 pieces; Confirm Production file and Confirm Parts Placement = Yes, **both with "Do not confirm automatically"**.
+- [ ] **JLCPCB's Gerber viewer** shows the same as the six pictures `smd/cambridge_reverb_smd-view-*.svg`, layer by layer.
+- [ ] **The placement preview** is for reference only: see that all parts lie on the board, nothing more. Do not change the placement file because
+      a part looks turned here.
+- [ ] **The parts you solder** are ordered from [`bom/bom-smd-grouped.csv`](../bom/bom-smd-grouped.csv). Begin with the VTL5C1 and buy two: no large distributor
+      has it, the list names two dealers, and there is no replacement for it. Before you pay, compare the maker's part number of every line in
+      the shopping cart with the list; the LM1875 needs exactly the ending that stands there.
+
+## After you have paid
+
+The files that count are made by JLCPCB's engineers after the order. An e-mail tells you when they lie in "Order History". Without "Do not confirm
+automatically" JLCPCB goes on by itself: 48 hours after the production file is ready, 72 hours after the placement file is ready.
+
+- [ ] **Confirm Production File:** download it, open the Gerber files of its folder `ok` in a Gerber viewer, and compare them with the six pictures
+      once more.
+- [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1` and `D2`: the "−" (cathode) at the `K`. `Q1`, `Q2`, `Q_rec` and `Q_trem`:
+      the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
+      and write what is right.
+
+## When the parts arrive
+
+- [ ] `IC_PA`: the leads stand in two rows, 4.0 mm apart.
+- [ ] `VTL1`: which lead is marked `+`? That is the anode of the LED. The bevelled corner of the case does not tell you (errata #56). No mark, or only
+      a coloured dot: find the anode with a diode tester. Then 9 V through 1 kΩ into the LED: the cell falls from above 1 MΩ to about 1 kΩ.
+- [ ] SPEED pot: the resistance of *both* halves rises when you turn it the same way. If one rises and one falls, it is a balance pot: wrong part.
+- [ ] Lead spacing: `C_main` 7.5 mm (can 18 mm), `C_out` 7.5 mm (16 mm), `C_filt1` and `C_filt2` 5.0 mm (12.5 mm).
+- [ ] `LED_rate` and `LED_lim` are plain red: 1.6 to 1.9 V on the diode tester, the black probe on the shorter lead (the cathode, `K`).
+- [ ] Fuses: `F1` on the board T1.6A; mains fuse T800 mA at 120 V (T400 mA at 230 V).
+
+## When the boards arrive
+
+- [ ] Look and measure, before you solder: [BRING-UP](BRING-UP.md), step 1. Boards that were not assembled may come with tin on their pads: no fault.
+
+## Before the first power-up
+
+- [ ] All holes in the chassis are drilled, those for the heatsink too, and every chip of metal is out
+      ([docs/05](../docs/05-thermal-placement.md#order-of-work)).
+- [ ] Mains side finished and tested without the board, as in [docs/03](../docs/03-wiring-harness.md#test-it-before-the-board-is-connected): three-core cord,
+      earth on its own stud, fuse in the line wire, line-reverse switch and its capacitor removed. The transformer gives at most 26 V AC from each
+      end to the tap at 120 V mains, with nothing connected. If it gives more, order the AS-0524.
+- [ ] Hand parts soldered and measured again: 0 Ω between `GND` and `PGND` ([BRING-UP](BRING-UP.md), step 2).
+- [ ] Heatsink here, with the two angle brackets that fasten it to the chassis (`HS_FIX`) and the insulating kit
+      ([docs/05](../docs/05-thermal-placement.md)). The LM1875 never runs without it.
+- [ ] At hand: load resistor, series lamp in a covered holder, terminal strip, safety glasses, and a lead for the test tone (3.5 mm plug, 1 kΩ,
+      220 Ω). Only the load resistor is on the parts list. Wear the glasses when you switch on for the first time: an electrolytic capacitor that
+      is turned round can burst. Then [BRING-UP](BRING-UP.md), step 3.
+
+## Only you can decide or do this
+
+- [ ] Mains side: inlet with a fuse drawer, or the original cord entry with a panel fuse holder (`MAINS_A` or `MAINS_B` in the parts list,
+      and the small parts `MAINS_SMALL`).
+- [ ] A ready-made relay module that protects the loudspeaker: recommended if the old loudspeaker matters to you ([BRING-UP](BRING-UP.md), step 10).
+- [ ] Input 3: leave it unwired, or use it as a line output ([docs/03](../docs/03-wiring-harness.md)).
+- [ ] The wiring keeps to the ground-loop rules in [docs/03](../docs/03-wiring-harness.md).
+- [ ] **Before anybody plays:** the socket has a working earth (a plug-in socket tester shows it), and there is less than 0.5 Ω from the earth pin of
+      the plug to the sleeve of input 1 ([BRING-UP](BRING-UP.md), step 7). The insulation of the LM1875's tab was measured earlier in that step, before
+      the jacks went into the panel. Now the meter shows 0 Ω from tab to chassis in any case.
