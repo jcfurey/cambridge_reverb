@@ -1,3 +1,31 @@
+# ####################################################################
+# SUPERSEDED: HISTORY ONLY. Do not build, buy, wire or simulate from this file.
+# ####################################################################
+# It holds the recovered notes of the FIRST design, from before errata #17 to #65: a different
+# circuit on a two-layer board. Some of its values do harm in the present amplifier:
+#
+#   in these notes                              today (reason: docs/errata.md)
+#   ------------------------------------------  -----------------------------------------------
+#   R_fb 22K, R_gain 1K, C_gain 22uF            220k, 10k, 2.2uF: the old values give 28 V at the
+#                                               loudspeaker at every switch-on (#50)
+#   R_bias1/R_bias2 straight on LM1875 pin 1    through R_bias3, with C_bref to ground (#21)
+#   one "GND" for everything                    GND, PGND and SPK_N, joined at one place (#32)
+#   R_drv3 10R in front of the tank             1k: the tank is a coil (#47)
+#   dry and reverb joined at the pot's wiper    summing amplifier
+#   Wien bridge with one 500K pot, 1N4148       dual 250k pot (#19), two red LEDs as limiter (#22)
+#   MRB in series with the signal               switched by the footswitch (#27)
+#   board 155x90 mm                             the parts do not fit on it (#9)
+#   "match original 25-5274-2 positions"        nobody has measured them; the holes are 5 mm in
+#                                               from the corners
+#   trace widths and vias                       were meant for two layers
+#
+# The present design:
+#   circuit      kicad/gen/gen_kicad.py, function build(); how to read it: kicad/SCHEMATIC-BUILD.md
+#   parts        bom/bom-smd.csv, bom/bom.csv
+#   boards       kicad/PCB-NOTES.md
+#   reasons      docs/errata.md
+# ####################################################################
+
 # Vox Cambridge Reverb — KiCad netlist notes
 # Recovered substantially verbatim from the source conversation.
 # Per-sheet component lists and connections. Verify against Part 2 / SPICE.

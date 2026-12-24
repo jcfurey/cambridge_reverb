@@ -439,7 +439,7 @@
     (uuid 6d6e5e40-40c1-5022-b5e2-45db37287d41)
     (property "Reference" "U_ccs" (at 69.84 205.18 0) (effects (font (size 1.27 1.27)) (justify left)))
     (property "Value" "LM317T" (at 69.84 207.13 0) (effects (font (size 1.27 1.27)) (justify left)))
-    (property "Footprint" "Package_TO_SOT_THT:TO-220-3_Vertical" (at 66.04 213.36 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Footprint" "cambridge_reverb:TO-220-3_Vertical_D1.3mm" (at 66.04 213.36 0) (effects (font (size 1.27 1.27)) hide))
     (pin "3" (uuid 2183f031-a6f7-5a40-b42c-d3cf413bb929))
     (pin "2" (uuid ec583879-4c4a-54d8-9fc8-fec90263a9b7))
     (pin "1" (uuid f6c8afd4-b704-5917-bce6-65fe180cd725))

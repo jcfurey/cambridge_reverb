@@ -1,6 +1,6 @@
 # Ground-return audit -- kicad/cambridge_reverb.kicad_pcb
 
-Board 190 x 115 mm. Signal-ground copper on F.Cu, In1.Cu, B.Cu, joined by 373 ground vias, solved on a 0.25 mm grid; the routed ground nets as the tracks they are (872693 nodes in all). Gains and impedances from the board's own part values, all controls at maximum. Calculated, not measured: copper resistances are good to about 10 %, the hum figures to a factor of two.
+Board 190 x 115 mm. Signal-ground copper on F.Cu, In1.Cu, B.Cu, joined by 354 ground vias, solved on a 0.25 mm grid; the routed ground nets as the tracks they are (871801 nodes in all). Gains and impedances from the board's own part values, all controls at maximum. Calculated, not measured: copper resistances are good to about 10 %, the hum figures to a factor of two.
 
 Ground system: GND, PGND, SPK_N, TANK_G -- 4 nets, joined only by R_spk_rtn (SPK_N - PGND) and R_gnd (SPK_N - GND) and R_tg (TANK_G - GND). The planes carry signal ground only.
 
@@ -21,27 +21,27 @@ At idle the ripple drives 0.51 mA rms through the 100 R pre-filter into C_filt1 
 | what the ripple goes through | standard build | with C_s1 / C_s2 fitted |
 |---|---:|---:|
 | the ground copper, as charging pulses | < 0.1 | < 0.1 |
-| the planes and R_gnd, as the pre-filter's current; R_gnd = 0 / 20 / 50 mohm | 4.2 / 14 / 29 | 13 / 23 / 38 |
+| the planes and R_gnd, as the pre-filter's current; R_gnd = 0 / 20 / 50 mohm | 1.3 / 11 / 26 | 8.3 / 17 / 32 |
 | the LM1875's bias divider, R_bias1 / R_bias2 with C_bref | 61 | 61 |
 | the LM317 (64 dB, the older die) and what the preamp does with it | 0.91 | 5.6 |
 | the LM1875 itself, typical chip (95 dB) | 21 | 21 |
-| **all of it, typical chip**, R_gnd = 0 / 20 / 50 mohm | **78 / 72 / 66** | **74 / 68 / 62** |
-| all of it with an LM1875 at the data sheet's tested limit (52 dB) | 3100 | 3000 |
+| **all of it, typical chip**, R_gnd = 0 / 20 / 50 mohm | **81 / 74 / 67** | **78 / 71 / 64** |
+| all of it with an LM1875 at the data sheet's tested limit (52 dB) | 3100 | 3100 |
 
 What dominates with a typical chip: the LM1875's bias divider (R_bias1 / R_bias2 with C_bref). A chip at the tested limit would by itself be 3 mV, more than everything the layout does; the typical one is 43 dB better. R_gnd is a 0 ohm chip (50 mohm at most, typically 20), which is why its line is a range. What comes over it partly cancels what comes through the bias divider, so the sum falls where that line rises.
 
-In sound, with a loudspeaker of 97 dB / W / m: about -12 dB(A) at 1 m (with C_s1 / C_s2 -12), -101 dB below full power.
+In sound, with a loudspeaker of 97 dB / W / m: about -11 dB(A) at 1 m (with C_s1 / C_s2 -12), -101 dB below full power.
 
 ## What one ampere of each current does
 
 | current | from - to | between the two pads | at the loudspeaker, 100 Hz (standard / C_s1, C_s2) | largest shares, each against the feedback ground |
 |---|---|---:|---:|---|
 | reservoir charging pulses, centre-tapped transformer (default build) | C_main.2 - T1.2 | 25 mohm | < 0.1 uV / < 0.1 uV | none over 0.1 uV |
-| reservoir charging pulses, single winding + JP_BR fitted | C_main.2 - JP_BR.2 | 30 mohm | < 0.1 uV / < 0.1 uV | none over 0.1 uV |
-| ripple current of the 100 R / 2000 uF pre-filter | C_filt1.2 - C_main.2 | 52 mohm | 28 mV / 45 mV | `J_IN1.2` 210 mV, `C_s1.2` 180 mV, `LS1.2` 28 mV |
-| loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir) | LS1.2 - C_main.2 | 58 mohm | -- | 35 mohm in series with the loudspeaker |
-| loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker) | LS1.2 - IC_PA.3 | 89 mohm | -- | 35 mohm in series with the loudspeaker |
+| reservoir charging pulses, single winding + JP_BR fitted | C_main.2 - JP_BR.2 | 52 mohm | < 0.1 uV / < 0.1 uV | none over 0.1 uV |
+| ripple current of the 100 R / 2000 uF pre-filter | C_filt1.2 - C_main.2 | 36 mohm | 22 mV / 33 mV | `J_IN1.2` 230 mV, `C_s1.2` 200 mV, `C_pre.2` 31 mV |
+| loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir) | LS1.2 - C_main.2 | 26 mohm | -- | 15 mohm in series with the loudspeaker |
+| loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker) | LS1.2 - IC_PA.3 | 58 mohm | -- | 15 mohm in series with the loudspeaker |
 
 ## Loudspeaker current fed back into the amplifier
 
-Gain round the loop through the ground copper, 50 Hz to 20 kHz: -98 dB (with C_s1 / C_s2 -97 dB). The LM1875's ground pin moves with the loudspeaker current; the chip rejects that by 83 dB typically and 52 dB at the tested limit, which makes -94 dB and -68 dB. 0 dB would oscillate; below -40 dB it changes nothing by more than 1 %.
+Gain round the loop through the ground copper, 50 Hz to 20 kHz: -104 dB (with C_s1 / C_s2 -103 dB). The LM1875's ground pin moves with the loudspeaker current; the chip rejects that by 83 dB typically and 52 dB at the tested limit, which makes -97 dB and -70 dB. 0 dB would oscillate; below -40 dB it changes nothing by more than 1 %.

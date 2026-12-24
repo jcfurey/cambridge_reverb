@@ -10,8 +10,8 @@
   "B.Cu"
  ],
  "cell_mm": 0.25,
- "nodes": 872693,
- "ground_vias": 373,
+ "nodes": 871801,
+ "ground_vias": 354,
  "floating_copper_pieces": 0,
  "nets": [
   "GND",
@@ -80,15 +80,15 @@
    "what": "reservoir charging pulses, single winding + JP_BR fitted",
    "src": "C_main.2",
    "snk": "JP_BR.2",
-   "mohm": 30.0,
+   "mohm": 52.0,
    "uV_per_A": {
-    "std": 0.0011,
-    "hot": 0.0012
+    "std": 0.0014,
+    "hot": 0.0015
    },
    "largest": [
     [
      "T1.2",
-     0.0012
+     0.0015
     ]
    ]
   },
@@ -96,23 +96,23 @@
    "what": "ripple current of the 100 R / 2000 uF pre-filter",
    "src": "C_filt1.2",
    "snk": "C_main.2",
-   "mohm": 52.0,
+   "mohm": 36.0,
    "uV_per_A": {
-    "std": 28000.0,
-    "hot": 45000.0
+    "std": 22000.0,
+    "hot": 33000.0
    },
    "largest": [
     [
      "J_IN1.2",
-     210000.0
+     230000.0
     ],
     [
      "C_s1.2",
-     180000.0
+     200000.0
     ],
     [
-     "LS1.2",
-     28000.0
+     "C_pre.2",
+     31000.0
     ]
    ]
   },
@@ -120,75 +120,75 @@
    "what": "loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir)",
    "src": "LS1.2",
    "snk": "C_main.2",
-   "mohm": 58.0,
-   "series_mohm": 35.0
+   "mohm": 26.0,
+   "series_mohm": 15.0
   },
   "speaker-IC": {
    "what": "loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker)",
    "src": "LS1.2",
    "snk": "IC_PA.3",
-   "mohm": 89.0,
-   "series_mohm": 35.0
+   "mohm": 58.0,
+   "series_mohm": 15.0
   }
  },
  "hum": {
   "std": {
    "pulses_uV": 0.00021,
    "link_uV": [
-    4.2,
-    14.0,
-    29.0
+    1.3,
+    11.0,
+    26.0
    ],
    "bias_uV": 61.0,
    "regulator_uV": 0.91,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    78.0,
-    72.0,
-    66.0
+    81.0,
+    74.0,
+    67.0
    ],
-   "worst_uV": 78.0,
+   "worst_uV": 81.0,
    "limit_chip_uV": 3100.0,
    "dominant": "the LM1875's bias divider (R_bias1 / R_bias2 with C_bref)",
    "dB_re_full_power": -101,
-   "dBA_1m": -12
+   "dBA_1m": -11
   },
   "hot": {
-   "pulses_uV": 0.00022,
+   "pulses_uV": 0.00023,
    "link_uV": [
-    13.0,
-    23.0,
-    38.0
+    8.3,
+    17.0,
+    32.0
    ],
    "bias_uV": 61.0,
    "regulator_uV": 5.6,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    74.0,
-    68.0,
-    62.0
+    78.0,
+    71.0,
+    64.0
    ],
-   "worst_uV": 74.0,
-   "limit_chip_uV": 3000.0,
+   "worst_uV": 78.0,
+   "limit_chip_uV": 3100.0,
    "dominant": "the LM1875's bias divider (R_bias1 / R_bias2 with C_bref)",
-   "dB_re_full_power": -102,
+   "dB_re_full_power": -101,
    "dBA_1m": -12
   }
  },
  "feedback": {
   "std": {
-   "planes_dB": -97.6,
+   "planes_dB": -103.6,
    "at_Hz": 50.0,
-   "typical_dB": -94.6,
-   "limit_dB": -68.2
+   "typical_dB": -97.0,
+   "limit_dB": -70.1
   },
   "hot": {
-   "planes_dB": -96.7,
+   "planes_dB": -102.6,
    "at_Hz": 50.0,
-   "typical_dB": -94.2,
-   "limit_dB": -68.2
+   "typical_dB": -97.0,
+   "limit_dB": -70.1
   }
  }
 }

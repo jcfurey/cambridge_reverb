@@ -11,7 +11,7 @@ MMBT3904 NPN SOT-23,Q_trem,SOT-23,C20526,Jiangsu Changjing (JSCJ),MMBT3904,basic
 10k 1% 0805,"R_b2,R_d1,R_d2,R_fx_pad,R_gain,R_j1,R_j2,R_lfo_fb1,R_mid,R_mk2,R_mrb_ser,R_rec1,R_trem1",0805,C17414,UNI-ROYAL,0805W8F1002T5E,basic
 15k 1% 0805,"R_lfo_ser,R_lfo_sh",0805,C17475,UNI-ROYAL,0805W8F1502T5E,basic
 1M 1% 0805,"R_fs_mrb,R_g2,R_midb,R_mrb_b,R_rec_bias",0805,C17514,UNI-ROYAL,0805W8F1004T5E,basic
-1k 1% 0805,"R_drv3,R_j4,R_lp,R_qb,R_rf1,R_rf2",0805,C17513,UNI-ROYAL,0805W8F1001T5E,basic
+1k 1% 0805,"R_drv3,R_j4,R_lp,R_mixp,R_qb,R_rf1,R_rf2",0805,C17513,UNI-ROYAL,0805W8F1001T5E,basic
 220k 1% 0805,"R_drvbias,R_drvser,R_fb,R_tb",0805,C17556,UNI-ROYAL,0805W8F2203T5E,basic
 22k 1% 0805,"R_bias1,R_bias2,R_bias3",0805,C17560,UNI-ROYAL,0805W8F2202T5E,basic
 3.9k 1% 0805,R_lfo_fb2,0805,C17614,UNI-ROYAL,0805W8F3901T5E,basic

@@ -4,25 +4,25 @@ Calculated from the board file, not measured. Tracks as they are, planes on a 0.
 
 ## 1. Closed loops in the routed copper
 
-91 routed nets checked, side-by-side contact included (signal ground is a mesh by design and is not one of them). **None contains a closed loop.**
+92 routed nets checked, side-by-side contact included (signal ground is a mesh by design and is not one of them). **None contains a closed loop.**
 
 ## 2. The big current loops, through the actual tracks
 
 | loop | enclosed area | copper in the loop | its resistance (limit) | narrowest copper | thinnest via |
 |---|---:|---:|---:|---|---|
-| reservoir charging, half-cycle 1 | 5.2 cm2 | 104 mm | 55 mohm (80) | 0.023 mm2: 1.5 mm on In2.Cu in AC1 at (167, 82) | none in the way |
-| reservoir charging, half-cycle 2 | 3.6 cm2 | 102 mm | 54 mohm (80) | 0.023 mm2: 1.5 mm on In2.Cu in AC2 at (170, 83) | none in the way |
-| loudspeaker, positive half (reservoir -> IC -> speaker -> reservoir) | 12.1 cm2 | 254 mm | 130 mohm (250) | 0.023 mm2: 1.5 mm on In2.Cu in +33V5 at (137, 17) | none in the way |
-| loudspeaker, negative half (C_out -> IC -> speaker) | 17.9 cm2 | 249 mm | 130 mohm (250) | 0.023 mm2: 1.5 mm on In2.Cu in SPK_N at (139, 79) | none in the way |
+| reservoir charging, half-cycle 1 | 1.8 cm2 | 106 mm | 48 mohm (80) | 0.023 mm2: 1.5 mm on In2.Cu in AC1 at (167, 82) | none in the way |
+| reservoir charging, half-cycle 2 | 4.6 cm2 | 104 mm | 54 mohm (80) | 0.023 mm2: 1.5 mm on In2.Cu in AC2 at (172, 84) | none in the way |
+| loudspeaker, positive half (reservoir -> IC -> speaker -> reservoir) | 6.3 cm2 | 239 mm | 120 mohm (250) | 0.023 mm2: 1.5 mm on In2.Cu in SPK_P at (130, 78) | 0.057 mm2: 1 mm drill in SPK_P at (143, 55) |
+| loudspeaker, negative half (C_out -> IC -> speaker) | 4.2 cm2 | 222 mm | 120 mohm (250) | 0.023 mm2: 1.5 mm on In2.Cu in PGND at (148, 30) | 0.057 mm2: 1 mm drill in SPK_P at (143, 55) |
 
 The copper sections are per whole loop current; limits 0.02 mm2 in a track, 0.03 mm2 of plating in a via.
-At idle (0.24 A rms of ripple current) the charging loop makes 0.025 uT at 10 cm. For scale: the mains transformer's own stray field there is of the order of 1 uT (toroid) to 10-50 uT (EI core).
+At idle (0.24 A rms of ripple current) the charging loop makes 0.022 uT at 10 cm. For scale: the mains transformer's own stray field there is of the order of 1 uT (toroid) to 10-50 uT (EI core).
 
 ### Power ground as a star at the reservoir
 
 Charging current from `T1.2` to the reservoir's minus (`C_main.2`) runs over 25 mohm of its own. Copper it shares with the other power-ground pads (limit 1 mohm): `IC_PA.3` 0, `R_spk_rtn.2` 0, `C_byp1.2` 0, `C_byp2.2` 0, `C_zobel.2` 0, `D2.2` 0, `R_bleed.2` 0.
 
-Charging current from `JP_BR.2` to the reservoir's minus (`C_main.2`) runs over 30 mohm of its own. Copper it shares with the other power-ground pads (limit 1 mohm): `IC_PA.3` 0, `R_spk_rtn.2` 0, `C_byp1.2` 0, `C_byp2.2` 0, `C_zobel.2` 0, `D2.2` 0, `R_bleed.2` 0.
+Charging current from `JP_BR.2` to the reservoir's minus (`C_main.2`) runs over 52 mohm of its own. Copper it shares with the other power-ground pads (limit 1 mohm): `IC_PA.3` 0, `R_spk_rtn.2` 0, `C_byp1.2` 0, `C_byp2.2` 0, `C_zobel.2` 0, `D2.2` 0, `R_bleed.2` 0.
 
 ## 3. Decoupling, along the copper
 
@@ -37,10 +37,10 @@ Lengths are those of the track between the pads; what runs inside a pad or a via
 | supply pin | nearest capacitor | along the rail (limit) | ground pin to capacitor, over the plane (limit) |
 |---|---|---:|---:|
 | IC1.8 | C_byp4 (100nF/100V) | 2.3 mm (30) | 18.4 mm (25) |
-| IC2.8 | C_byp5 (100nF/100V) | 6.4 mm (30) | 13.7 mm (25) |
-| IC3.4 | C_byp3 (100nF/100V) | 15.8 mm (30) | 11.9 mm (25) |
-| U1.3 | C_reg_in (10uF/50V) | 13.8 mm (25) | -- |
-| U1.2 | C_reg_out1 (47uF/25V) | 38.9 mm (35) | -- |
+| IC2.8 | C_byp5 (100nF/100V) | 14.1 mm (30) | 7.8 mm (25) |
+| IC3.4 | C_byp3 (100nF/100V) | 8.1 mm (30) | 11.9 mm (25) |
+| U1.3 | C_reg_in (10uF/50V) | 15.5 mm (25) | -- |
+| U1.2 | C_reg_out1 (22uF/50V) | 9 mm (35) | -- |
 
 ## 4. Copper under the mounting hardware
 
@@ -53,18 +53,20 @@ Lengths are those of the track between the pads; what runs inside a pad or a via
 
 Outer layers need 3.5 mm (a 7 mm washer); the inner plane cannot be touched.
 
+The clips of the fuse holder are bare metal and lie flat on the board. Copper of another net on the component side under a clip, or within 0.3 mm of it: `F1.1` (VRAW) none; `F1.2` (+33V5) none.
+
 ## 5. Wiring mistakes, simulated
 
 One off-board connection added to the board as built; same supply ripple, same speaker current.
 
 | | hum at the speaker, idle (standard / hot) | speaker current fed back through the grounds (standard / hot) |
 |---|---:|---:|
-| **as built** | 72 uV / 68 uV | -98 dB / -97 dB |
-| LM1875 tab bare on the chassis (IC_PA.3 - J_IN1.2, 10 mohm) | 67 uV / 1 mV | -31 dB / -8 dB |
-| metal speaker jack on the chassis (LS1.2 - J_IN1.2, 10 mohm) | 57 uV / 840 uV | -33 dB / -10 dB |
-| transformer centre tap also to the chassis (T1.2 - J_IN1.2, 10 mohm) | 18 mV / 270 mV | -38 dB / -14 dB |
-| chassis bonded twice (jacks AND the chassis pad) (TP_GND_PSU.1 - J_IN1.2, 5 mohm) | 76 uV / 130 uV | -98 dB / -97 dB |
-| both reverb-cable shields soldered (the tank joins them) (REV1.2 - REV1.4, 40 mohm) | 72 uV / 68 uV | -98 dB / -97 dB |
+| **as built** | 74 uV / 71 uV | -104 dB / -103 dB |
+| LM1875 tab bare on the chassis (IC_PA.3 - J_IN1.2, 10 mohm) | 60 uV / 840 uV | -31 dB / -8 dB |
+| metal speaker jack on the chassis (LS1.2 - J_IN1.2, 10 mohm) | 67 uV / 1.1 mV | -37 dB / -13 dB |
+| transformer centre tap also to the chassis (T1.2 - J_IN1.2, 10 mohm) | 23 mV / 340 mV | -42 dB / -19 dB |
+| chassis bonded twice (jacks AND the chassis pad) (TP_GND_PSU.1 - J_IN1.2, 5 mohm) | 78 uV / 130 uV | -104 dB / -103 dB |
+| both reverb-cable shields soldered (the tank joins them) (REV1.2 - REV1.4, 40 mohm) | 74 uV / 71 uV | -104 dB / -103 dB |
 
 0 dB is oscillation. Within about 10 % and 1 dB of what a finer grid gives; the wiring's own resistance is assumed, and the real one decides.
 
@@ -80,11 +82,11 @@ A stray field drives a current round any closed ground loop. Reference field: 1 
 
 | loop, IF it is closed | pads, resistance on the board | whole loop | per mA, through the board's copper (hot) | per mA, in the off-board conductor that carries signal (hot) | at the speaker for the reference field (hot) | keep it open by |
 |---|---|---:|---:|---:|---:|---|
-| two input-jack sleeves joined by a metal panel | J_IN1.2 - J_IN2.2, 1.6 mohm | 12 mohm | 220 uV (2.6 mV) | 1.4 mV (17 mV), 5 mohm | **450 uV** (5.3 mV) | non-insulated jacks: ONE sleeve wire to the board (the panel joins the sleeves); insulated jacks: all three |
+| two input-jack sleeves joined by a metal panel | J_IN1.2 - J_IN2.2, 1.5 mohm | 12 mohm | 220 uV (2.6 mV) | 1.4 mV (17 mV), 5 mohm | **450 uV** (5.3 mV) | non-insulated jacks: ONE sleeve wire to the board (the panel joins the sleeves); insulated jacks: all three |
 | the sleeves of input jacks 1 and 3 joined by the panel | J_IN1.2 - J_IN3.2, 1.8 mohm | 12 mohm | 250 uV (2.9 mV) | 1.4 mV (17 mV), 5 mohm | **450 uV** (5.3 mV) | as above |
-| the two reverb-tank cable shields joined at the tank (4FB2A1C: both connectors grounded) | REV1.2 - REV1.4, 10000 mohm | 10000 mohm | 290 uV (380 uV) | 11 mV (11 mV), 40 mohm | **3.5 uV** (3.5 uV) | R_tg (10 ohm) in the input shield's return: solder both shields, run the two cables together |
-| the same with R_tg bridged by a wire | REV1.2 - REV1.4, 110 mohm | 190 mohm | 290 uV (380 uV) | 11 mV (11 mV), 40 mohm | **180 uV** (180 uV) | leave R_tg alone |
+| the two reverb-tank cable shields joined at the tank (4FB2A1C: both connectors grounded) | REV1.2 - REV1.4, 10000 mohm | 10000 mohm | 300 uV (320 uV) | 11 mV (11 mV), 40 mohm | **3.5 uV** (3.5 uV) | R_tg (10 ohm) in the input shield's return: solder both shields, run the two cables together |
+| the same with R_tg bridged by a wire | REV1.2 - REV1.4, 50 mohm | 130 mohm | 300 uV (320 uV) | 11 mV (11 mV), 40 mohm | **270 uV** (270 uV) | leave R_tg alone |
 | chassis bonded at the input jacks and again at the chassis pad | J_IN1.2 - TP_GND_PSU.1, 2.4 mohm | 12 mohm | 330 uV (3.8 mV) | 1.4 mV (17 mV), 5 mohm | **450 uV** (5.3 mV) | ONE chassis bond: the jacks if they are not insulated, otherwise the chassis pad |
-| footswitch cable shield / DIN shell on the chassis | FS1.4 - J_IN1.2, 2.2 mohm | 12 mohm | 330 uV (3.7 mV) | -- | **85 uV** (950 uV) | DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell |
-| volume-pot case soldered to its ground lug (case on the panel) | POT_VOL.1 - J_IN1.2, 2.1 mohm | 12 mohm | 300 uV (3.4 mV) | -- | **77 uV** (870 uV) | do not solder pot lugs to pot cases; the panel already holds the cases at chassis potential |
-| reverb-pot case soldered to its ground lug | POT_REV.1 - J_IN1.2, 2.4 mohm | 12 mohm | 350 uV (3.7 mV) | -- | **88 uV** (950 uV) | as above |
+| footswitch cable shield / DIN shell on the chassis | FS1.4 - J_IN1.2, 2.3 mohm | 12 mohm | 340 uV (3.8 mV) | -- | **86 uV** (960 uV) | DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell |
+| volume-pot case soldered to its ground lug (case on the panel) | POT_VOL.1 - J_IN1.2, 2.1 mohm | 12 mohm | 290 uV (3.4 mV) | -- | **76 uV** (880 uV) | do not solder pot lugs to pot cases; the panel already holds the cases at chassis potential |
+| reverb-pot case soldered to its ground lug | POT_REV.1 - J_IN1.2, 2.4 mohm | 12 mohm | 350 uV (3.8 mV) | -- | **89 uV** (960 uV) | as above |
