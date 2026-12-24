@@ -1,10 +1,10 @@
 {
  "smd": {
-  "full": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 14, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 5, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 14, "SPICE": 79, "WHOLE AMP": 50},
-  "no-spice": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 14, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 5, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 14, "SPICE": 3}
+  "full": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 15, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 5, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 14, "SPICE": 84, "WHOLE AMP": 61},
+  "no-spice": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 15, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 5, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 14, "SPICE": 3}
  },
  "tht": {
-  "full": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 14, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 4, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 8, "SPICE": 79, "WHOLE AMP": 50},
-  "no-spice": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 14, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 4, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 8, "SPICE": 3}
+  "full": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 15, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 4, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 8, "SPICE": 84, "WHOLE AMP": 61},
+  "no-spice": {"ERC": 6, "DRC": 8, "parity": 6, "golden": 3, "by hand": 3, "packages": 7, "values": 15, "silkscreen": 4, "JLCPCB limits": 2, "grounding": 9, "ground loops": 12, "offsets": 4, "RF rules": 13, "crosstalk": 7, "parts lists": 7, "real parts": 4, "order package": 8, "SPICE": 3}
  }
 }

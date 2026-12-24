@@ -98,11 +98,11 @@ oscillate.
 
 | Mains | Held note | In its first moment |
 |---|---|---|
-| 108 V | [7.2 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.9 W |
-| **120 V** | **[9.4 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[11 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
-| 132 V | [12 W](../spice/results/full_amp.txt "power.132V.sustained =") | 13.7 W |
+| 108 V | [7.2 W](../spice/results/full_amp.txt "power.108V.sustained =") | 8.0 W |
+| **120 V** | **[9.0 W](../spice/results/full_amp.txt "power.120V.sustained =")** | **[10 W](../spice/results/full_amp.txt "power.120V.first_20ms =")** |
+| 132 V | [11 W](../spice/results/full_amp.txt "power.132V.sustained =") | 12.3 W |
 
-So it is **about 10 W**, not the 18 W of the original: 2.7 dB less, a small difference to the ear. The limit is the
+So it is **about 9 W**, not the 18 W of the original: 3 dB less, a small difference to the ear. The limit is the
 single supply of 33 V, which sags under load. A higher voltage is not possible on these boards: the capacitors are
 rated 50 V. 18 W would need another board with another transformer.
 
@@ -134,23 +134,31 @@ photocell in one case. The photocell pulls the signal down in the rhythm of the 
 
 ## Section 6: MRB (Mid Resonance Boost)
 
-In spite of its name it **does not boost anything**. With the pedal on, an inductor of 1 H and its capacitor let the
-band around [613 Hz](../spice/results/ac_mrb.txt "smd ... closed: peak=-3.4 dB at") pass (THT board: 604 Hz) and lower
-everything else:
+The button of the pedal that makes the middle louder: [+13.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") at [617 Hz](../spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") (THT board: 608 Hz)
+while it is pressed, and nothing gets quieter. A solo steps forward; a full chord gets about 5 dB louder.
 
-| | 100 Hz | 600 Hz | 1 kHz | 5 kHz | a full chord |
-|---|---|---|---|---|---|
-| on, against off | −30 dB | −2 dB | −13 dB | −30 dB | about −13 dB |
+| pressed, against not pressed | 100 Hz | 200 Hz | 400 Hz | at the peak | 1 kHz | 2 kHz | 5 kHz |
+|---|---|---|---|---|---|---|---|
+| this rebuild | [+0.2](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 100 Hz=") | [+1.1](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 200 Hz=") | [+5.3](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 400 Hz=") | **[+13.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... best=")** at [617 Hz](../spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") | [+4.9](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 1 kHz=") | [+1.2](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 2 kHz=") | [+0.4](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 5 kHz=") |
+| the original, controls half way | [−0.1](../spice/results/ac_mrb_original.txt "controls_half ... 100 Hz=") | [+0.4](../spice/results/ac_mrb_original.txt "controls_half ... 200 Hz=") | [+3.3](../spice/results/ac_mrb_original.txt "controls_half ... 400 Hz=") | **[+14.4 dB](../spice/results/ac_mrb_original.txt "controls_half ... best=")** at [597 Hz](../spice/results/ac_mrb_original.txt "controls_half ... dB at") | [+4.0](../spice/results/ac_mrb_original.txt "controls_half ... 1 kHz=") | [+0.8](../spice/results/ac_mrb_original.txt "controls_half ... 2 kHz=") | [+0.2](../spice/results/ac_mrb_original.txt "controls_half ... 5 kHz=") |
 
-The tone turns hollow, like a telephone, and clearly quieter. That is what the recovered circuit does (errata #63); nobody
-has compared it with an original amplifier. Two changes make it milder (simulated, not tried):
+The second row is the [factory's schematic of the V1031](https://www.voxshowroom.com/ct/schematics/CB.pdf), simulated like our
+own. Nobody has compared the two by ear. One difference is known: the original's boost depends on the TREBLE control (20 dB with
+TREBLE full up, none at all with it turned down); ours is always the same.
 
-- `R_mrb_ser` 1 kΩ instead of 10 kΩ: a chord loses 10 dB instead of 13;
-- 10 kΩ in series with the `MRB` line, in the pedal or at `FS1`: a chord loses 8 dB, bass and treble 8 to 10 dB.
+**How it works.** The coil `L1` and the capacitor `C_mrb_600` stand in the feedback of the output buffer. They let one frequency pass, and there the
+buffer has a gain of nearly 5 instead of 1. As long as the button is not pressed, a transistor (`Q_mrb`) takes them out of action. The pedal's wire carries only a
+DC voltage, so its cable cannot pick up hum, and a worn contact does no harm (errata #67).
 
-The frequency is fixed. Two empty places on the board, `C_mrb_450` and `C_mrb_750`, take 120 nF for 455 Hz or 47 nF for
-727 Hz; the capacitors for 600 Hz then come off. There is no selector on the panel: the hole that was meant for it now
-has the MID CUT switch (errata #8).
+- **The button is a push button**, as on the original: the boost is there while a foot is on it. A switch that stays, or a wire link between `MRB`
+  and `G` at `FS1`, gives it for good.
+- **With VOLUME far up** the power amplifier is driven into distortion sooner, and in the middle first.
+- **Less of it:** `R_mrb_f` 3.3 kΩ instead of 4.7 kΩ gives [11 dB](../spice/results/ac_mrb.txt "option_rf_3.3k ... pressed - open: best="), 2.2 kΩ
+  [9 dB](../spice/results/ac_mrb.txt "option_rf_2.2k ... pressed - open: best=").
+- **Another tone:** 56 nF at the empty place `C_mrb_450` moves the peak to [454 Hz](../spice/results/ac_mrb.txt "position_450 ... pressed - open: ... dB at"); without
+  `C_mrb_600c` it is at [755 Hz](../spice/results/ac_mrb.txt "position_750 ... pressed - open: ... dB at") (THT board: 47 nF for `C_mrb_600`, 735 Hz). There is no selector on the
+  panel: the hole that was meant for it has the MID CUT switch (errata #8).
+- **Without the coil** the button does nothing, and the amplifier plays on.
 
 ## Section 7: Input 3, and what is not there
 

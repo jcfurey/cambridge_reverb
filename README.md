@@ -13,25 +13,25 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
   hand completely.
 - **Both boards are drawn, routed and checked.** The result is in `kicad/reports/verify-smd.txt` and `verify-tht.txt`.
   Order a board only if the last line of its report says that all checks passed.
-- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #66).
+- **An audit in December 2026** found faults that the earlier checks had missed ([errata](docs/errata.md) #44 to #67).
   Circuit and boards have changed. **Do not order from files of November 2026.**
 
 ## What it should do
 
-- **Power: about 10 W** into 8 ohm at 120 V mains, with the transformer on the parts list:
-  [9.4 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
-  [11 W](spice/results/full_amp.txt "power.120V.first_20ms =") in its first moment.
+- **Power: about 9 W** into 8 ohm at 120 V mains, with the transformer on the parts list:
+  [9.0 W](spice/results/full_amp.txt "power.120V.sustained =") for a held note,
+  [10 W](spice/results/full_amp.txt "power.120V.first_20ms =") in its first moment.
 - **Preamp:** two JFET stages, [20.7 dB](spice/results/dc_preamp_jfet.txt "bypass_caps=none ... preamp=") of gain, clean.
   Nothing to trim: 8.5 to 14 V at the drains is right, and the source resistors stay 2.2 kΩ.
 - **Tone:** BASS, TREBLE, and a MID CUT switch in the hole of the old line-reverse switch.
 - **Reverb:** with the old tank, if its input coil has about 200 ohm. Do not count on it: the original drove its tank
   through a transformer, and such a tank is usually of another type. [docs/09](docs/09-transformers-magnetics.md) names
   the one to buy then.
-- **Tremolo:** 0.58 to 10 Hz. The loudness swings by [15.9 dB](spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=")
+- **Tremolo:** 0.58 to 10 Hz. The loudness swings by [16 dB](spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=")
   with a typical vactrol (`VTL1`, the light-controlled resistor), by 11 to 21 dB with others.
-- **MRB** ("mid resonance boost", a button of the foot pedal) **is a filter, not a boost.** It keeps a band around 610 Hz
-  and lowers everything else. A chord gets about
-  [13 dB](spice/results/ac_mrb.txt "smd ... closed - open ... chord 1/n=-") quieter.
+- **MRB** ("mid resonance boost", a button of the foot pedal): the middle gets [13.4 dB](spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") louder around
+  [617 Hz](spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") while the button is pressed, and nothing gets quieter. The original's button did
+  [14.4 dB](spice/results/ac_mrb_original.txt "controls_half ... best="), simulated from its factory schematic (errata #67).
 - **Input 3 is no input.** It is a tap behind the volume control. Leave it unwired, or use it as a line
   output into 100 kΩ or more.
 - **No bang when you switch it on or off**, not even after a short power cut: the board mutes itself, and no relay is

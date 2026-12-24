@@ -1,6 +1,6 @@
 # POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
-DC | PA_OUT=16.2 V with 33 V of supply
-load=speaker | 1 kHz=26.2 dB | -3 dB at SPK_P=18.8 Hz and 8135 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.36 dB 20 kHz=-8.51 dB re 1 kHz
-load=8ohm | 1 kHz=26.18 dB | -3 dB at SPK_P=21.8 Hz and 8184 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.34 dB 20 kHz=-8.49 dB re 1 kHz
-load=4ohm | 1 kHz=26.17 dB | -3 dB at SPK_P=28 Hz and 8186 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.34 dB 20 kHz=-8.49 dB re 1 kHz
-load=aged | 1 kHz=26.18 dB | -3 dB at SPK_P=24.5 Hz and 8185 Hz, at PA_OUT=20 Hz | 5 kHz=-1.34 dB 20 kHz=-8.48 dB re 1 kHz
+DC | PA_OUT=17.2 V with 33 V of supply
+load=speaker | 1 kHz=26.2 dB | -3 dB at SPK_P=18.8 Hz and 8138 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.36 dB 20 kHz=-8.51 dB re 1 kHz
+load=8ohm | 1 kHz=26.18 dB | -3 dB at SPK_P=21.8 Hz and 8188 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.34 dB 20 kHz=-8.48 dB re 1 kHz
+load=4ohm | 1 kHz=26.17 dB | -3 dB at SPK_P=28 Hz and 8190 Hz, at PA_OUT=18.5 Hz | 5 kHz=-1.34 dB 20 kHz=-8.48 dB re 1 kHz
+load=aged | 1 kHz=26.18 dB | -3 dB at SPK_P=24.5 Hz and 8189 Hz, at PA_OUT=20 Hz | 5 kHz=-1.34 dB 20 kHz=-8.48 dB re 1 kHz

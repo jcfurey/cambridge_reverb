@@ -49,7 +49,7 @@ Names as on JLCPCB's page on 2026-12-24; some are shown only after the zip is up
 
 Leave everything that is not named here as it is preset.
 
-Holes: 435 plated pads + 441 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
+Holes: 445 plated pads + 422 vias, 4 unplated. Smallest track 0.3 mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance
 control, no blind or buried vias, no via in a pad, no edge plating.
 
 ## After you have paid
@@ -61,28 +61,29 @@ The file is in "Order History" when JLCPCB's engineers have made it.
 
 ## What you solder
 
-- **Never fitted unless you know why:** `C_mrb_450`, `C_mrb_750`, `C_s1`, `C_s2`, `JP_BR`. The capacitors are voicing options (`kicad/PCB-NOTES.md`).
+- **Never fitted unless you know why:** `C_mrb_450`, `C_s1`, `C_s2`, `JP_BR`. The capacitors are voicing options (`kicad/PCB-NOTES.md`).
   `JP_BR` stays **open** with a centre-tapped transformer (the original has one): fitted, it shorts half the winding (errata #26).
-- **You solder 154 parts** and the wire links `R_spk_rtn` and `R_gnd`, then the wires to the labelled pads (controls, jacks, transformer, tank,
+- **You solder 159 parts** and the wire links `R_spk_rtn` and `R_gnd`, then the wires to the labelled pads (controls, jacks, transformer, tank,
   footswitch, loudspeaker, and the inductor `L1`, which is mounted beside the board). Shopping list: `bom/bom-grouped.csv`; one row per part with remarks: `bom/bom.csv`.
   The 28 test points take a header pin or a loop of wire if you want one.
 
 | What | Where |
 | --- | --- |
-| Resistor 1/4 W 1 %, metal film | `R_b1`, `R_b2`, `R_bias1`, `R_bias2`, `R_bias3`, `R_c`, `R_d1`, `R_d2`, `R_det1`, `R_det2`, `R_drv1`, `R_drv2`, `R_drv3`, `R_drvbias`, `R_drvser`, `R_drymix`, `R_e`, `R_fb`, `R_foot`, `R_fs_mrb`, `R_fx_pad`, `R_g1`, `R_g2`, `R_gL`, `R_gain`, `R_gg`, `R_ina`, `R_inb`, `R_j1`, `R_j2`, `R_j3`, `R_j4`, `R_jb`, `R_lfo_fb1`, `R_lfo_fb2`, `R_lfo_ser`, `R_lfo_sh`, `R_lp`, `R_mid`, `R_midb`, `R_mixfb`, `R_mixp`, `R_mk1`, `R_mk2`, `R_mrb_b`, `R_mrb_ser`, `R_mute`, `R_obuf_b`, `R_pre`, `R_qb`, `R_rec1`, `R_rec2`, `R_rec_bias`, `R_reg1`, `R_reg2`, `R_rf1`, `R_rf2`, `R_rf3`, `R_s1`, `R_s2`, `R_spk_bl`, `R_tb`, `R_tg`, `R_trem1`, `R_vb31`, `R_vb32`, `R_vbr1`, `R_vbr2`, `R_vbt1`, `R_vbt2`, `R_wetmix` |
-| Film capacitor (polyester) | `C101`, `C102`, `C103`, `C104`, `C_byp1`, `C_byp3`, `C_byp4`, `C_byp5`, `C_cpl12`, `C_cpl_out`, `C_drymix`, `C_in_pa`, `C_in_pre`, `C_j1`, `C_j2`, `C_lfo1`, `C_lfo2`, `C_mrb_600`, `C_mrb_in`, `C_mrb_out`, `C_obuf_in`, `C_reg_out2`, `C_res`, `C_rev2`, `C_rev4`, `C_tout`, `C_wetmix`, `C_zobel` |
+| Resistor 1/4 W 1 %, metal film | `R_b1`, `R_b2`, `R_bias1`, `R_bias2`, `R_bias3`, `R_c`, `R_d1`, `R_d2`, `R_det1`, `R_det2`, `R_drv1`, `R_drv2`, `R_drv3`, `R_drvbias`, `R_drvser`, `R_drymix`, `R_e`, `R_fb`, `R_foot`, `R_fx_pad`, `R_g1`, `R_g2`, `R_gL`, `R_gain`, `R_gg`, `R_ina`, `R_inb`, `R_j1`, `R_j2`, `R_j3`, `R_j4`, `R_jb`, `R_lfo_fb1`, `R_lfo_fb2`, `R_lfo_ser`, `R_lfo_sh`, `R_lp`, `R_mid`, `R_midb`, `R_mixfb`, `R_mixp`, `R_mk1`, `R_mk2`, `R_mrb_f`, `R_mrb_fs`, `R_mrb_g`, `R_mrb_pu`, `R_mrb_s`, `R_mute`, `R_obuf_b`, `R_pre`, `R_qb`, `R_rec1`, `R_rec2`, `R_rec_bias`, `R_reg1`, `R_reg2`, `R_rf1`, `R_rf2`, `R_rf3`, `R_s1`, `R_s2`, `R_spk_bl`, `R_tb`, `R_tg`, `R_trem1`, `R_unmute`, `R_vb31`, `R_vb32`, `R_vbr1`, `R_vbr2`, `R_vbt1`, `R_vbt2`, `R_wetmix` |
+| Film capacitor (polyester) | `C101`, `C102`, `C103`, `C104`, `C_byp1`, `C_byp3`, `C_byp4`, `C_byp5`, `C_cpl12`, `C_cpl_out`, `C_drymix`, `C_in_pa`, `C_in_pre`, `C_j1`, `C_j2`, `C_lfo1`, `C_lfo2`, `C_mrb_600`, `C_mrb_ctl`, `C_obuf_in`, `C_reg_out2`, `C_res`, `C_rev2`, `C_rev4`, `C_tout`, `C_wetmix`, `C_zobel` |
 | Electrolytic capacitor | `C_adj`, `C_bref`, `C_byp2`, `C_det`, `C_dpt`, `C_drv`, `C_filt1`, `C_filt2`, `C_foot`, `C_gain`, `C_main`, `C_out`, `C_pre`, `C_rec_byp`, `C_reg_in`, `C_reg_out1`, `C_rev1`, `C_vb3`, `C_vbr`, `C_vbt` |
-| Ceramic capacitor C0G | `C_gg`, `C_j3`, `C_j4`, `C_lp`, `C_mixfb`, `C_pres`, `C_rf1`, `C_rf2`, `C_rf3`, `C_treble` |
+| Ceramic capacitor C0G | `C_gg`, `C_j3`, `C_j4`, `C_lp`, `C_mixfb`, `C_mrb_f`, `C_pres`, `C_rf1`, `C_rf2`, `C_rf3`, `C_treble` |
 | Diode 1 A 1000 V, DO-41 | `D1`, `D2`, `D_det`, `D_ref` |
 | N-channel JFET, SOT-23 + Adapter board SOT-23 to TO-92, pins in the order 1-2-3 | `Q1`, `Q2`, `Q_rec` |
 | Dual JFET-input op-amp, DIP-8 + Socket DIP-8, machined pins | `IC1`, `IC2` |
 | LED 3 mm, plain red | `LED_lim`, `LED_rate` |
+| N-channel JFET for switching, TO-92 | `Q_mrb`, `Q_mute` |
+| NPN transistor, TO-92 | `Q_trem`, `Q_unmute` |
 | Adjustable regulator, TO-220 | `U1` |
 | Bridge rectifier 4 A 1000 V, KBP | `BR1` |
 | Ceramic capacitor X7R | `C_dc_blk` |
+| Diode 75 V 0.15 A, DO-35 | `D_mrb` |
 | Fuse 5 x 20 mm, 1.6 A slow, 250 V + Fuse clip for 5 x 20 mm fuses, solder pins | `F1` |
-| N-channel JFET for switching, TO-92 | `Q_mute` |
-| NPN transistor, TO-92 | `Q_trem` |
 | Optocoupler LED + photocell | `VTL1` |
 | Power amplifier, TO-220-5 with formed leads | `IC_PA` |
 | Quad JFET-input op-amp, DIP-14 + Socket DIP-14, machined pins | `IC3` |
@@ -90,7 +91,6 @@ The file is in "Order History" when JLCPCB's engineers have made it.
 | Resistor, flameproof wirewound, fusing | `R_27V` |
 | Resistor, metal film, flameproof and FUSIBLE, 0.5 W | `R_zobel` |
 | Resistor, metal oxide, flameproof | `R_bleed` |
-| Zener diode 6.8 V 0.5 W, DO-35 | `D_mute` |
 
 Mistakes that would cost parts:
 

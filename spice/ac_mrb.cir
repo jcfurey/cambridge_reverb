@@ -1,46 +1,66 @@
 MRB ("mid resonance boost"): what the pedal does to the level, from the summer's output to the power amplifier
-* L1 || C_mrb_600 hangs from the signal line to the footswitch line FS_MRB. Pedal closed: everything but the resonance near
-* 600 Hz is shorted away through the 10k of R_mrb_ser. Pedal open: the tank floats on R_fs_mrb and the pedal cable's
-* capacitance, and the response is flat (errata #27).
-* It is a band-pass, NOT a boost (errata #63): no frequency is louder with the pedal closed than with it open, and a chord
-* loses 13 to 15 dB (10 dB(A)). The rows "closed - open" are what the player hears when stepping on it.
+* IC2-B drives the power amplifier. Pedal open: Q_mrb conducts, shorts R_mrb_f, and the stage is a follower. Pedal pressed:
+* FS_MRB pulls the gate down, Q_mrb opens, and the gain is 1 + R_mrb_f / (R_mrb_s + L1 + C_mrb_600). L1 and C_mrb_600 are in
+* series and cancel at one frequency, near 620 Hz: 4.7k against 1k and the coil's losses, five times as loud. Away from it the
+* coil or the capacitor blocks and the gain stays 1. So the pedal makes the middle louder and nothing quieter (errata #67).
+* The original amplifier did the same another way: ac_mrb_original.cir.
 *
-* The source is the summer's output behind R_trem1 with the vactrol dark, as on the board (errata #59: without that 10k and
-* the coil's losses the deck was up to 6 dB too good). Coil data are ASSUMED until the bought one is measured: 1 H, 100 ohm
-* of wire, Q 30 of the core at 600 Hz. "fasel_pair" = two red Fasel FL-02R in series, 2 x 563 mH and 2 x 17.5 ohm by their maker.
+* The pedal's cable carries DC only. Coil data are ASSUMED until the bought one is measured: 1 H, 100 ohm of wire, Q 30 of the
+* core at 600 Hz. "fasel_pair" = two red Fasel FL-02R in series, 2 x 563 mH and 2 x 17.5 ohm by their maker.
 * Levels: buffer output PA_IN relative to BLEND with the 6 dB of the divider R_rf3 / R_obuf_b taken out.
 * Chord: open E major (82.4 to 329.6 Hz, six strings of equal level), partials falling as 1/n and as 1/n^1.5, to 6 kHz.
-* position_450 / 750: 120 nF or 47 nF INSTEAD of the 600 Hz capacitors (internal choice, places on the board).
-* The rows "option" are NOT built: R_mrb_ser = 1k, or 10k in series with the pedal's contact. Both soften the loss.
+* position_450: 56 nF at C_mrb_450 beside the others.  position_750: C_mrb_600c left out (THT board: 47 nF instead of 68 nF).
+* J113_0.5V, J113_3V: the ends of the pinch-off voltage in the J113's sheet.  contact_10k: a dirty contact in the pedal.
+* The rows "option" are NOT built: another R_mrb_f, for less of the effect.
+* stability: the lowest phase margin of the stage with 5 to 25 pF of stray capacitance at the inverting input and 0 to 300 pF
+* in the coil's winding. Op-amp: TL072, 3 MHz with a second pole at 6 MHz, 150 ohm open-loop output.
 
-.include models/opamp1p.sub
 .include models/coils.lib
+.include models/amp_parts.lib
 .param lc=1 rc=100
-V_blend BLEND 0 DC 0 AC 1
+.subckt TL072SS inp inn out
+Gm 0 p inp inn 1m
+Rp p 0 200meg
+Cp p 0 53.05p
+E2 q 0 p 0 1
+R2 q r 1k
+C2 r 0 26.5p
+E3 o 0 r 0 1
+Ro o out 150
+.ends
+V_17 P17 0 17
+V_vbr VBIAS_R 0 8.5
+V_blend BLEND 0 DC 8.5 AC 1
 R_trem1 BLEND TREM_OUT 10k
 C_dc_blk TREM_OUT TREM_S 2.2u
 R_tb TREM_S 0 220k
 R_cell TREM_S 0 50meg                                 ; VTL1's cell, dark
-C_mrb_in TREM_OUT MRB_N 100n
-R_mrb_ser MRB_N MRB_T 10k
-XL1 MRB_T FS_MRB COIL PARAMS: l={lc} rdc={rc} q=30 f0=600
-C_mrb_600 MRB_T FS_MRB 22n                            ; SMD board: 3 x 22 nF; THT board: one 68 nF
-C_mrb_600b MRB_T FS_MRB 22n
-C_mrb_600c MRB_T FS_MRB 22n
-R_fs_mrb FS_MRB 0 1meg
-C_cable FS_MRB 0 1n                                   ; a few metres of pedal cable
-R_fsw FS_MRB 0 1                                      ; the pedal's contact
-C_mrb_out MRB_T MRB_OUT 100n
-R_mrb_b MRB_OUT 0 1meg
-C_obuf_in MRB_OUT OBUF_IN 1u
+C_obuf_in TREM_OUT OBUF_IN 1u
 R_rf3 OBUF_IN OBUF_P 100k
 C_rf3 OBUF_P 0 100p
 R_obuf_b OBUF_P VBIAS_R 100k
-V_vbr VBIAS_R 0 0                                     ; mid-rail is ground for the signal
-XIC2B OBUF_P PA_IN PA_IN OPAMP1P PARAMS: aol=2e5 gbw=3e6
+XIC2B OBUF_P MRB_FB PA_IN TL072SS
+R_mrb_f PA_IN MRB_FB 4.7k
+C_mrb_f PA_IN MRB_FB 100p
+JQ_mrb MRB_FB MRB_G PA_IN J113
+R_mrb_g MRB_G PA_IN 1meg
+DD_mrb MRB_G MRB_CTL D4148
+R_mrb_pu P17 MRB_CTL 220k
+C_mrb_ctl MRB_CTL 0 100n
+R_mrb_fs MRB_CTL FS_MRB 10k
+R_fsw FS_MRB 0 1                                      ; the pedal's contact
+R_mrb_s MRB_FB MRB_L 1k
+XL1 MRB_L MRB_T COIL PARAMS: l={lc} rdc={rc} q=30 f0=600
+C_coil MRB_L MRB_T 100p                               ; its winding (assumed)
+C_mrb_600 MRB_T 0 22n                                 ; SMD board: 3 x 22 nF; THT board: one 68 nF
+C_mrb_600b MRB_T 0 22n
+C_mrb_600c MRB_T 0 22n
+C_stray MRB_FB 0 10p
+R_load PA_IN 0 110k                                   ; R_lp and R_bias3 of the power amplifier
 
 .control
 define r1(x) (floor((x)*10+0.5)/10)
+define r2(x) (floor((x)*100+0.5)/100)
 define sum(x) (mean(x)*length(x))
 * One bin per hertz, 1 Hz to 10 kHz. Power of the chord in each bin for both slopes, and the A-weighting curve (power).
 setplot const
@@ -59,16 +79,16 @@ end
 let aw = (12194^2*w^4/((w^2+20.6^2)*sqrt((w^2+107.7^2)*(w^2+737.9^2))*(w^2+12194^2)))^2
 let on = 0*w
 let off = 0*w
-let base = 0*w
-foreach case smd tht fasel_pair cable_300pf position_450 position_750 option_rser_1k option_wire_10k
-  strcmp issmd $case smd
-  strcmp isfas $case fasel_pair
+foreach case smd tht fasel_pair position_450 position_750 J113_0.5V J113_3V contact_10k option_Rf_2.2k option_Rf_3.3k
   strcmp istht $case tht
-  strcmp iscab $case cable_300pf
+  strcmp isfas $case fasel_pair
   strcmp is450 $case position_450
   strcmp is750 $case position_750
-  strcmp isser $case option_rser_1k
-  strcmp iswir $case option_wire_10k
+  strcmp islow $case J113_0.5V
+  strcmp ishigh $case J113_3V
+  strcmp iscon $case contact_10k
+  strcmp is22 $case option_Rf_2.2k
+  strcmp is33 $case option_Rf_3.3k
   if $isfas = 0
     alterparam lc = 1.126
     alterparam rc = 35
@@ -77,26 +97,34 @@ foreach case smd tht fasel_pair cable_300pf position_450 position_750 option_rse
     alterparam rc = 100
   end
   reset
-  if ($istht = 0) | ($is450 = 0) | ($is750 = 0)
+  set ped = 1
+  if $istht = 0
     alter c_mrb_600b = 1f
     alter c_mrb_600c = 1f
     alter c_mrb_600 = 68n
   end
   if $is450 = 0
-    alter c_mrb_600 = 120n
+    alter c_mrb_600 = 78n
   end
   if $is750 = 0
-    alter c_mrb_600 = 47n
+    alter c_mrb_600c = 1f
   end
-  if $iscab = 0
-    alter c_cable = 300p
+  if $islow = 0
+    altermod j113 vto = -0.5 beta = 30m
   end
-  if $isser = 0
-    alter r_mrb_ser = 1k
+  if $ishigh = 0
+    altermod j113 vto = -3 beta = 4.3m
   end
-  if $iswir = 0
-    alter r_fsw = 10k
+  if $iscon = 0
+    set ped = 10k
   end
+  if $is22 = 0
+    alter r_mrb_f = 2.2k
+  end
+  if $is33 = 0
+    alter r_mrb_f = 3.3k
+  end
+  alter r_fsw = $ped
   ac lin 10000 1 10000
   let const.on = 2*mag(v(PA_IN))
   alter r_fsw = 1e12
@@ -104,41 +132,85 @@ foreach case smd tht fasel_pair cable_300pf position_450 position_750 option_rse
   let const.off = 2*mag(v(PA_IN))
   destroy all
   setplot const
-  let a = db(on)
   let b = db(off)
-  let d = a - b
-  let p1 = r1(vecmax(a))
-  let i = 0
-  while a[i] lt vecmax(a)
-    let i = i+1
-  end
-  let fp = i+1
-  let a1 = r1(a[99])
-  let a2 = r1(a[599])
-  let a3 = r1(a[999])
-  let a4 = r1(a[4999])
-  let b1 = r1(b[99])
-  let b2 = r1(b[599])
-  let b3 = r1(b[999])
-  let b4 = r1(b[4999])
-  let b5 = r1(b[9999])
+  let d = db(on) - b
   let p2 = r1(vecmax(d))
-  let i = 0
+  let i = 99
   while d[i] lt vecmax(d)
     let i = i+1
   end
   let fd = i+1
+  let i = 99
+  while d[i] lt 6
+    let i = i+1
+  end
+  let fl = i+1
+  while d[i] ge 6
+    let i = i+1
+  end
+  let fh = i+1
+  let least = r1(vecmin(d))
   let d1 = r1(d[99])
-  let d2 = r1(d[599])
-  let d3 = r1(d[999])
-  let d4 = r1(d[4999])
+  let d2 = r1(d[199])
+  let d3 = r1(d[399])
+  let d4 = r1(d[999])
+  let d5 = r1(d[1999])
+  let d6 = r1(d[4999])
   let c1 = r1(10*log10(sum(s1*on^2)/sum(s1*off^2)))
   let c2 = r1(10*log10(sum(s2*on^2)/sum(s2*off^2)))
   let c3 = r1(10*log10(sum(aw*s1*on^2)/sum(aw*s1*off^2)))
   let c4 = r1(10*log10(sum(aw*s2*on^2)/sum(aw*s2*off^2)))
-  echo "$case | closed: peak=$&p1 dB at $&fp Hz, 100 Hz=$&a1 600 Hz=$&a2 1 kHz=$&a3 5 kHz=$&a4 dB"
-  echo "$case | open: 100 Hz=$&b1 600 Hz=$&b2 1 kHz=$&b3 5 kHz=$&b4 10 kHz=$&b5 dB"
-  echo "$case | closed - open: best=$&p2 dB at $&fd Hz, 100 Hz=$&d1 600 Hz=$&d2 1 kHz=$&d3 5 kHz=$&d4 dB | chord 1/n=$&c1 dB, $&c3 dB(A); 1/n^1.5=$&c2 dB, $&c4 dB(A)"
+  let o1 = r1(b[99])
+  let o2 = r1(b[619])
+  let o3 = r1(b[4999])
+  echo "$case | pressed - open: best=$&p2 dB at $&fd Hz, 6 dB and more from $&fl to $&fh Hz, 100 Hz=$&d1 200 Hz=$&d2 400 Hz=$&d3 1 kHz=$&d4 2 kHz=$&d5 5 kHz=$&d6 dB, never below $&least dB"
+  echo "$case | a chord with the pedal pressed: 1/n=$&c1 dB, $&c3 dB(A); 1/n^1.5=$&c2 dB, $&c4 dB(A) | pedal open: 100 Hz=$&o1 620 Hz=$&o2 5 kHz=$&o3 dB"
+end
+alterparam lc = 1
+alterparam rc = 100
+reset
+op
+let a = r2(v(PA_IN))
+let b = r2(v(MRB_CTL))
+let c = r2(v(MRB_G))
+echo "DC, pedal pressed | PA_IN=$&a V MRB_CTL=$&b V, gate=$&c V"
+alter r_fsw = 1e12
+op
+let a = r2(v(PA_IN))
+let b = r2(v(MRB_CTL))
+let c = r2(v(MRB_G))
+echo "DC, pedal open | PA_IN=$&a V MRB_CTL=$&b V, gate=$&c V"
+setplot const
+let worst = 999
+let fw = 0
+foreach pedal pressed open
+  strcmp isopen $pedal open
+  let const.worst = 999
+  foreach cs 5p 15p 25p
+    foreach cl 1f 100p 300p
+      alter c_stray = $cs
+      alter c_coil = $cl
+      if $isopen = 0
+        alter r_fsw = 1e12
+      else
+        alter r_fsw = 1
+      end
+      ac dec 200 1k 30meg
+      let t = v(MRB_FB)/(v(OBUF_P)-v(MRB_FB))
+      let lg = db(t)
+      let mg = 180+cph(t)*57.29578
+      meas ac pm FIND mg WHEN lg=0 FALL=LAST > /dev/null
+      meas ac fp WHEN lg=0 FALL=LAST > /dev/null
+      if pm lt const.worst
+        let const.worst = pm
+        let const.fw = fp
+      end
+    end
+  end
+  setplot const
+  let wr = floor(worst+0.5)
+  let fr = floor(fw/1e3+0.5)
+  echo "stability, pedal $pedal | lowest phase margin of IC2-B=$&wr degrees at $&fr kHz"
 end
 .endc
 .end

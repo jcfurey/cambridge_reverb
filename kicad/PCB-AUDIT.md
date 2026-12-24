@@ -8,7 +8,7 @@
 ## 1. Footprints
 
 Some parts have footprints of our own, drawn from the maker's sheet: IC_PA, U1, BR1, F2, VTL1, L1, the transistors of
-the THT board, Q_trem on the SMD board, the wiring pads and the test points. They are listed in `README.md`. All other
+the THT board, Q_trem and Q_unmute on the SMD board, the wiring pads and the test points. They are listed in `README.md`. All other
 parts have a footprint from KiCad's library:
 
 | Part | Footprint | Why this one |
@@ -23,13 +23,13 @@ parts have a footprint from KiCad's library:
 | C_out, 2200 uF | `CP_Radial_D16.0mm_P7.50mm` | the same as above |
 | C_main, 4700 uF | `CP_Radial_D18.0mm_P7.50mm` | 42 mm tall, the tallest part |
 | D1, D2, D_det, D_ref | THT: `D_DO-41_SOD81_P10.16mm_Horizontal`; SMD: `D_SMA` | |
-| D_mute | THT: `D_DO-35_SOD27_P7.62mm_Horizontal`; SMD: `D_SOD-123` | |
+| D_mrb | THT: `D_DO-35_SOD27_P7.62mm_Horizontal`; SMD: `D_SOD-123` | |
 | LED_lim, LED_rate | `LED_D3.0mm` | |
 | F1 | `Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal` | two clips for a 5 x 20 mm fuse. KiCad's footprint for the same clip from Eaton puts them 2.3 mm too close together |
 | IC1, IC2; IC3 | `DIP-8_W7.62mm`; `DIP-14_W7.62mm` | in sockets |
 | SMD resistors | `R_0805_2012Metric`; R_spk_bl `R_1206_3216Metric` | |
 | SMD capacitors | `C_0805_2012Metric` for 33 pF, 100 pF, 2.2 nF and 100 nF / 100 V, else `C_1206_3216Metric` | the sizes that JLCPCB keeps for these values |
-| Q1, Q2, Q_rec, Q_mute on the SMD board | `SOT-23` | |
+| Q1, Q2, Q_rec, Q_mute, Q_mrb on the SMD board | `SOT-23` | |
 | D_in, D_fst (SMD board only) | `D_SOD-523` | |
 
 At every build the check program `gen/verify.py` compares these footprints with the makers' drawings (group "packages" in

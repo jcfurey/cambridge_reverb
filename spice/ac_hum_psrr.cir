@@ -28,8 +28,9 @@ R1 1 2 3.5
 
 V_33 P33 0 DC 33 AC 1
 * ---- bias
-R_bias1 VREG_IN PA_BREF 100k
-R_bias2 PA_BREF 0 100k
+R_bias1 VREG_IN PA_BREF 180k
+R_bias2 PA_BREF MUTE_B 180k
+R_unmute MUTE_B 0 10k
 R_direct P33 PA_BREF 1e12                             ; takes the place of R_bias1 for the two lines from_rail
 C_bref PA_BREF 0 10u
 R_bias3 PA_BREF PA_BIAS 100k
@@ -85,7 +86,7 @@ X_spk SPK_P 0 SPK_10IN
 * ---- the mute, off as long as the amplifier plays (errata #66)
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute PA_GAIN MUTE_G 2.2meg
-DD_mute 0 MUTE_G DZ6V8
+XQ_unmute MUTE_G MUTE_B 0 Q2N3904
 
 .control
 define r1(x) (floor((x)*10+0.5)/10)

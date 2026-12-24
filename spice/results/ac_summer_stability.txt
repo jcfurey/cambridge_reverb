@@ -1,7 +1,7 @@
 # REVERB SUMMER (IC1-B): stray capacitance on the summing node, the capacitor that answers it, and what that costs in treble
 C_mixfb=33p reverb_pot=middle stray=5p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.35 dB, 20 kHz=-2.05 dB
 C_mixfb=33p reverb_pot=middle stray=15p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.35 dB, 20 kHz=-2.04 dB
-C_mixfb=33p reverb_pot=middle stray=25p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.35 dB, 20 kHz=-2.04 dB
+C_mixfb=33p reverb_pot=middle stray=25p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.35 dB, 20 kHz=-2.03 dB
 C_mixfb=33p reverb_pot=down stray=5p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.37 dB, 20 kHz=-2.13 dB
 C_mixfb=33p reverb_pot=down stray=15p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.36 dB, 20 kHz=-2.12 dB
 C_mixfb=33p reverb_pot=down stray=25p | gain=5.1 dB | peaking=0 dB | 7.5 kHz=-0.36 dB, 20 kHz=-2.12 dB
@@ -13,7 +13,7 @@ C_mixfb=1f reverb_pot=middle stray=15p | gain=5.11 dB | peaking=3.1 dB at 355 kH
 C_mixfb=1f reverb_pot=middle stray=25p | gain=5.11 dB | peaking=5.1 dB at 295 kHz | 7.5 kHz=0 dB, 20 kHz=0.03 dB
 C_mixfb=1f reverb_pot=down stray=5p | gain=5.11 dB | peaking=0 dB | 7.5 kHz=0 dB, 20 kHz=-0.01 dB
 C_mixfb=1f reverb_pot=down stray=15p | gain=5.11 dB | peaking=0.5 dB at 243 kHz | 7.5 kHz=0 dB, 20 kHz=0.01 dB
-C_mixfb=1f reverb_pot=down stray=25p | gain=5.11 dB | peaking=1.9 dB at 251 kHz | 7.5 kHz=0 dB, 20 kHz=0.02 dB
+C_mixfb=1f reverb_pot=down stray=25p | gain=5.11 dB | peaking=2 dB at 251 kHz | 7.5 kHz=0 dB, 20 kHz=0.02 dB
 C_mixfb=1f reverb_pot=unplugged stray=5p | gain=5.11 dB | peaking=5.7 dB at 668 kHz | 7.5 kHz=0 dB, 20 kHz=0.01 dB
 C_mixfb=1f reverb_pot=unplugged stray=15p | gain=5.11 dB | peaking=10.2 dB at 407 kHz | 7.5 kHz=0 dB, 20 kHz=0.02 dB
 C_mixfb=1f reverb_pot=unplugged stray=25p | gain=5.11 dB | peaking=12.4 dB at 320 kHz | 7.5 kHz=0 dB, 20 kHz=0.03 dB

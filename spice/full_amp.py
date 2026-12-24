@@ -9,15 +9,16 @@ each; this one shows what the stages do to each other and to the supply.
   python3 spice/full_amp.py               every run, writes spice/results/full_amp.txt
   python3 spice/full_amp.py --quick       dc, signal and range only; prints them and what changed against the
                                           results file, writes nothing
-  options   --only dc,signal,range,power,switch,fault,model   some of the runs (prints, writes nothing)
+  options   --only dc,signal,range,mrb,power,switch,fault,model   some of the runs (prints, writes nothing)
             --jobs N          ngspice processes at a time (default: one per core)
             --netlist B=FILE  use this exported netlist for board B (smd or tht), not the schematic
             --out FILE        write there;  --keep DIR  keep decks, raw data and logs
 
-The runs, all of the SMD board's schematic; dc and signal are repeated with the THT board's and must agree:
+The runs, all of the SMD board's schematic; dc, signal and mrb are repeated with the THT board's and must agree:
   dc       voltage of every net, no signal, 108 / 120 / 132 V mains, all slow capacitors settled
   signal   1 kHz from the input jack: level at every test point and the frequency response of the whole chain
   range    lowest and highest input voltage of every op-amp with a loud guitar (errata #46)
+  mrb      the pedal's MRB button: how much louder the middle gets, the hiss, and the click (errata #67)
   power    clean output into 8 ohm with the supply sagging: sustained, and at the start of a note
   switch   the thump at switching on, off and after power cuts of 0.05 to 30 s, played into and not; and the bang without
            the parts that prevent it (errata #66)
@@ -36,7 +37,7 @@ ROOT = os.path.dirname(HERE)
 SCH = {"smd": "kicad/smd/cambridge_reverb_smd.kicad_sch", "tht": "kicad/cambridge_reverb.kicad_sch"}
 RESULTS = os.path.join(HERE, "results", "full_amp.txt")
 QUICK = ["dc", "signal", "range"]
-ALL = QUICK + ["power", "switch", "fault", "model"]
+ALL = QUICK + ["mrb", "power", "switch", "fault", "model"]
 
 # ---- what the schematic does not say ----
 # Series resistance of the large electrolytics, ohm (typical low-impedance types; assumed). Below 100 uF it does not matter here.
@@ -46,14 +47,16 @@ LINK_OHM = {"R_gnd": 0.02, "R_spk_rtn": 0.003}     # "0R": a chip link and a sol
 FUSE_OHM = {"T1.6A": 0.07,      # Littelfuse 218: 0.034 ohm cold, at most 0.15 V at 1.6 A
             "MF-R010": 3.5}     # Bourns MF-R: 2.5 to 4.5 ohm as delivered
 POT_OHM = {"POT_REV": 100e3}    # its value says "reuse": the pot of the old amplifier, assumed 100 k
-L_OHM = {"L1": 75.0}            # winding resistance of the 1 H toroid (assumed)
+COIL = {"L1": (100.0, 30, 600)}  # the 1 H toroid: ohms of its wire; quality factor its core alone would give, and at how many Hz (assumed, as in models/coils.lib)
+TUNED = {"MRB_L", "MRB_T"}      # nets inside the resonance of the MRB: 66 nF on the SMD board, 68 nF on the other, so their levels differ on purpose
 LAMP = 40                       # ohm: a 60 W / 120 V bulb is 240 ohm hot and about 16 cold; at the 50 mA of an idling amplifier in between (estimate)
 # What the model of each part stands for. Another value in the schematic is another part: the tool stops, it does not simulate the old one.
 MODEL_OF = dict(NPN="3904", OPAMP8="TL072", OPAMP14="TL074", LM1875="LM1875", LM317="LM317", BRIDGE="KBP410",
                 LED="red", ESD="H5VND5B", VTL5C1="VTL5C1", Reverb_Tank_4FB2A1C="4FB2A1C", XFMR="AS-0524")
 JFET_OF = {"5457": "2N5457", "J113": "J113"}; DIODE_OF = {"4007": "D4007", "4148": "D4148"}      # part of the value -> model
 J113S = {"typ": "J113", "low": "J113_LOW", "high": "J113_HIGH"}                                  # pinch-off 1.4 V; 0.5 and 3 V, the ends of the sheet
-OPAMPS = {"old": "cmlo=3 rev=1", "old4": "cmlo=4 rev=1", "new": "cmlo=1.5 rev=0"}   # see models/tl07x.sub
+OPAMPS = {"old": "cmlo=3 rev=1", "old4": "cmlo=4 rev=1", "new": "cmlo=1.5 rev=0",   # see models/tl07x.sub; unequal: chips of different lots side by side
+          "unequal1": {"IC1": "cmlo=3.4 rev=1", "IC2": "cmlo=2.6 rev=1", "IC3": "cmlo=3 rev=1"}, "unequal2": {"IC1": "cmlo=2.6 rev=1", "IC2": "cmlo=3.4 rev=1", "IC3": "cmlo=3 rev=1"}}
 
 class Fail(Exception): pass
 
@@ -148,7 +151,9 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
         v = change.get(ref)
         if kind in ("R", "L", "C", "CP") and v is None: v = LINK_OHM.get(ref, 0.02) if c["value"] == "0R" else number(ref, c["value"])
         if kind == "R": L.append(f"R{ref} {p['1']} {p['2']} {v:.6g}")
-        elif kind == "L": L += [f"L{ref} {p['1']} {ref.lower()}_x {v:.6g}", f"R{ref} {ref.lower()}_x {p['2']} {L_OHM[ref]}"]
+        elif kind == "L":
+            ohm, q, f0 = COIL[ref]
+            L += [f"L{ref} {p['1']} {ref.lower()}_x {v:.6g}", f"R{ref} {ref.lower()}_x {p['2']} {ohm}", f"R{ref}core {p['1']} {p['2']} {q * 2 * math.pi * f0 * v:.6g}"]
         elif kind in ("C", "CP"):
             if v >= 100e-6: L += [f"C{ref} {p['1']} {ref.lower()}_x {v:.6g}", f"R{ref} {ref.lower()}_x {p['2']} {ESR.get(ref, ESR_OTHER)}"]
             else: L.append(f"C{ref} {p['1']} {p['2']} {v:.6g}")
@@ -162,10 +167,10 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
             m = next(x for k, x in JFET_OF.items() if k in c["value"]); L.append(f"J{ref} {p['1']} {p['3']} {p['2']} {J113S[j113] if m == 'J113' else m}")
         elif kind == "NPN": L.append(f"X{ref} {p['3']} {p['2']} {p['1']} Q2N3904")
         elif kind in ("OPAMP8", "OPAMP14"):
-            vp, vm, secs = (("8", "4", "321 567") if kind == "OPAMP8" else ("4", "11", "3,2,1 5,6,7 10,9,8 12,13,14"))
+            o75 = OPAMPS[opamp]; vp, vm, secs = (("8", "4", "321 567") if kind == "OPAMP8" else ("4", "11", "3,2,1 5,6,7 10,9,8 12,13,14"))
             for i, s in enumerate(secs.split()):
                 a, b, o = s.split(",") if "," in s else s
-                L.append(f"X{ref}{'ABCD'[i]} {p[a]} {p[b]} {p[o]} {p[vp]} {p[vm]} TL07X PARAMS: {OPAMPS[opamp]}")
+                L.append(f"X{ref}{'ABCD'[i]} {p[a]} {p[b]} {p[o]} {p[vp]} {p[vm]} TL07X PARAMS: {o75[ref] if isinstance(o75, dict) else o75}")
         elif kind == "LM1875":   # with ammeters in the output and the supply pin, for its dissipation
             L += [f"X{ref} {p['1']} {p['2']} {p['3']} pin4 pin5 LM1875T PARAMS: r8={r8:g}", f"Vpin4 pin4 {p['4']} 0", f"Vpin5 {p['5']} pin5 0"]
         elif kind == "LM317": L.append(f"X{ref} {p['3']} {p['2']} {p['1']} LM317X")
@@ -174,7 +179,6 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
                   f"D{ref}4 {p['4']} {p['3']} DKBP", f"R{ref} {p['4']} 0 10meg"]
         elif kind == "FUSE": L += [f"V{ref} {p['1']} {ref.lower()}_x 0", f"R{ref} {ref.lower()}_x {p['2']} {change.get(ref, FUSE_OHM[c['value']])}"]
         elif kind == "D": L.append(f"D{ref} {p['2']} {p['1']} {next(x for k, x in DIODE_OF.items() if k in c['value'])}")
-        elif kind == "DZ": L += [f"D{ref} {p['2']} {p['1']} {ref}z", f".model {ref}z D(Is=1e-14 Bv={v or float(c['value'].rstrip('V')):g} Ibv=20u Rs=50 Cjo=60p)"]
         elif kind == "LED": L.append(f"D{ref} {p['2']} {p['1']} DLEDR")
         elif kind == "ESD": L += [f"D{ref}a {p['1']} {ref.lower()}_x DESD", f"D{ref}b {p['2']} {ref.lower()}_x DESD"]
         elif kind == "VTL5C1": L.append(f"X{ref} {p['1']} {p['2']} {p['3']} {p['4']} VTL5C1_TYP")
@@ -330,15 +334,20 @@ def run_dc(run, B, out):
     out.put("boards.nets_compared", str(len(com)))
     run.rail = {m: sup[m]["rail"] for m in MAINS}; run.ripple = cut(sup[120]["t"], sup[120]["v(p33v5)"], a, b)[1].std()
 
+PICKUP = ("Vpick pick 0 DC 0 AC 1", "Xpick pick guitar_in 0 GUITAR")     # what a guitar is to the noise of the input
+def noise(d):
+    """V rms of a .noise run, 20 Hz to 20 kHz. Own sum: with so fine a grid (the tank's coil resonates) ngspice's total is NaN."""
+    f, y2 = d["frequency"].real, np.abs(d["onoise_spectrum"]) ** 2; return math.sqrt(((y2[1:] + y2[:-1]) / 2 * np.diff(f)).sum())
+
 RESPONSE = (40, 80, 160, 400, 1000, 2500, 5000, 7500, 10000)
 SUPPLY_NETS = {"GND", "PGND", "VRAW", "+33V5", "VREG_IN", "+17V", "VBIAS_3", "VBIAS_R", "VBIAS_T"}
 def run_signal(run, B, out):
     """Small-signal analysis around the operating point: exact for the 10 mV of the bring-up, which no stage clips.
     With it, what the loudspeaker does without a signal: noise with a pickup plugged in, hum from the ripple of the rail."""
-    P = B["smd"]; k = dict(rail=rail_guess(120), hold=True, vol=1.0, rev=0.0, pedal="T"); ac = ".ac dec 60 10 100k"; pickup = ("Vpick pick 0 DC 0 AC 1", "Xpick pick guitar_in 0 GUITAR")
+    P = B["smd"]; k = dict(rail=rail_guess(120), hold=True, vol=1.0, rev=0.0, pedal="T"); ac = ".ac dec 60 10 100k"
     F = {b: run.submit(f"ac_{b}", deck(B[b], ac, jack="DC 0 AC 1", **k)) for b in ("smd", "tht")}
     F["on"] = run.submit("ac_on", deck(P, ac, jack="DC 0 AC 1", **(k | dict(pedal="")))); F["hum"] = run.submit("ac_hum", deck(P, ac, ripple=1, **k))
-    N = {n: run.submit("noise_" + n, deck(P, ".noise v(spk_p) Vpick dec 200 20 20k", extra=pickup, **(k | x)))
+    N = {n: run.submit("noise_" + n, deck(P, ".noise v(spk_p) Vpick dec 200 20 20k", extra=PICKUP, **(k | x)))
          for n, x in (("VOLUME_full", {}), ("VOLUME_full_REVERB_full", dict(rev=1.0)), ("VOLUME_0", dict(vol=0.0)))}
     yield
     D = {b: f.result()[-1] for b, f in F.items()}; f = D["smd"]["frequency"].real; nets, tp = names(P)
@@ -351,12 +360,10 @@ def run_signal(run, B, out):
     out.put("sig.gain_PREAMP_OUT_to_PA_IN", at("smd", "PA_IN", 1000) / at("smd", "PREAMP_OUT", 1000), "times", 2); out.put("sig.gain_PA_IN_to_loudspeaker", g / at("smd", "PA_IN", 1000), "times", 1)
     for hz in RESPONSE: out.put(f"sig.response_{hz}Hz", db(at("smd", "SPK_P", hz) / g), "dB", 1)
     out.put("sig.tremolo_on_DEPTH_0", db(at("on", "SPK_P", 1000) / g), "dB", 1)
-    com = [n for n in names(B["tht"])[0] if n in nets and at("smd", n, 1000) > 1e-3]
+    com = [n for n in names(B["tht"])[0] if n in nets and n not in TUNED and at("smd", n, 1000) > 1e-3]
     out.put("boards.signal_largest_difference", max(abs(db(at("tht", n, hz) / at("smd", n, hz))) for n in com for hz in RESPONSE), "dB", 3)
     out.note("noise at the loudspeaker, 20 Hz to 20 kHz, a pickup plugged in; hum from the ripple at idle (idle.120V.ripple_+33V5_rms), LM1875 rejection as modelled")
-    for n, x in N.items():                                                           # own sum: with so fine a grid (the tank's coil resonates) ngspice's total is NaN
-        s = x.result()[0]; f_, y2 = s["frequency"].real, np.abs(s["onoise_spectrum"]) ** 2
-        out.put(f"noise.{n}", math.sqrt(((y2[1:] + y2[:-1]) / 2 * np.diff(f_)).sum()) * 1e3, "mV rms")
+    for n, x in N.items(): out.put(f"noise.{n}", noise(x.result()[0]) * 1e3, "mV rms")
     out.put("hum.rail_to_loudspeaker_120Hz", db(at("hum", "SPK_P", 120)), "dB", 1); out.put("hum.idle", at("hum", "SPK_P", 120) * run.ripple * 1e3, "mV rms", 3)
 
 def run_range(run, B, out):
@@ -373,12 +380,13 @@ def run_range(run, B, out):
         for name, x in (("noon", 0.5), ("max", 1.0)):
             for hz in (100, 1000):
                 F[f"{vin}V_{name}_{hz}Hz"] = run.submit(f"range_{vin}_{name}_{hz}", deck(P, f".tran 1m 0.1 0 {0.02 / hz:g}", probe, jack=f"SIN(0 {vin} {hz})", bass=x, treb=x, **k))
+            F[f"{vin}V_{name}_620Hz_MRB"] = run.submit(f"range_{vin}_{name}_mrb", deck(P, ".tran 1m 0.1 0 30u", probe, jack=f"SIN(0 {vin} 620)", bass=x, treb=x, **(k | dict(pedal="TM"))))
     # the tremolo oscillator, started by a push at its timing capacitor
     F["lfo"] = run.submit("range_lfo", deck(P, ".tran 1m 6 0 1m", probe + ["v(lfo_out)"], extra=("Ikick 0 lfo_p PULSE(0 1m 10m 1u 1u 1m)",), **(k | dict(speed=0.5))))
     yield
     out.note("range: lowest and highest voltage at the inputs of each op-amp. TL07x, old die: guaranteed from 4 V above GND to 4 V below +17V (13 V),")
     out.note("typically from 3 V; below that the output jumps to the wrong end. Guitar 0.1 / 0.3 / 1.0 V peak at the jack, VOLUME and REVERB full,")
-    out.note("BASS and TREBLE at half (noon) or full (max), 100 Hz and 1 kHz; the lines per op-amp are the worst of all cases.")
+    out.note("BASS and TREBLE at half (noon) or full (max), 100 Hz and 1 kHz, and 620 Hz with the MRB button pressed; the lines per op-amp are the worst of all cases.")
     D = {n: f.result()[-1] for n, f in F.items()}; ext = lambda d, s: (min(d[v].min() for v in sec[s]), max(d[v].max() for v in sec[s]))
     for n, d in D.items():
         if n != "lfo": out.put(f"range.{n}.lowest", min(ext(d, s)[0] for s in sec), "V")
@@ -389,7 +397,31 @@ def run_range(run, B, out):
     if len(up) < 2 or np.ptp(v) < 0.1: raise Fail(f"range: LFO_OUT swings by {np.ptp(v):.2f} V and passes its mean {len(up)} times upwards in 2 s: the tremolo oscillator is dead or far too slow")
     out.put("lfo.LFO_OUT.min", v.min(), "V", 1); out.put("lfo.LFO_OUT.max", v.max(), "V", 1); out.put("lfo.frequency_SPEED_half", (len(up) - 1) / (g[up[-1]] - g[up[0]]), "Hz", 1)
 
+def run_mrb(run, B, out):
+    """The MRB button of the pedal (errata #67). Pressed against open, from the input jack to the loudspeaker; the hiss while it is pressed; and what the
+    loudspeaker does without a signal when it is pressed and let go. The contact bounces: 0.5 ms closed, 1 ms open, then closed."""
+    P = B["smd"]; k = dict(rail=rail_guess(120), hold=True, vol=1.0, rev=0.0); F = {}
+    for b in SCH:
+        for n, p in (("open", "T"), ("pressed", "TM")): F[b, n] = run.submit(f"mrb_{b}_{n}", deck(B[b], ".ac dec 400 20 20k", ["v(spk_p)"], jack="DC 0 AC 1", pedal=p, **k))
+    hiss = run.submit("mrb_noise", deck(P, ".noise v(spk_p) Vpick dec 200 20 20k", extra=PICKUP, pedal="TM", **k)); rest = run.submit("mrb_op", deck(P, ".op", pedal="M", **k))
+    button = "Bbutton fs_mrb 0 I = v(fs_mrb)*(((time > 0.3 && time < 0.3005) || (time > 0.3015 && time < 0.6)) ? 2 : 1e-9)"
+    click = {j: run.submit(f"mrb_click_{j}", deck(P, ".tran 1m 0.9 0 50u", ["v(spk_p)", "v(spk_n)"], j113=j, extra=(button,), **k)) for j in J113S}
+    yield
+    out.note("mrb: the level at the loudspeaker with the pedal's MRB button pressed against the level with the pedal open; VOLUME full, BASS and TREBLE at half")
+    for b in SCH:
+        o, p = (F[b, n].result()[-1] for n in ("open", "pressed")); f = o["frequency"].real; y = 20 * np.log10(np.abs(p["v(spk_p)"] / o["v(spk_p)"]))
+        out.put(f"mrb.{b}.boost", y.max(), "dB", 1); out.put(f"mrb.{b}.boost_at", f[y.argmax()], "Hz", 0)
+        for hz in (100, 200, 400, 1000, 2000, 5000): out.put(f"mrb.{b}.boost_{hz}Hz", np.interp(math.log(hz), np.log(f), y), "dB", 1)
+        out.put(f"mrb.{b}.lowest", y.min(), "dB", 1)
+    out.note("noise as in noise.VOLUME_full, with the button pressed; voltages with the button pressed")
+    out.put("noise.VOLUME_full_MRB", noise(hiss.result()[0]) * 1e3, "mV rms")
+    for n in ("MRB_CTL", "MRB_G", "PA_IN"): out.put(f"mrb.pressed.{n}", rest.result()[-1][f"v({node(n)})"][0], "V")
+    out.note("click: the highest voltage at the loudspeaker (mean over 1 ms) when the button is pressed and let go, no signal; J113 typical, and with a pinch-off of 0.5 and 3 V")
+    for j, c in click.items():
+        d = c.result()[-1]; out.put(f"mrb.click.{j}.press", thump(d, 0.3, 0.5, 1e-3) * 1e3, "mV", 1); out.put(f"mrb.click.{j}.release", thump(d, 0.6, 0.9, 1e-3) * 1e3, "mV", 1)
+
 LOADED = {8: {108: 27.0, 120: 30.0, 132: 33.2}, 4: {108: 25.2, 120: 28.1, 132: 31.0}}      # V, about: the rail at full power, where the "sustained" runs start
+FULL = 7.0      # V peak
 def run_power(run, B, out):
     """A 1 kHz sine into 8 ohm resistive, straight into PA_IN (the output buffer unhooked), louder in steps up to 1 % distortion.
     first_20ms   out of idle: the reservoir is still full
@@ -402,14 +434,19 @@ def run_power(run, B, out):
     def go(kind, m, v, stop, rail, spk=8.0):
         F.setdefault((kind, m), {})[v] = run.submit(f"power_{kind}_{m}_{v:.3f}", deck(P, f".tran 1m {stop} 0 20u", probe, mains=m, rail=rail, spk=spk, move=buf,
                                                                                     extra=(f"Vdrive pa_in 0 SIN(8.51 {v:.4f} 1k 2m)",)))
-    for m in MAINS:                                                                  # V peak at PA_IN; 4 V = all the buffer can give
+    for m in MAINS:                                                                  # V peak at PA_IN; FULL = all the buffer can give, with the MRB pressed
         k = (m / 120) ** 1.05; r8, r4 = LOADED[8][m], LOADED[4][m]
         for a in (0.57, 0.60, 0.63, 0.66, 0.69, 0.73): go("start", m, a * k, 0.022, run.rail[m])
         for a in (0.37, 0.42, 0.47, 0.52, 0.56, 0.59, 0.62, 0.65, 0.68): go("loaded", m, a * k, 0.1, r8)      # the lower ones for the heat in the LM1875
         for a in (0.34, 0.38, 0.43, 0.48): go("speaker", m, a * k, 0.1, r8, "real")      # a loudspeaker has less than 8 ohm here: more heat, more current
         for a in (0.33, 0.38, 0.43, 0.47, 0.50, 0.53, 0.56): go("loaded4", m, a * k, 0.1, r4, 4.0)
         for a in (0.28, 0.33, 0.38): go("speaker4", m, a * k, 0.1, r4, "real4")
-        for kind, rail, spk in (("over", r8, 8.0), ("speaker_over", r8, "real"), ("over4", r4 - 1.2, 4.0), ("speaker4_over", r4 - 1.2, "real4")): go(kind, m, 4.0, 0.1, rail, spk)
+        for kind, rail, spk in (("over", r8, 8.0), ("speaker_over", r8, "real"), ("over4", r4 - 1.2, 4.0), ("speaker4_over", r4 - 1.2, "real4")): go(kind, m, FULL, 0.1, rail, spk)
+    # a very loud note of 0.3 s, then one 35 dB quieter, 4 ohm loudspeaker: as built, with the mute that lets go last (J113 of 3 V, transistor at 0 C), and without any
+    for m in (108, 120):
+        for n, k in (("built", {}), ("late", dict(j113="high", change={"R_unmute": 8.5e3})), ("none", dict(remove=("Q_mute",)))):
+            F["burst", m, n] = run.submit(f"power_burst_{m}_{n}", deck(P, ".tran 1m 0.6 0 25u", ["v(spk_p)", "v(spk_n)"], mains=m, rail=LOADED[4][m] - 1.2, spk="real4", move=buf,
+                                                                      extra=(f"Bdrive pa_in 0 V = 8.51 + (time < 0.3 ? {FULL:g} : 0.12)*sin({2 * math.pi * 1000:.6g}*time)*(time > 2m ? 1 : 0)",), **k))
     for a in (0.50, 0.53, 0.56, 0.59, 0.62): go("sagged", 120, a, 0.3, run.rail[120])
     yield
     def read(kind, m, a, b):
@@ -426,23 +463,31 @@ def run_power(run, B, out):
         if math.isnan(x): raise Fail(f"power: distortion from {s[0]['dist']:.1%} to {s[-1]['dist']:.1%} between {s[0]['level']:.2f} and {s[-1]['level']:.2f} V at PA_IN, never 1 %: the gain or the supply is not what it was")
         return {k: np.interp(x, [q["level"] for q in s], [q[k] for q in s]) for k in s[0]}
     out.note("power: 1 kHz into 8 ohm, 1 % distortion, transformer AS-0524. In the first 20 ms out of idle; after 0.3 s, when the rail has sagged but")
-    out.note("the bias of the LM1875 has not followed yet; sustained. Overdriven = 4 V peak at PA_IN, nearly a square wave. PA_IN, rail_*, F1_*: sustained.")
+    out.note(f"the bias of the LM1875 has not followed yet; sustained. Overdriven = {FULL:g} V peak at PA_IN, nearly a square wave. PA_IN, rail_*, F1_*: sustained.")
     out.note("LM1875_dissipation_worst = at the sine level at which the chip gets hottest, which is not full power. ..._loudspeaker = the same with the")
     out.note("model of a 10 inch loudspeaker in place of the resistor: 6.8 ohm at 1 kHz, so more heat and more current. power4.* = into 4 ohm, the")
     out.note("loudspeaker of the original amplifier. LM1875_peak_current: the chip limits at 4 A typical, 3 A at least (data sheet).")
     for m in MAINS:
         for four in ("", "4"):
-            k = f"power{four}.{m}V."; r = read("loaded" + four, m, 0.05, 0.1); q = limit(r); o = read("over" + four, m, 0.05, 0.1)[4.0]
+            k = f"power{four}.{m}V."; r = read("loaded" + four, m, 0.05, 0.1); q = limit(r); o = read("over" + four, m, 0.05, 0.1)[FULL]
             if not four:
                 out.put(k + "first_20ms", limit(read("start", m, 0.002, 0.022))["power"], "W", 1)
                 if m == 120: out.put(k + "after_0.3s", limit(read("sagged", m, 0.25, 0.3))["power"], "W", 1)
             out.put(k + "sustained", q["power"], "W", 1); out.put(k + "overdriven", o["power"], "W", 1); out.put(k + "PA_IN", q["level"], "V pk")
             out.put(k + "rail_mean", q["rail"], "V", 1); out.put(k + "rail_lowest", q["low"], "V", 1); out.put(k + "rail_ripple", q["ripple"], "V rms")
             out.put(k + "F1_rms", q["irms"], "A"); out.put(k + "F1_mean", q["imean"], "A"); out.put(k + "F1_rms_overdriven", o["irms"], "A"); out.put(k + "F1_mean_overdriven", o["imean"], "A")
-            w = max(r.values(), key=lambda x: x["heat"]); z = read(f"speaker{four}_over", m, 0.05, 0.1)[4.0]
+            w = max(r.values(), key=lambda x: x["heat"]); z = read(f"speaker{four}_over", m, 0.05, 0.1)[FULL]
             out.put(k + "LM1875_dissipation_sustained", q["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst", w["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst_at", w["power"], "W out", 1)
             out.put(k + "LM1875_dissipation_worst_loudspeaker", max(x["heat"] for x in read("speaker" + four, m, 0.05, 0.1).values()), "W", 1)
             out.put(k + "F1_rms_overdriven_loudspeaker", z["irms"], "A"); out.put(k + "LM1875_peak_current", max(o["peak"], z["peak"]), "A")
+    out.note("loud_note: 0.3 s of the overdriven note into the 4 ohm loudspeaker; the same with the mute that lets go last (J113 of 3 V, Q_unmute at 0 C) and without a mute;")
+    out.note("quiet_note_back_after: until a note 35 dB quieter, right behind it, has its level (errata #66).")
+    for m in (108, 120):
+        for n, w in (("built", ""), ("late", "_mute_late"), ("none", "_without_mute")):
+            d = F["burst", m, n].result()[-1]; t = d["time"]; v = d["v(spk_p)"] - d["v(spk_n)"]; amp = lambda a, b: tone(t, v, 1000, a, b)[0]
+            out.put(f"power4.{m}V.loud_note{w}", amp(0.2, 0.3) ** 2 / 8, "W", 1)
+            if n != "none":
+                end = amp(0.5, 0.6); late = [a for a in np.arange(0.302, 0.55, 0.002) if abs(amp(a, a + 0.005) / end - 1) > 0.2]; out.put(f"power4.{m}V.quiet_note_back_after{w}", 1e3 * ((late[-1] if late else 0.3) + 0.002 - 0.3), "ms", 0)
 
 def thump(d, a, b, w):
     """The loudspeaker between the times a and b: its highest mean over w seconds, with the sign. 1 ms leaves out spikes of a few microseconds, which
@@ -465,26 +510,35 @@ def run_switch(run, B, out):
     for gap in (0.05, 0.1, 0.3, 0.7, 1.2, 1.6, 2, 2.8, 3.4, 4.5, 6, 30): go(f"cut{gap}s.120V", gap)
     for gap in (0.05, 0.1, 0.15, 0.3, 0.6, 1.5, 3): go(f"note{gap}s.120V", gap, True)
     farad = lambda r, k: {r: number(r, P[r]["value"]) * k}
+    low, high = {"R_unmute": 12.9e3}, {"R_unmute": 8.5e3}      # Q_unmute takes the current of R_mute from 0.39 V at its base on (60 C), or from 0.58 V (0 C), not from 0.50 V: the same in ohms
     corners = {"120V": {}, "108V": dict(mains=108), "132V": dict(mains=132), "120V.J113_0.5V": dict(j113="low"), "120V.J113_3V": dict(j113="high"),
-               "120V.D_mute_4.6V": dict(change={"D_mute": 4.6}), "120V.D_mute_7.1V": dict(change={"D_mute": 7.1}),      # may leak 3 uA at 5 V (sheet), gets 0.2 uA while it still counts
-               "120V.gate_low": dict(j113="low", change={"D_mute": 4.6}), "108V.gate_high": dict(mains=108, j113="high", change={"D_mute": 7.1}),      # the mute opens earliest, latest
+               "120V.Q_unmute_60C": dict(change=low), "120V.Q_unmute_0C": dict(change=high),
+               "120V.mute_early": dict(j113="low", change=low), "108V.mute_late": dict(mains=108, j113="high", change=high),      # the mute opens earliest, latest
                "120V.opamps_from_4V": dict(opamp="old4"), "120V.opamps_new_die": dict(opamp="new"), "120V.unmute_early": dict(r8=850), "120V.unmute_medium": dict(r8=1200),
-               "120V.4ohm": dict(spk="real4"), "120V.C_foot_high": dict(change=farad("C_bref", .8) | farad("C_det", .8) | farad("C_foot", 1.2)),
+               "120V.4ohm": dict(spk="real4"), "120V.MRB": dict(pedal="M"), "120V.C_foot_high": dict(change=farad("C_bref", .8) | farad("C_det", .8) | farad("C_foot", 1.2)),
                "120V.C_foot_low": dict(change=farad("C_bref", 1.2) | farad("C_det", 1.2) | farad("C_foot", .8))}
+    # And what comes together at the worst: the mute opens at its earliest, the LM1875 wakes at its earliest, the op-amps one after the other
+    early = dict(j113="low", r8=850); late = dict(j113="high", change=high, r8=1200)
+    for m in (108, 132):
+        for t, o in (("", "old"), (".opamps_unequal", "unequal1"), (".opamps_unequal2", "unequal2")): corners[f"{m}V.all_early{t}"] = dict(mains=m, change=low, opamp=o, **early)
+        corners[f"{m}V.all_late"] = dict(mains=m, **late)
     for c, k in corners.items():
         go(f"cold.{c}", 0, **k); go(f"cut2.4s.{c}", 2.4, **k); go(f"note0.2s.{c}", 0.2, True, **k)
     foot = {("C_gain", next(q for q, n in P["C_gain"]["pins"].items() if n == "PA_FOOT")): "GND"}
     for n, k in {"mute": dict(remove=("Q_mute",)), "detector": dict(remove=("D_ref",)), "foot": dict(move=foot), "all_three": dict(remove=("Q_mute", "D_ref"), move=foot)}.items():
         go(f"without_{n}.cold", 0, **k); go(f"without_{n}.cut3s", 3, **k)
+    for t, g in (("cold", 0), ("cut2.4s", 2.4)): go(f"without_delay.{t}", g, mains=132, change={"R_unmute": 330e3}, **early)      # a mute that lets go as soon as there is any bias
+    for n, k in {"earliest": dict(mains=132, j113="low", change=low), "typical": {}, "latest": dict(mains=108, j113="high", change=high)}.items():
+        F["plays_" + n] = 0, False, run.submit("switch_plays_" + n, deck(P, ".tran 1m 4 0 0.2m", ["v(spk_p)", "v(spk_n)"], on=(1e-3,), extra=(f"Bnote jack 0 V = 0.02*sin({2 * math.pi * NOTE:.6g}*time)", "Rjack jack guitar_in 100"), **k))
     F["open"] = 0, False, run.submit("switch_no_speaker", deck(P, ".tran 1m 12 0 1m", ["v(spk_p)"], on=(1e-3,), spk="none"))
     yield
     out.note("switch: the highest voltage at the loudspeaker (mean over 1 ms) when the mains comes on: cold, and after a cut of 0.05 to 30 s; with a loud note at the")
     out.note("input until then (note..., mean over one period of it); <...>.off = when it goes. Variants: the ends of what the data sheets allow. without_<part>: the")
-    out.note("same amplifier without the mute, without the mains detector, with the foot of the feedback on ground, and without all three.")
+    out.note("same amplifier without the mute, with a mute that lets go at once (without_delay), without the mains detector, with the foot of the feedback on ground, and without all three.")
     out.note("lowest_across: the electrolytic capacitors in all these runs with every part in place (+ against -; a volt or so of reverse is what they stand).")
     worst, who, low, usual = {}, {}, {}, {}
     for name, (gap, loud, f) in F.items():
-        if name == "open": continue
+        if name == "open" or name.startswith("plays_"): continue
         d = f.result()[-1]; w = 1 / NOTE if loud else 1e-3; p = thump(d, off + gap if gap else 1e-3, 99, w); out.put(f"switch.{name}.peak", p, "V")
         q = thump(d, off, off + gap, w) if gap else 0
         if gap and (name.count(".") - (int(gap) != gap)) == 1 and "120V" in name: out.put(f"switch.{name}.off", q, "V")
@@ -499,6 +553,10 @@ def run_switch(run, B, out):
     out.note("the worst of them: " + ", ".join(f"{g} = {n}" for g, n in who.items()))
     for g, p in worst.items(): out.put(f"switch.worst.{g}", p, "V", 1)
     for r, x in low.items(): out.put(f"switch.lowest_across.{r}", x, "V")
+    out.note("plays_after: the mute is open and a note comes through, this long after the mains was switched on; earliest and latest: the ends of the mute's data sheets at 132 and 108 V")
+    for n in ("earliest", "typical", "latest"):
+        d = F["plays_" + n][2].result()[-1]; h = np.ptp(cut(d["time"], d["v(spk_p)"] - d["v(spk_n)"], 0, 4, 40001)[1][:40000].reshape(-1, 50), axis=1)      # its height, every 5 ms
+        out.put(f"switch.plays_after.{n}", (np.flatnonzero(h < np.median(h[-100:]) / 2)[-1] + 1) * 5e-3, "s", 1)
     d = F["open"][2].result()[-1]
     for s in (1, 5, 10): out.put(f"switch.no_loudspeaker.SPK_after_{s}s", np.interp(s, d["time"], d["v(spk_p)"]), "V", 1)
 
@@ -576,7 +634,7 @@ def run_model(run, B, out):
         r = [tone(D[v, x]["time"], D[v, x]["v(out)"], 1000, 2e-3, 4e-3) for (w, x) in (k for k in D if isinstance(k, tuple)) if w == v]
         out.put(f"model.LM1875.power_{v}V", np.interp(cross(range(len(r)), [q[1] for q in r], 0.01), range(len(r)), [q[0] ** 2 / 16 for q in r]), "W", 1); out.put(f"model.LM1875.power_{v}V.sheet", sheet, "W", 1)
 
-RUNS = {"dc": run_dc, "signal": run_signal, "range": run_range, "power": run_power, "switch": run_switch, "fault": run_fault, "model": run_model}
+RUNS = {"dc": run_dc, "signal": run_signal, "range": run_range, "mrb": run_mrb, "power": run_power, "switch": run_switch, "fault": run_fault, "model": run_model}
 
 def compare(lines, path):
     """what a --quick or --only run found different from the results file"""

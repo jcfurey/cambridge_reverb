@@ -19,7 +19,7 @@ The circuit is the same but for this:
 | chassis pads `J_CHS` | use the `GND` test point beside `+33V5` |
 | test point `PGND` | use the pad `CT` of `T1` |
 | `R_reg2` + `R_reg2b`, two of 1.5 k | `R_reg2`, one of 3 k |
-| `C_mrb_600`, `C_mrb_600b`, `C_mrb_600c`, three of 22 nF: MRB peak at 613 Hz | `C_mrb_600`, one of 68 nF: 604 Hz |
+| `C_mrb_600`, `C_mrb_600b`, `C_mrb_600c`, three of 22 nF: MRB peak at 617 Hz | `C_mrb_600`, one of 68 nF: 608 Hz |
 
 How to rebuild, check or change the boards: `README.md`. Earlier layouts, and why they were given up:
 `../docs/errata.md`.
@@ -63,8 +63,8 @@ The parts fit on these sizes, and on larger ones:
 
 | Board | Sizes, width x height in mm |
 |---|---|
-| SMD | 163 x 103, **170 x 105** (101 is enough), 174 x 99, 194 x 92, 204 x 90 |
-| THT | **190 x 115**, 207 x 110, 224 x 105 |
+| SMD | 163 x 105, **170 x 105** (103 is enough), 175 x 99, 200 x 94, 210 x 92 |
+| THT | **190 x 115**, 218 x 110, 234 x 104 |
 
 The SMD board cannot be narrower than 163 mm, the THT board not narrower than 190 mm. 155 x 90 mm is too small for
 both. Only the two sizes in bold have been routed; for the others the parts were placed and no more.
@@ -91,7 +91,10 @@ The other steps are in `README.md`, "Changing something".
   7.5 mm.
 - On the component side no foreign trace runs between the pins of a part. The exceptions are parts whose pins are all on
   power or ground nets (classes HighCurrent and Power below), the bypass capacitors among them: on the SMD board
-  `BUFIN` passes between the pads of `C_byp3`.
+  `BUFIN` passes between the pads of `C_byp3`, and `AC_OK` under `BR1` and `F1`.
+- A few tracks are laid by rule and locked before the autorouter starts, because its own ways were too long: on the SMD board
+  the two from the transformer to the rectifier, on the THT board +17 V from `C_byp3` to `IC3`. They stand in `FIXED_WAYS` in
+  `gen/gen_pcb.py`.
 - The ground pins of leaded parts are joined to one plane only, `In1.Cu`, through narrow spokes, so that a hand iron can
   heat them.
 - On the outer sides there is no copper within 3.8 mm of the centre of a mounting hole. A screw head cannot touch
@@ -169,8 +172,8 @@ the signal: more gain, sooner distorted. All values are simulated:
 
 | Fitted | Gain of the preamp | Distortion at 0.1 / 0.2 / 0.3 V peak | Full output from about | Character |
 |---|---:|---:|---:|---|
-| neither | [20.7 dB](../spice/results/tran_preamp_headroom.txt "build=as_built in=0.1 V ... gain=") | 0.5 / 1.1 / 1.8 % | 74 mV peak | clean |
-| `C_s1` | [32.6 dB](../spice/results/tran_preamp_headroom.txt "build=cs1_only in=0.02 V ... gain=") | 1 / 14 / 22 % | 18 mV | breaks up with humbuckers or hard picking |
+| neither | [20.7 dB](../spice/results/tran_preamp_headroom.txt "build=as_built in=0.1 V ... gain=") | 0.5 / 1.1 / 1.8 % | 69 mV peak | clean |
+| `C_s1` | [32.6 dB](../spice/results/tran_preamp_headroom.txt "build=cs1_only in=0.02 V ... gain=") | 1 / 14 / 22 % | 17 mV | breaks up with humbuckers or hard picking |
 | both | [44.4 dB](../spice/results/tran_preamp_headroom.txt "build=both_caps in=0.02 V ... gain=") | 35 / 43 / 51 % | 5 mV | overdriven at any level: 8 % already at 20 mV |
 
 The DC voltages stay the same. With both fitted, a loud note drives the inputs of `IC3` down to 3.2 V. TI promises
@@ -178,13 +181,15 @@ that the TL074 works from 4 V up; a typical one does from 3 V. If loud notes cra
 
 **Bright capacitor, `C_treble`**: 470 pF as listed, 100 pF to 1 nF to taste, or none.
 
-**Frequency of the MRB filter**: take out `C_mrb_600` (on the SMD board `C_mrb_600b` and `C_mrb_600c` too) and fit one
-of these instead:
+**The MRB, tone and strength**:
 
-| Fit | Peak at |
-|---|---|
-| `C_mrb_450`, 120 nF | [455 Hz](../spice/results/ac_mrb.txt "position_450 ... closed: peak=... at") |
-| `C_mrb_750`, 47 nF | [727 Hz](../spice/results/ac_mrb.txt "position_750 ... closed: peak=... at") |
+| Change | Boost | Peak at |
+|---|---|---|
+| none | [13.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") | [617 Hz](../spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") |
+| `C_mrb_450`: fit 56 nF | [13.7 dB](../spice/results/ac_mrb.txt "position_450 ... pressed - open: best=") | [454 Hz](../spice/results/ac_mrb.txt "position_450 ... pressed - open: ... dB at") |
+| `C_mrb_600c`: take it out (THT board: `C_mrb_600` 47 nF, 735 Hz) | [13 dB](../spice/results/ac_mrb.txt "position_750 ... pressed - open: best=") | [755 Hz](../spice/results/ac_mrb.txt "position_750 ... pressed - open: ... dB at") |
+| `R_mrb_f` 3.3 k | [11 dB](../spice/results/ac_mrb.txt "option_rf_3.3k ... pressed - open: best=") | 617 Hz |
+| `R_mrb_f` 2.2 k | [8.6 dB](../spice/results/ac_mrb.txt "option_rf_2.2k ... pressed - open: best=") | 617 Hz |
 
 `JP_BR` is not an option of taste. It belongs to a transformer **without** centre tap, and with a centre tap it shorts
 the winding: `../docs/03-wiring-harness.md`, "Transformer and `JP_BR`".
@@ -201,7 +206,7 @@ This table is for looking things up. In which order to measure, and what to do a
   loudspeaker or the load resistor connected. The value is for 120 V mains, in brackets for 108 and 132 V.
 - **Signal** is the peak value with 1 kHz, 10 mV peak (7 mV on a meter) at input 1: VOLUME full, BASS and TREBLE half
   way, REVERB 0, MID CUT open, MRB off, tremolo switched off at the pedal (link `TRM` to `G` at `FS1`). With DEPTH at
-  0 instead, everything from `TREM` on is 1.2 dB less. A multimeter on AC shows 0.7 times the peak value. Within 20 %
+  0 instead, everything from `TREM` on is 1.3 dB less. A multimeter on AC shows 0.7 times the peak value. Within 20 %
   is good; J113 transistors (THT board) give up to 1.4 times as much.
 
 | Print | What it is | DC | Remark | Signal, peak |
@@ -222,25 +227,25 @@ This table is for looking things up. In which order to measure, and what to do a
 | `QRD` | drain of `Q_rec`, reverb return | 12.0 V | right from 8.5 to 14 V; signal from the same guess | about 27 mV |
 | `BLEND` | dry signal and reverb together | 8.5 V | | 193 mV |
 | `LFO` | tremolo oscillator | moves between about 5.6 and 11.4 V | with SPEED at its slowest once in 1.7 s | |
-| `TREM` | behind the tremolo | 8.5 V | | 174 mV |
-| `MRB` | behind the MRB filter | 0 V | | 162 mV |
-| `PA_IN` | input of the power amplifier | 8.5 V | | 81 mV |
-| `PA_B` | pin 1 of the LM1875 | [15.4 V](../spice/results/full_amp.txt "dc.120V.PA_BIAS =") (13.7 / 17.1) | half of `VREG_IN` | 72 mV |
-| `PA_OUT` | output, pin 4 | [16.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (14.3 / 18.1) | half of `+33V5` | 1.65 V |
-| `SPK` | loudspeaker, behind `C_out` | 0 V | below 0.05 V | [1647 mV](../spice/results/full_amp.txt "sig.SPK_P =") |
+| `TREM` | behind the tremolo | 8.5 V | | 176 mV |
+| `MRB` | control line of the MRB | 17 V | with the pedal's button pressed [0.8 V](../spice/results/full_amp.txt "mrb.pressed.MRB_CTL =") | |
+| `PA_IN` | input of the power amplifier | 8.5 V | | 88 mV |
+| `PA_B` | pin 1 of the LM1875 | [15.7 V](../spice/results/full_amp.txt "dc.120V.PA_BIAS =") (14.0 / 17.5) | half of `VREG_IN` | 78 mV |
+| `PA_OUT` | output, pin 4 | [17.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT =") (15.3 / 19.1) | a little above half of `+33V5` | 1.80 V |
+| `SPK` | loudspeaker, behind `C_out` | 0 V | below 0.05 V | [1794 mV](../spice/results/full_amp.txt "sig.SPK_P =") |
 | `PGND` | power ground (SMD board) | 0 V | −32 V means that `R_spk_rtn` is missing | |
 
 **Points that need something connected**
 
 - `SPK`: without a load `C_out` charges through `R_spk_bl` only. The meter then shows
-  [6 V](../spice/results/full_amp.txt "switch.no_loudspeaker.SPK_after_1s =") after one second and 0.4 V after ten.
+  [5 V](../spice/results/full_amp.txt "switch.no_loudspeaker.SPK_after_1s =") after one second and 0.7 V after ten.
   That is no fault.
 - `TK_IN`, `TK_OUT`: only with the tank connected. Without it they float.
 
 **What your instrument changes**
 
 - `PRE` and `PA_B` sit behind large resistors. A 10 M multimeter hardly matters. An oscilloscope probe set to 1:1
-  (1 M) shows about 7.1 V at `PRE` and 2 V too little at `PA_B`. Both are right; use 10:1.
+  (1 M) shows about 7.1 V at `PRE` and 2.5 V too little at `PA_B`. Both are right; use 10:1.
 - Put the probe's ground clip on a `GND` point only. On `PGND` or `LS1` − it is a second link between the grounds.
 
 ## What the checks measured

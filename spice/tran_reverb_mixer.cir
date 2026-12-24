@@ -23,7 +23,7 @@ C_mixfb SUMJ BLEND 33p
 R_mixp VBIAS_R MIXP 1k
 XIC1B MIXP SUMJ BLEND P17 0 OPAMP_RAIL
 R_trem1 BLEND TREM_OUT 10k
-R_load TREM_OUT 0 153k                                ; what follows the tremolo node
+R_load TREM_OUT 0 200k                                ; what follows the tremolo node
 .options noinit
 
 .control

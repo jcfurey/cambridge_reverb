@@ -1,12 +1,12 @@
 verify [tht]  (kicad/gen/verify.py)
-kicad/cambridge_reverb.kicad_pcb  sha256 2999cc8ffb795ed6779340d9e9df2214f27a95e17b4786f67cfc6ea5523bff07
-kicad/*.kicad_sch  (10 sheets, `cat` in this order)  sha256 a9d7e7577a21d9d07914369e0d1a95bb53137a9b8b3ea8a14db6c3139abae7c3
-production/tht/cambridge_reverb_tht-gerbers.zip  sha256 875e5a386ea905c5d4f5ccc5d8a6cded30f8fc439872bf58fb94375e4bc21b33
+kicad/cambridge_reverb.kicad_pcb  sha256 cf5d08396d1c538007ee281de3d15d1cf3984667d40f41e2a9dd6122522933c9
+kicad/*.kicad_sch  (10 sheets, `cat` in this order)  sha256 f068ed3d4525554161b26bbebe17fed82eb52ff500a6c12ac11a006535fa1a5f
+production/tht/cambridge_reverb_tht-gerbers.zip  sha256 e7c631a70ab68cb74aaed1621248fcea22d2f83eb6a72e515489b3fc53ce7b5d
 KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] ERC           this board's schematic: 0 violations, as tht-erc.rpt says
 [ok] ERC           Class-A sheet (exploration only): 0 violations
-[ok] ERC           205 references, none of them used twice
-[ok] ERC           97 net names, none of them stands for two nets
+[ok] ERC           209 references, none of them used twice
+[ok] ERC           100 net names, none of them stands for two nets
 [ok] ERC           sheets: no text or symbol over another or outside the frame
 [ok] ERC           sheets: no net ends on a single pin
 [ok] DRC           0 unconnected; kicad/reports/tht-drc.json says what KiCad says now
@@ -14,40 +14,41 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] DRC           0 silkscreen / text warnings
 [ok] DRC           0 other warnings
 [ok] parity        KiCad's own comparison of schematic and board: 0 differences
-[ok] DRC           net classes: 10 nets HighCurrent, 3 nets TankDrive, 26 nets HiZ, as typed by hand
+[ok] DRC           net classes: 10 nets HighCurrent, 3 nets TankDrive, 24 nets HiZ, as typed by hand
 [ok] DRC           no finding excluded; 7 tests left out, none but those that verify.py allows
 [ok] DRC           6 custom rules at work: with limits 4 x as strict each of them reports violations (hc_to_signal, tank_drive_to_return, pour_to_hiz, silk_to_pad, high_current_width, power_width)
 [ok] DRC           the 7 tests that the project leaves out find nothing when switched on in a copy (KiCad 8 has only the first of them); every footprint equals its library's
-[ok] golden        schematic = golden/tht.json: 97 nets, 205 parts
-[ok] golden        board = golden/tht.json: 97 nets, 205 parts, 29 footprints, 9 mechanical items, 74 words beside the wiring pads, 29 words on the silkscreen, 5 net classes with their nets
+[ok] golden        schematic = golden/tht.json: 100 nets, 209 parts
+[ok] golden        board = golden/tht.json: 100 nets, 209 parts, 29 footprints, 9 mechanical items, 74 words beside the wiring pads, 29 words on the silkscreen, 5 net classes with their nets
 [ok] golden        project settings = golden/tht.json: 5 net classes, 20 board constraints, 6 custom rules, 3 DRC severity levels, 3 ERC severity levels, 12 ERC pin conflict rows, 2 exclusion lists
-[ok] by hand       schematic: all 433 terminals of 205 parts on the net typed in golden/by_hand.txt
-[ok] by hand       board: all 433 terminals of 205 parts on the net typed in golden/by_hand.txt
+[ok] by hand       schematic: all 443 terminals of 209 parts on the net typed in golden/by_hand.txt
+[ok] by hand       board: all 443 terminals of 209 parts on the net typed in golden/by_hand.txt
 [ok] by hand       the words beside 74 wiring pads and test points name what is under them
-[ok] parity        205 parts in the schematic, 205 on the board, the same ones
-[ok] parity        same footprint, value and 'not fitted' mark (5) on every part
-[ok] parity        433 terminals in 97 nets, the same on the board
+[ok] parity        209 parts in the schematic, 209 on the board, the same ones
+[ok] parity        same footprint, value and 'not fitted' mark (4) on every part
+[ok] parity        443 terminals in 100 nets, the same on the board
 [ok] parity        every footprint is linked to its schematic symbol ("Update PCB from Schematic" keeps it)
-[ok] parity        gen_kicad.py draws these sheets today: the same 433 terminals, 205 values and footprints, 100 notes, net classes and rules
-[ok] packages      41 polarised or many-legged parts: each hole is wired as the lead that goes into it
-[ok] packages      their leads meet the pads as in the package drawings, none mirrored (largest miss 0.00 mm, D_ref)
+[ok] parity        gen_kicad.py draws these sheets today: the same 443 terminals, 209 values and footprints, 100 notes, net classes and rules
+[ok] packages      43 polarised or many-legged parts: each hole is wired as the lead that goes into it
+[ok] packages      their leads meet the pads as in the package drawings, none mirrored (largest miss 0.00 mm, U1)
 [ok] packages      their holes at JLCPCB's lower tolerance still take the thickest lead (least room 0.015 mm, Q1: hole 1 mm, lead 0.91 mm)
 [ok] packages      their polarity marks (cathode bar, plus sign, notch, flat, tab) are at the right end
 [ok] packages      every footprint is known here (15 polarised kinds; the rest may be turned round or is wired by its label)
-[ok] packages      all parts on the component side; 435 plated holes open in the mask on both sides
+[ok] packages      all parts on the component side; 445 plated holes open in the mask on both sides
 [ok] packages      board 190 x 115 mm, four 3.2 mm mounting holes 5.0 mm in from its corners
 [ok] values        LM317 output 17.02 V from 240 and 3000 ohm (16.5 .. 17.5)
 [ok] values        power amplifier gain 1 + R_fb / R_gain = 23.0 (22.5 .. 23.5; the LM1875 is stable from 10 up)
 [ok] values        dividers that make half a supply: R_bias1 / R_bias2 = 1, R_vbr1 / R_vbr2 = 1, R_vbt1 / R_vbt2 = 1, R_vb31 / R_vb32 = 1 (each must be 1)
 [ok] values        the LM1875's two inputs follow its bias alike: 10 ms at R_foot / C_foot, 10 ms at R_bias3 / C_in_pa (ratio 0.8 .. 1.25; else the difference comes out 23 times larger, errata #66)
-[ok] values        the mute lets go when the amplifier's bias has risen to 7.3 .. 9.8 V: well above the 3.3 V where the simulated bang comes back, below the 13 V of the bias at 108 V mains (zener voltage 6.8; 6 .. 8)
+[ok] values        the mute lets go when the amplifier's bias has risen to 9.5 V (8.5 .. 10: with a warm or a cold transistor still between the 7 V where the inputs of the LM1875 have settled and the 11 V that are left of the bias at 108 V mains when 4 ohm are overdriven; errata #66)
 [ok] values        dividers that halve the signal in front of an op-amp: R_ina / R_inb = 1, R_drvser / R_drvbias = 1, R_rf3 / R_obuf_b = 1 (each must be 1)
 [ok] values        tone make-up gain 1 + R_mk1 / R_mk2 = 4.00 (3.9 .. 4.1)
 [ok] values        tremolo oscillator gain 1 + R_lfo_fb1 / R_lfo_fb2 = 3.56 (3.3 .. 4; it starts from 3 up, errata #48)
 [ok] values        MRB resonance 610 Hz from L1 1 H and 68 nF (580 .. 660)
+[ok] values        MRB boost at that frequency 1 + R_mrb_f / (R_mrb_s + 100 ohm of coil) = 5.3, less what the coil's core takes (4.5 .. 6; errata #67)
 [ok] values        22 electrolytics: + on the more positive net; C_gain rests at 0 V and never sees more than 1 V the wrong way round
 [ok] values        their rated voltage is at least 1.2 x the highest at 132 V mains without load (least 1.31 x, C_byp2: 50 V part, 38.3 V)
-[ok] values        D1, D2, D_ref and D_mute block at idle: 17.0 V across D1, 16.2 V across D2, 6.6 V across D_ref, 6.8 V across D_mute
+[ok] values        D1, D2, D_ref and D_mrb block at idle: 16.0 V across D1, 17.2 V across D2, 6.3 V across D_ref, 8.5 V across D_mrb
 [ok] values        the voltages used here are those of spice/results/full_amp.txt: at most 0.08 V apart (QDRV; limit 0.6), none simulated higher than its worst case here
 [ok] values        the voltages printed beside 27 test points are those of spice/results/full_amp.txt
 [ok] silkscreen    every part labelled on the front silk
@@ -62,69 +63,69 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] grounding     reverb tank: the input cable's shield is on TANK_G, which goes to ground through R_tg, 10 ohm (4.7 to 47), and nothing else; the output cable's shield is on GND
 [ok] grounding     LM1875: across its feedback path R_fb (only R_fb may be), gain 23 at every frequency (stable from 10 up); the treble is cut by R_lp / C_lp at its + input
 [ok] grounding     the circuit model behind these numbers knows every part of the board
-[ok] grounding     hum from currents in the ground copper, at the loudspeaker: charging pulses < 0.1 uV, ripple through planes and R_gnd 7.7 uV / 17 uV / 32 uV when that 0R link has 0 / 20 / 50 mohm (limit 80 uV together, C_s1 / C_s2 fitted or not)
-[ok] grounding     all supply hum at idle: 43 uV, with C_s1 / C_s2 47 uV (limit 150 uV), 106 dB under full power; the largest part is the pre-filter's ripple current through the planes and R_gnd. With an LM1875 that only just meets its tested supply rejection: 3 mV
-[ok] grounding     loudspeaker current fed back through the ground copper: loop gain -103 dB (limit -80 dB); 28 mohm between the loudspeaker's minus and signal ground (limit 60)
-[ok] ground loops  no closed loop in the routed copper of the 96 routed nets, tracks that touch side by side included (counted from 1 mm2 of bare area)
+[ok] grounding     hum from currents in the ground copper, at the loudspeaker: charging pulses < 0.1 uV, ripple through planes and R_gnd 11 uV / 20 uV / 35 uV when that 0R link has 0 / 20 / 50 mohm (limit 80 uV together, C_s1 / C_s2 fitted or not)
+[ok] grounding     all supply hum at idle: 43 uV, with C_s1 / C_s2 51 uV (limit 150 uV), 106 dB under full power; the largest part is the pre-filter's ripple current through the planes and R_gnd. With an LM1875 that only just meets its tested supply rejection: 3 mV
+[ok] grounding     loudspeaker current fed back through the ground copper: loop gain -102 dB (limit -80 dB); 22 mohm between the loudspeaker's minus and signal ground (limit 60)
+[ok] ground loops  no closed loop in the routed copper of the 99 routed nets, tracks that touch side by side included (counted from 1 mm2 of bare area)
 [ok] ground loops  4 mounting holes (there must be 4), 5 mm from two board edges; nearest copper on the outer layers 3.79 mm from their centres (limit 3.5: clear of a 7 mm washer, no chassis bond through the solder mask)
 [ok] ground loops  2 fuse clips (there must be 2), bare metal flat on the board: copper of another net under them or within 0.3 mm, component side: F1.1 (VRAW) none; F1.2 (+33V5) none
-[ok] ground loops  reservoir charging, round its whole way: 62 and 65 mohm of copper in the two half-waves (limit 80), 6.7 cm2 enclosed = 0.032 uT at 10 cm at idle (limit 0.05)
-[ok] ground loops  loudspeaker current, round its whole way: 150 and 160 mohm of copper in the two half-waves (limit 250), 1.1 cm2 enclosed (limit 25)
-[ok] ground loops  narrowest copper on those ways: 0.023 mm2 (limit 0.02), 1.5 mm on In2.Cu in AC1 at (164, 84); thinnest via 0.057 mm2 of plating (limit 0.03), 1 mm drill in +33V5 at (146, 34); both per whole loop current
+[ok] ground loops  reservoir charging, round its whole way: 57 and 62 mohm of copper in the two half-waves (limit 80), 7 cm2 enclosed = 0.033 uT at 10 cm at idle (limit 0.05)
+[ok] ground loops  loudspeaker current, round its whole way: 130 and 140 mohm of copper in the two half-waves (limit 250), 6.2 cm2 enclosed (limit 25)
+[ok] ground loops  narrowest copper on those ways: 0.023 mm2 (limit 0.02), 1.5 mm on In2.Cu in AC1 at (167, 82); thinnest via none on them; both per whole loop current
 [ok] ground loops  power ground is a star at the reservoir: the charging pulses from T1.2 run over 24 mohm, none of it under another power-ground pad; the charging pulses from JP_BR.2 run over 27 mohm, none of it under another power-ground pad (limit 1 mohm shared)
 [ok] ground loops  LM1875, along the copper from pad to pad: C_byp1 1 + 1 mm (limit 10 each), 0.12 cm2 (0.5); C_byp2 5.8 + 5.8 mm (limit 12 each), 0.37 cm2 (1); Zobel 13 + 1.4 + 14.8 mm (limit 20 each), 0.58 cm2 (1)
-[ok] ground loops  supply pins, nearest capacitor along the rail / over the ground plane: IC1.8 C_byp4 2.3 mm (limit 30) / 18.4 mm (25); IC2.8 C_byp5 14.6 mm (limit 30) / 7.8 mm (25); IC3.4 C_byp3 8.1 mm (limit 30) / 11.9 mm (25); U1.3 C_reg_in 4.6 mm (limit 25); U1.2 C_reg_out2 6.4 mm (limit 35)
-[ok] ground loops  wiring mistakes, simulated with C_s1 / C_s2 fitted; the first three must come out worse than the board as built, or the model is wrong (hum at the loudspeaker / loop gain): bare tab 940 uV / -7 dB; metal speaker jack 770 uV / -10 dB; centre tap on the chassis 280 mV / -14 dB; chassis bonded twice 64 uV / -103 dB; both reverb shields 33 uV / -103 dB; as built 33 uV / -103 dB
-[ok] ground loops  reverb cable shields joined at the tank: 10 ohm round the loop, 3.2 uV at the loudspeaker for the reference field (limit 20 uV)
-[ok] ground loops  input-jack sleeves, joined by a metal panel AND wired twice: 410 uV, with C_s1 / C_s2 4.9 mV for the reference field (no limit: it is why docs/03 allows one sleeve wire there)
-[ok] offsets       all 673 track ends on pads and 233 on vias are on the centre
-[ok] offsets       all 2069 joints between tracks are on the centre line
-[ok] offsets       97 nets have a DC path on the board, 3 of them (TANK_IN, TANK_OUT, TKDRV) only through what is plugged in: they belong to the tank's own coils
-[ok] offsets       voltage lost in the supply traces: +17 V 3.7 mV at R_vbr1.1 (limit 10); reservoir to LM1875 33 and back 49 mohm (limit 80)
+[ok] ground loops  supply pins, nearest capacitor along the rail / over the ground plane: IC1.8 C_byp4 5.9 mm (limit 30) / 14.3 mm (25); IC2.8 C_byp5 6.4 mm (limit 30) / 13.7 mm (25); IC3.4 C_byp3 8.1 mm (limit 30) / 11.9 mm (25); U1.3 C_reg_in 4.6 mm (limit 25); U1.2 C_reg_out2 14 mm (limit 35)
+[ok] ground loops  wiring mistakes, simulated with C_s1 / C_s2 fitted; the first three must come out worse than the board as built, or the model is wrong (hum at the loudspeaker / loop gain): bare tab 1.1 mV / -6 dB; metal speaker jack 930 uV / -11 dB; centre tap on the chassis 290 mV / -13 dB; chassis bonded twice 70 uV / -102 dB; both reverb shields 36 uV / -102 dB; as built 36 uV / -102 dB
+[ok] ground loops  reverb cable shields joined at the tank: 10 ohm round the loop, 3.7 uV at the loudspeaker for the reference field (limit 20 uV)
+[ok] ground loops  input-jack sleeves, joined by a metal panel AND wired twice: 480 uV, with C_s1 / C_s2 5.6 mV for the reference field (no limit: it is why docs/03 allows one sleeve wire there)
+[ok] offsets       all 672 track ends on pads and 111 on vias are on the centre
+[ok] offsets       all 1822 joints between tracks are on the centre line
+[ok] offsets       100 nets have a DC path on the board, 3 of them (TANK_IN, TANK_OUT, TKDRV) only through what is plugged in: they belong to the tank's own coils
+[ok] offsets       voltage lost in the supply traces: +17 V 3.1 mV at R_vb31.1 (limit 10); reservoir to LM1875 34 and back 40 mohm (limit 80)
 [ok] RF rules      stack F.Cu signal / In1.Cu GND plane / In2.Cu signal / B.Cu GND plane, 0 tracks on the planes
-[ok] RF rules      In1.Cu plane: 1 piece (limit 1), 93.2 % copper; longest opening 10.05 mm at FS1 (limit 12), 1 over 5 mm (limit 6)
-[ok] RF rules      B.Cu plane: 1 piece (limit 1), 87.8 % copper; longest opening 15.15 mm at FS1 (limit 16), 13 over 5 mm (limit 16)
+[ok] RF rules      In1.Cu plane: 1 piece (limit 1), 93.3 % copper; longest opening 10.05 mm at FS1 (limit 12), 1 over 5 mm (limit 6)
+[ok] RF rules      B.Cu plane: 1 piece (limit 1), 87.9 % copper; longest opening 15.15 mm at FS1 (limit 16), 11 over 5 mm (limit 16)
 [ok] RF rules      copper to the board edge: F.Cu 0.5, In1.Cu 0.5, In2.Cu 2.1, B.Cu 0.5 mm (limit 0.5)
 [ok] RF rules      top pour to the nearest trace 0.50 mm (limit 0.5), to the nearest trace of class HiZ 1.00 mm (limit 1)
 [ok] RF rules      perimeter fence: 104 ground vias (at least 60), median pitch 5 mm (limit 5.5), largest gap 25 mm (limit 30: the corners and the wiring pads)
-[ok] RF rules      stitching: 354 ground vias, no point further than 14.4 mm from one (limit 18), 3.6 mm on average (limit 5)
+[ok] RF rules      stitching: 373 ground vias, no point further than 13.8 mm from one (limit 18), 3.4 mm on average (limit 5)
 [ok] RF rules      no SMD ground pads on this board
-[ok] RF rules      capacitance of all traces, pads and vias to ground: -1.5 dB at 20 kHz from guitar to loudspeaker at the worst control setting (limit 2.5); the largest part is GUITAR_IN, -0.7 dB at 5 kHz (limit 1.5 for one net)
+[ok] RF rules      capacitance of all traces, pads and vias to ground: -1.4 dB at 5 kHz from guitar to loudspeaker at the worst control setting (limit 2.5); the largest part is GUITAR_IN, -0.8 dB at 5 kHz (limit 1.5 for one net)
 [ok] RF rules      LM1875 pin 2: 3.6 pF of copper cost 3.0 degrees of phase margin (limit 5)
-[ok] RF rules      reverb mixer: 15.5 pF of copper at its summing point need 2.0 pF across R_mixfb, C_mixfb has 33 pF (at least twice that)
-[ok] RF rules      441 vias, 0 of them blind or buried (limit 0: the standard 4-layer process)
+[ok] RF rules      reverb mixer: 7.6 pF of copper at its summing point need 1.0 pF across R_mixfb, C_mixfb has 33 pF (at least twice that)
+[ok] RF rules      422 vias, 0 of them blind or buried (limit 0: the standard 4-layer process)
 [ok] RF rules      0 through-hole pads keep unused copper on the inner layers (limit 0: the openings of the planes follow the holes)
-[ok] crosstalk     923 pairs of nets, as assembled: largest loop gain through the capacitance between two traces -17 dB, BLEND - TANK_OUT, 0.05 pF, 26 kHz (limit -10 dB)
-[ok] crosstalk     923 pairs of nets, with C_s1 / C_s2: largest loop gain through the capacitance between two traces -17 dB, BLEND - TANK_OUT, 0.05 pF, 26 kHz (limit -10 dB)
+[ok] crosstalk     753 pairs of nets, as assembled: largest loop gain through the capacitance between two traces -23 dB, MID - MIDSW, 0.74 pF, 500 kHz (limit -10 dB)
+[ok] crosstalk     753 pairs of nets, with C_s1 / C_s2: largest loop gain through the capacitance between two traces -23 dB, MID - MIDSW, 0.74 pF, 500 kHz (limit -10 dB)
 [ok] crosstalk     LM1875's output and the loudspeaker beside the preamp: no copper within 8 mm of each other (limit -20 dB)
-[ok] crosstalk     reverb: what passes the springs from drive to return is -25 dB of what they deliver, most of it TANK_IN - TANK_OUT (limit -12 dB)
-[ok] crosstalk     transformer secondary and supply ripple into the signal traces: 2.3 uV at the loudspeaker, most of it +33V5 - PA_BIAS (limit 10 uV)
-[ok] crosstalk     tremolo oscillator into the signal traces: 53 uV at the loudspeaker, most of it SPD_A - RF2 (limit 300 uV)
+[ok] crosstalk     reverb: what passes the springs from drive to return is -36 dB of what they deliver, most of it TANK_IN - WET (limit -12 dB)
+[ok] crosstalk     transformer secondary and supply ripple into the signal traces: 0.59 uV at the loudspeaker, most of it +33V5 - PA_BIAS (limit 10 uV)
+[ok] crosstalk     tremolo oscillator into the signal traces: 17 uV at the loudspeaker, most of it LFO_OUT - JOUT (limit 300 uV)
 [ok] crosstalk     LM1875's output beside its pin 2: 0.02 pF (limit 0.2)
-[ok] parts lists   bom/bom.csv has one row for each of the 205 parts of the schematic, with its value and footprint
-[ok] parts lists   parts that stay empty: C_mrb_450, C_mrb_750, C_s1, C_s2, JP_BR -- the same on the board, in the list and here
-[ok] parts lists   157 parts bought by hand: every part number, decoded, gives the value, voltage and wattage of the schematic; R_zobel burns open by itself from 8 W on (limit 13)
-[ok] parts lists   bom/bom-grouped.csv: 59 lines for the board and the controls, 161 pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp
+[ok] parts lists   bom/bom.csv has one row for each of the 209 parts of the schematic, with its value and footprint
+[ok] parts lists   parts that stay empty: C_mrb_450, C_s1, C_s2, JP_BR -- the same on the board, in the list and here
+[ok] parts lists   162 parts bought by hand: every part number, decoded, gives the value, voltage and wattage of the schematic; R_zobel burns open by itself from 8 W on (limit 13)
+[ok] parts lists   bom/bom-grouped.csv: 59 lines for the board and the controls, 166 pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp
 [ok] parts lists   order numbers of 77 parts bought by hand = golden/tht.json, as read on the shops' pages (whether they are right no script can ask)
 [ok] parts lists   bom/bom.csv, bom/bom-grouped.csv: exactly what gen_bom.py writes now
 [ok] parts lists   the Class-A study is not ordered: no sheet of this board uses it, its own parts (J_PAIN, J_SUP, R_set, U_ccs) are on no list
-[ok] real parts    hand_parts.py: a part for each of the 157 references bought by hand, and no part without a reference
-[ok] real parts    leads of 75 parts on their pads, the worst is VTL1: 0.94 mm to bend (allowed 1); 8 lying parts, R_bleed keeps 1.37 mm of straight lead (needed 0.8)
-[ok] real parts    holes larger than the leads: 154 parts, the tightest is Q1, 0.09 mm over 0.91 mm (needed 0.08)
+[ok] real parts    hand_parts.py: a part for each of the 162 references bought by hand, and no part without a reference
+[ok] real parts    leads of 77 parts on their pads, the worst is VTL1: 0.94 mm to bend (allowed 1); 8 lying parts, R_bleed keeps 1.37 mm of straight lead (needed 0.8)
+[ok] real parts    holes larger than the leads: 159 parts, the tightest is Q1, 0.09 mm over 0.91 mm (needed 0.08)
 [ok] real parts    air between the largest bodies the makers allow: C_lp - R_gain 0.65, C_zobel - R_zobel 0.70, C_byp1 - C_lp 0.89 mm (needed 0.5)
-[ok] order package in the Gerber files every pad has its copper and its opening in the solder mask (435 plated pads on both sides); the 441 vias are covered
-[ok] order package drill files: 876 plated and 4 unplated holes, each of the size and at the place of a pad or via, on the same zero point as the copper (largest distance 0.001 mm, limit 0.01); outline 190 x 115 mm
+[ok] order package in the Gerber files every pad has its copper and its opening in the solder mask (445 plated pads on both sides); the 422 vias are covered
+[ok] order package drill files: 867 plated and 4 unplated holes, each of the size and at the place of a pad or via, on the same zero point as the copper (largest distance 0.001 mm, limit 0.01); outline 190 x 115 mm
 [ok] order package order options in README.md: size, layers and their sequence, thickness, stack-up, copper, smallest via are those of the board
 [ok] order package exported again: file set, hole counts, placements and drawing texts are consistent
 [ok] order package 13 Gerber and drill files in the zip, each identical with a fresh export of this board (0 lines differ)
 [ok] order package the other 9 files of production/tht/ (drawings, pictures, README, summary) are of this board too
-[ok] order package the Gerber copper by itself, joined by the holes of PTH.drl: 435 pads hang together in 97 nets as the schematic has them, no open connection, no short
-[ok] order package each layer is in its own Gerber file (82324 track ends and corners of copper areas), 205 part names are printed
-[ok] SPICE         129 of 147 resistors, capacitors, coils and pots are in a deck (at least 120), each with its value within 1 %; in none: C101 C102 C103 C104 C_adj C_byp1 C_byp2 C_det C_main C_mrb_450 C_mrb_750 R_bleed R_det1 R_det2 R_fx_pad R_gnd R_reg2 R_spk_rtn
-[ok] SPICE         24 decks are wired like the schematic: 381 nodes compared (at least 340), 9 exceptions with a reason
-[ok] SPICE         137 numbers in the documents are linked to spice/results/ (at least 100) and stand there
-[ok] SPICE         spice/run_all.sh: 23 decks run, no error message from any of them
-[ok] SPICE         spice/results/ holds what this run gives (23 files)
+[ok] order package the Gerber copper by itself, joined by the holes of PTH.drl: 445 pads hang together in 100 nets as the schematic has them, no open connection, no short
+[ok] order package each layer is in its own Gerber file (82621 track ends and corners of copper areas), 209 part names are printed
+[ok] SPICE         132 of 149 resistors, capacitors, coils and pots are in a deck (at least 120), each with its value within 1 %; in none: C101 C102 C103 C104 C_adj C_byp1 C_byp2 C_det C_main C_mrb_450 R_bleed R_det1 R_det2 R_fx_pad R_gnd R_reg2 R_spk_rtn
+[ok] SPICE         25 decks are wired like the schematic: 397 nodes compared (at least 340), 10 exceptions with a reason
+[ok] SPICE         206 numbers in the documents are linked to spice/results/ (at least 100) and stand there
+[ok] SPICE         spice/run_all.sh: 24 decks run, no error message from any of them
+[ok] SPICE         spice/results/ holds what this run gives (24 files)
 [ok] SPICE         preamp at rest, drains of Q1 / Q2: 12 / 12 V (limits 11 to 13)
 [ok] SPICE         preamp gain as built, without bypass capacitors: 20.7 dB (limits 20 to 21.5)
 [ok] SPICE         input impedance at 100 Hz: 1097 kohm (limits 1050 to 1150)
@@ -143,10 +144,15 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         bass pot down / up, at 60 Hz: -11.54 / 4.94 dB (limits -13 to -10 / 4 to 6)
 [ok] SPICE         treble pot down / up, at 10 kHz: -16.74 / 5.37 dB (limits -18 to -15 / 4.5 to 6.5)
 [ok] SPICE         volume pot at half rotation: -17.9 dB (limits -20 to -16)
-[ok] SPICE         MRB pedal open, 100 Hz / 600 Hz / 1 kHz / 5 kHz: -1.7 / -1.7 / -1.6 / -2.8 dB (limits -3.2 to -1.2)
-[ok] SPICE         MRB pedal closed, SMD / THT board: peak at: 613 / 604 Hz (limits 580 to 640)
-[ok] SPICE         ... closed against open at the best frequency (a band-pass, not a boost): -1.7 / -1.7 dB (limits -3 to -0.5)
-[ok] SPICE         ... closed against open for a chord: -12.6 / -12.7 dB (limits -14 to -11)
+[ok] SPICE         MRB button pressed against open, SMD / THT board: louder by: 13.4 / 13.4 dB (limits 12.5 to 14.5)
+[ok] SPICE         ... at: 617 / 608 Hz (limits 580 to 640)
+[ok] SPICE         ... at 100 Hz / 200 Hz / 1 kHz / 5 kHz: 0.2 / 1.1 / 4.9 / 0.4 dB (limits 0 to 0.5 / 0.5 to 2 / 4 to 6 / 0 to 1)
+[ok] SPICE         ... at the frequency where it does least (a boost: nothing gets quieter): 0 / 0 dB (limits -0.1 to 0.5)
+[ok] SPICE         ... a chord: 4.8 / 7 dB, dB(A) (limits 3.5 to 8.5)
+[ok] SPICE         ... with a J113 of 0.5 V / of 3 V / with 10 kohm in the pedal's contact: 12.9 / 13.5 / 13.4 dB (limits 12 to 14.5)
+[ok] SPICE         MRB with the pedal open, 100 Hz / 620 Hz / 5 kHz: -0.8 / -0.5 / -0.9 dB (limits -1.2 to 0)
+[ok] SPICE         ... phase margin of the stage, pressed / open: 66 / 60 deg (limits 50 to 90)
+[ok] SPICE         the original amplifier's MRB, controls at half (what ours is built after): 14.4 / 597 dB, Hz (limits 13.4 to 15.4 / 570 to 625)
 [ok] SPICE         tank drive at 330 Hz against 1 kHz: 3.4 dB (limits 2.5 to 4.5)
 [ok] SPICE         ... with the 10 ohm of before (why R_drv3 is 1k): 15.6 dB (limits 14 to 17)
 [ok] SPICE         ... most coil current, driver clipping, 330 Hz / 1 kHz (rated 6 mA): 6.7 / 4.8 mA peak (limits 5.5 to 7.5 / 4 to 6)
@@ -168,78 +174,89 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         ... amplitude over the pot's travel: 2.43 / 2.43 / 2.43 / 2.43 / 2.43 / 2.43 / 2.43 / 2.43 / 2.43 V peak (limits 2.2 to 2.7)
 [ok] SPICE         ... the recovered network (why it was changed) does not run at: 5 of 5 settings (limits 5 to 5)
 [ok] SPICE         DEPTH pot at zero, slow / medium / fast: what is left of the effect: 0.9 / 0.1 / 0 dB (limits 0 to 1 / 0 to 0.3 / 0 to 0.3)
-[ok] SPICE         ... steady loss of level: -2.6 / -2.2 / -2.1 dB (limits -3.5 to -1.5)
-[ok] SPICE         DEPTH pot full, slow / medium / fast: 17.8 / 15.9 / 13.7 dB (limits 16 to 20 / 14 to 18 / 12 to 16)
-[ok] SPICE         ... medium speed: cell used to light / Xvive cell: 10.7 / 15.3 dB (limits 9 to 13 / 13 to 17)
-[ok] SPICE         ... cell of twice the resistance with R_e 470 / 330 / 220: 11.1 / 14.6 / 18.7 dB (limits 9 to 13 / 13 to 17 / 17 to 21)
+[ok] SPICE         ... steady loss of level: -2.5 / -2.1 / -2 dB (limits -3.5 to -1.5)
+[ok] SPICE         DEPTH pot full, slow / medium / fast: 17.9 / 16 / 13.7 dB (limits 16 to 20 / 14 to 18 / 12 to 16)
+[ok] SPICE         ... medium speed: cell used to light / Xvive cell: 10.8 / 15.4 dB (limits 9 to 13 / 13 to 17)
+[ok] SPICE         ... cell of twice the resistance with R_e 470 / 330 / 220: 11.2 / 14.7 / 18.9 dB (limits 9 to 13 / 13 to 17 / 17 to 21)
 [ok] SPICE         ... highest LED current with R_e 470 / 220 (rated 40 mA): 5.09 / 10.31 mA (limits 4.5 to 6 / 9 to 12)
 [ok] SPICE         tremolo off at the pedal: what is left of the effect: 0 dB (limits 0 to 0.1)
-[ok] SPICE         tremolo without a signal, DEPTH full / half / zero: LFO at the loudspeaker: 3.52 / 0.22 / 0.01 mV pp (limits 0 to 8 / 0 to 1 / 0 to 0.1)
-[ok] SPICE         ... pedal closes / opens / opens after minutes: 0.35 / 13.72 / 9.9 mV pp (limits 0 to 2 / 0 to 25 / 0 to 25)
-[ok] SPICE         ... the last one without R_tb (why it is there): 1793.7 mV pp (limits 1000 to 4000)
-[ok] WHOLE AMP     spice/results/full_amp.txt was calculated from this schematic (4aae426a1e855f69) with this tool (dea4ab25ceb8f430), and no number in it was changed since
+[ok] SPICE         tremolo without a signal, DEPTH full / half / zero: LFO at the loudspeaker: 5.96 / 0.62 / 0.01 mV pp (limits 0 to 8 / 0 to 1 / 0 to 0.1)
+[ok] SPICE         ... pedal closes / opens / opens after minutes: 0.42 / 19.53 / 16.6 mV pp (limits 0 to 2 / 0 to 25 / 0 to 25)
+[ok] SPICE         ... the last one without R_tb (why it is there): 3015.2 mV pp (limits 1000 to 4000)
+[ok] WHOLE AMP     spice/results/full_amp.txt was calculated from this schematic (689ecdee07a02a5f) with this tool (5b0ac3f0ae5f8b79), and no number in it was changed since
 [ok] WHOLE AMP     +33V5 at 108 / 120 / 132 V mains: 29.72 / 33.18 / 36.65 V (limits 28 to 31.5 / 31.5 to 35 / 35 to 38.5)
 [ok] WHOLE AMP     +17V: 17.01 / 17.01 / 17.02 V (limits 16.4 to 17.7)
-[ok] WHOLE AMP     voltage across the LM317 (it needs 1.6 V, data sheet): 10.22 / 13.68 / 17.13 V (limits 3 to 40)
-[ok] WHOLE AMP     ... with IC1, IC2, IC3 and IC_PA not fitted, 132 V: +33V5 / VREG_IN (capacitors for 50 V): 37.6 / 36.08 V (limits 30 to 45)
-[ok] WHOLE AMP     F2 at idle (MF-R010, holds 60 mA at 60 C): 24.2 / 24.2 / 24.2 mA (limits 15 to 60)
+[ok] WHOLE AMP     voltage across the LM317 (it needs 1.6 V, data sheet): 10.22 / 13.69 / 17.14 V (limits 3 to 40)
+[ok] WHOLE AMP     ... with IC1, IC2, IC3 and IC_PA not fitted, 132 V: +33V5 / VREG_IN (capacitors for 50 V): 37.6 / 36.09 V (limits 30 to 45)
+[ok] WHOLE AMP     F2 at idle (MF-R010, holds 60 mA at 60 C): 24.2 / 24.2 / 24.1 mA (limits 15 to 60)
 [ok] WHOLE AMP     F1 at idle: 0.21 / 0.22 / 0.23 A rms (limits 0.1 to 0.5)
 [ok] WHOLE AMP     ripple of +33V5 at idle: 0.037 / 0.038 / 0.039 V rms (limits 0.01 to 0.06)
 [ok] WHOLE AMP     mid-rails VBIAS_3 / VBIAS_R / VBIAS_T: 8.51 / 8.51 / 8.51 V (limits 8.3 to 8.7)
 [ok] WHOLE AMP     outputs of the 8 op-amps at rest: BLEND 8.51, BUF 8.51, GYO 8.51, LFO_OUT 8.5, MK_OUT 8.51, OBUF 8.5, PA_IN 8.51, R_DRVO 8.5 V (limits 8.3 to 8.8)
 [ok] WHOLE AMP     drains of the JFETs, Q1D / Q2D / QRD: 11.96 / 11.96 / 11.96 V (limits 11 to 13)
-[ok] WHOLE AMP     PA_OUT against half of +33V5 (more on one side is less clean power): -0.58 / -0.41 / -0.245 V (limits -1 to 0.6)
-[ok] WHOLE AMP     the mute is open: MUTE_G below PA_BIAS (a J113 needs 3 V at most, data sheet): 6.92 / 8.64 / 10.37 V (limits 5 to 15)
-[ok] WHOLE AMP     the mains detector keeps off the bias: AC_OK, at its lowest, above PA_BREF: 5 / 5.4 / 5.7 V (limits 3 to 10)
-[ok] WHOLE AMP     no DC at GUITAR_IN / TONE_OUT / TANK_IN / MRB_OUT / SPK_P: 0 / 0 / 0 / 0 / 0 V (limits -0.02 to 0.02)
+[ok] WHOLE AMP     PA_OUT against half of +33V5 (more on one side is less clean power): 0.43 / 0.61 / 0.775 V (limits -1 to 1)
+[ok] WHOLE AMP     the mute is open: MUTE_G below PA_BIAS (a J113 needs 3 V at most, data sheet; the loudest signal takes 9 V): 13.96 / 15.69 / 17.43 V (limits 12.5 to 20)
+[ok] WHOLE AMP     the mains detector keeps off the bias: AC_OK, at its lowest, above PA_BREF: 4.7 / 5 / 5.4 V (limits 3 to 10)
+[ok] WHOLE AMP     no DC at GUITAR_IN / TONE_OUT / TANK_IN / SPK_P: 0 / 0 / 0 / 0 V (limits -0.02 to 0.02)
 [ok] WHOLE AMP     LM1875 supply current at rest (70 typical, 100 maximum, data sheet): 57.7 / 59.5 / 61.3 mA (limits 50 to 100)
-[ok] WHOLE AMP     gain, input jack to loudspeaker / to PREAMP_OUT / PA_IN to loudspeaker: 164.7 / 10.85 / 20.3 times (limits 155 to 190 / 10 to 12 / 19 to 22)
-[ok] WHOLE AMP     10 mV at the jack, 1 kHz, gives at Q1D / Q2D / TONE_OUT / BLEND / TREM_OUT / MRB_OUT / PA_IN / TANK_IN: 33.5 / 108.5 / 107.4 / 193.1 / 173.8 / 162.3 / 81.1 / 995.8 mV (limits 28.5 to 38.5 / 91.8 to 124.2 / 91 to 123 / 164 to 221.9 / 147.9 to 200.1 / 137.7 to 186.3 / 68.8 to 93.1 / 846.6 to 1145.4)
-[ok] WHOLE AMP     response against 1 kHz at 40 / 160 / 5000 / 10000 Hz: -0.7 / -0.2 / -1.6 / -5.1 dB (limits -1.5 to 0.5 / -1 to 0.5 / -2.5 to -1 / -6.5 to -4)
-[ok] WHOLE AMP     tremolo: level with DEPTH at 0 / LFO_OUT lowest / highest / rate with SPEED at half: -1.2 / 5.7 / 11.3 / 1.1 dB, V, V, Hz (limits -2 to 0 / 5 to 7 / 10 to 12 / 0.9 to 1.3)
-[ok] WHOLE AMP     noise at the loudspeaker, VOLUME full / full with REVERB full / 0: 0.51 / 0.84 / 0.2 mV rms (limits 0.05 to 0.8 / 0.05 to 1.1 / 0.05 to 0.35)
+[ok] WHOLE AMP     gain, input jack to loudspeaker / to PREAMP_OUT / PA_IN to loudspeaker: 179.4 / 10.85 / 20.3 times (limits 155 to 190 / 10 to 12 / 19 to 22)
+[ok] WHOLE AMP     10 mV at the jack, 1 kHz, gives at Q1D / Q2D / TONE_OUT / BLEND / TREM_OUT / PA_IN / TANK_IN: 33.5 / 108.5 / 107.4 / 193.1 / 176.2 / 88.4 / 995.8 mV (limits 28.5 to 38.5 / 91.8 to 124.2 / 91 to 123 / 164 to 221.9 / 149.6 to 202.4 / 74.8 to 101.2 / 846.6 to 1145.4)
+[ok] WHOLE AMP     response against 1 kHz at 40 / 160 / 5000 / 10000 Hz: 0 / -0.2 / -1.6 / -5.1 dB (limits -1.5 to 0.5 / -1 to 0.5 / -2.5 to -1 / -6.5 to -4)
+[ok] WHOLE AMP     tremolo: level with DEPTH at 0 / LFO_OUT lowest / highest / rate with SPEED at half: -1.3 / 5.7 / 11.3 / 1.1 dB, V, V, Hz (limits -2 to 0 / 5 to 7 / 10 to 12 / 0.9 to 1.3)
+[ok] WHOLE AMP     noise at the loudspeaker, VOLUME full / full with REVERB full / 0: 0.55 / 0.91 / 0.22 mV rms (limits 0.05 to 0.8 / 0.05 to 1.1 / 0.05 to 0.35)
 [ok] WHOLE AMP     hum at the loudspeaker at idle, from the ripple of +33V5, typical LM1875: 0.013 mV rms (limits 0.001 to 0.1)
-[ok] WHOLE AMP     op-amp inputs with 1 V peak of guitar, every pot full: lowest / highest (guaranteed range of a TL07x): 4.25 / 12.56 V (limits 4 to 13)
-[ok] WHOLE AMP     output into 8 ohm at 1 % distortion, sustained: 7.2 / 9.4 / 12 W (limits 6.3 to 9 / 8.3 to 11 / 10.3 to 13.5)
-[ok] WHOLE AMP     ... in the first 20 ms of a note: 8.9 / 11.3 / 13.9 W (limits 7.5 to 10.5 / 9.5 to 12.5 / 12 to 15.5)
+[ok] WHOLE AMP     MRB button pressed against open, SMD / THT board: louder by: 13.4 / 13.4 dB (limits 12.5 to 14.5)
+[ok] WHOLE AMP     ... at: 618 / 607 Hz (limits 580 to 640)
+[ok] WHOLE AMP     ... at the frequency where it does least, 20 Hz to 20 kHz (nothing gets quieter): 0 / 0 dB (limits -0.1 to 0.5)
+[ok] WHOLE AMP     ... hiss with VOLUME full: 0.68 mV rms (limits 0.05 to 1)
+[ok] WHOLE AMP     ... click at the loudspeaker when it is pressed / let go, J113 typical / of 0.5 V / of 3 V: 2.6 / -0.4 / 3.2 / -0.4 / 1.8 / -0.4 mV (limits -10 to 10)
+[ok] WHOLE AMP     ... pressed: gate of Q_mrb below its channel (a J113 needs 3 V at most, data sheet): 7.34 V (limits 5 to 9)
+[ok] WHOLE AMP     ... open: the same: 0 / 0 / 0 V (limits -0.1 to 0.1)
+[ok] WHOLE AMP     op-amp inputs with 1 V peak of guitar, every pot full: lowest / highest (guaranteed range of a TL07x): 4.25 / 12.3 V (limits 4 to 13)
+[ok] WHOLE AMP     output into 8 ohm at 1 % distortion, sustained: 7.2 / 9 / 11 W (limits 6.3 to 9 / 8.3 to 11 / 10.3 to 13.5)
+[ok] WHOLE AMP     ... in the first 20 ms of a note: 8 / 10 / 12.3 W (limits 7.5 to 10.5 / 9.5 to 12.5 / 12 to 15.5)
 [ok] WHOLE AMP     F1 with the amplifier overdriven into a loudspeaker (T1.6A carries 2.4 A for an hour): 1.27 / 1.42 / 1.56 A rms (limits 0.8 to 1.7)
 [ok] WHOLE AMP     heat in the LM1875 at the worst sine level, with a loudspeaker (the heatsink is chosen for 10 W): 6.8 / 8.3 / 10 W (limits 3 to 10.5)
-[ok] WHOLE AMP     into 4 ohm, the original loudspeaker: output at 1 % distortion, sustained: 10.2 / 13.3 / 17 W (limits 9 to 12 / 11.5 to 15.5 / 14.5 to 19)
-[ok] WHOLE AMP     ... overdriven: F1 (T1.6A carries 2.4 A for an hour): 1.92 / 2.15 / 2.37 A rms (limits 1.4 to 2.4)
-[ok] WHOLE AMP     ... overdriven: highest current of the LM1875 (it limits itself at 4 A, 3 A at least, data sheet): 2.97 / 3.23 / 3.58 A (limits 2 to 4)
+[ok] WHOLE AMP     into 4 ohm, the original loudspeaker: output at 1 % distortion, sustained: 10.6 / 13.3 / 16.3 W (limits 9 to 12 / 11.5 to 15.5 / 14.5 to 19)
+[ok] WHOLE AMP     ... overdriven: F1 (T1.6A carries 2.4 A for an hour): 1.93 / 2.16 / 2.38 A rms (limits 1.4 to 2.4)
+[ok] WHOLE AMP     ... overdriven: highest current of the LM1875 (it limits itself at 4 A, 3 A at least, data sheet): 2.84 / 3.2 / 3.56 A (limits 2 to 4)
 [ok] WHOLE AMP     ... heat in the LM1875 at the worst sine level: 10.9 / 13.4 / 16.2 W (limits 5 to 17)
-[ok] WHOLE AMP     highest voltage at the loudspeaker: when the mains comes on from cold / after a cut of 0.05 to 30 s / the same with a loud note until the cut / when the mains goes: 0.48 / 0.65 / 1.74 / 1.67 V (limits 0 to 2.5)
-[ok] WHOLE AMP     ... the worst of all variants of parts, mains and loudspeaker: 1.5 / 1.5 / 3.2 / 3.8 V (limits 0 to 4)
-[ok] WHOLE AMP     ... after 3 s without mains if something were missing: the mute / the mains detector / the foot of the feedback on its reference / all three (why they are there): 23.84 / 2.9 / 10.93 / 21 V (limits 12 to 40 / 2 to 40 / 6 to 40 / 12 to 40)
-[ok] WHOLE AMP     lowest voltage across C_gain / C_foot / C_bref / C_det / C_out in all those runs (aluminium electrolytics stand 1 V the wrong way round for a moment): -0.44 / 0 / 0 / 0 / 0 V (limits -1 to 40)
-[ok] WHOLE AMP     SPK_P 10 s after switching on without a loudspeaker (R_spk_bl): 0.4 V (limits 0 to 1)
+[ok] WHOLE AMP     a very loud note, 4 ohm, 108 / 120 V: its power against no mute at all (the mute has to stay out of the way): 1 / 1 times (limits 0.98 to 1.02)
+[ok] WHOLE AMP     ... with the mute that lets go last, a J113 of 3 V and Q_unmute at 0 C (a zener diode in the place of Q_unmute took 40 %): 0.854167 / 1 times (limits 0.8 to 1.02)
+[ok] WHOLE AMP     ... and a quiet note right behind it has its level after, both cases: 2 / 24 / 2 / 2 ms (limits 0 to 30)
+[ok] WHOLE AMP     highest voltage at the loudspeaker: when the mains comes on from cold / after a cut of 0.05 to 30 s / the same with a loud note until the cut / when the mains goes: 0.45 / 0.67 / 1.94 / 1.56 V (limits 0 to 2.5)
+[ok] WHOLE AMP     ... the worst of all variants of parts, mains and loudspeaker: 1.9 / 1.8 / 2.9 / 3.9 V (limits 0 to 4)
+[ok] WHOLE AMP     ... after 3 s without mains if something were missing: the mute / the mains detector / the foot of the feedback on its reference / all three (why they are there): 22.84 / 4.24 / 6.83 / 23.6 V (limits 12 to 40 / 2 to 40 / 6 to 40 / 12 to 40)
+[ok] WHOLE AMP     ... if the mute let go as soon as there is any bias (R_unmute 330k): from cold / after 2.4 s without mains: 28.37 / 27.47 V (limits 12 to 40)
+[ok] WHOLE AMP     lowest voltage across C_gain / C_foot / C_bref / C_det / C_out in all those runs (aluminium electrolytics stand 1 V the wrong way round for a moment): -0.51 / 0 / 0 / 0 / 0 V (limits -1 to 40)
+[ok] WHOLE AMP     SPK_P 10 s after switching on without a loudspeaker (R_spk_bl): 0.7 V (limits 0 to 1)
 [ok] WHOLE AMP     VREG_IN shorted to ground: current through F2 (trips at 0.2 A, data sheet): 0.27 / 0.3 / 0.33 A (limits 0.2 to 0.5)
 [ok] WHOLE AMP     ... F2 opens after: 18 / 9 / 7 s (limits 1 to 40)
 [ok] WHOLE AMP     +17V shorted to ground: current through F2 (trips at 0.2 A, data sheet): 0.25 / 0.29 / 0.32 A (limits 0.2 to 0.5)
-[ok] WHOLE AMP     ... F2 opens after: 24 / 13 / 8 s (limits 1 to 40)
-[ok] WHOLE AMP     C_zobel shorted: heat in R_zobel, which opens like a fuse (NFR25H: from 8 W on, data sheet): 12.1 / 15.5 / 19.3 W (limits 8 to 25)
-[ok] WHOLE AMP     C_out shorted: DC at the loudspeaker (F1 opens late: errata #51): 10.1 / 11.4 / 12.7 V (limits 8 to 15)
-[ok] WHOLE AMP     ADJ of the LM317 open: +17V becomes (the TL07x stand 36 V): 25.1 / 28.3 / 31.5 V (limits 20 to 36)
+[ok] WHOLE AMP     ... F2 opens after: 25 / 13 / 8 s (limits 1 to 40)
+[ok] WHOLE AMP     C_zobel shorted: heat in R_zobel, which opens like a fuse (NFR25H: from 8 W on, data sheet): 14 / 17.7 / 21.8 W (limits 8 to 25)
+[ok] WHOLE AMP     C_out shorted: DC at the loudspeaker (F1 opens late: errata #51): 11.1 / 12.2 / 13.6 V (limits 8 to 15)
+[ok] WHOLE AMP     ADJ of the LM317 open: +17V becomes (the TL07x stand 36 V): 25.1 / 28.3 / 31.6 V (limits 20 to 36)
 [ok] WHOLE AMP     C_det / D_det shorted: heat in R_det1, a quarter-watt part (120 V mains; the amplifier is silent then): 0.29 / 0.57 W (limits 0.1 to 0.4 / 0.2 to 0.7)
 [ok] WHOLE AMP     ... PA_OUT then (muted, and the bias held down): 1.2 / 0.8 V (limits 0 to 3)
-[ok] WHOLE AMP     R_spk_rtn missing: +33V5 against GND (looks dead) / PGND against GND: 1.8 / -31.6 V (limits -2 to 2 / -40 to -28)
-[ok] WHOLE AMP     SMD and THT board, largest difference of a voltage / of a level / nets compared: 0 / 0.002 / 96 mV, dB, nets (limits 0 to 5 / 0 to 0.1 / 88 to 200)
+[ok] WHOLE AMP     R_spk_rtn missing: +33V5 against GND (looks dead) / PGND against GND: 1.8 / -31.7 V (limits -2 to 2 / -40 to -28)
+[ok] WHOLE AMP     SMD and THT board, largest difference of a voltage / of a level / nets compared: 0 / 0.005 / 99 mV, dB, nets (limits 0 to 5 / 0 to 0.1 / 88 to 200)
 [ok] WHOLE AMP     LM1875 model, idle current at +-10 / 15 / 20 / 25 / 30 V: 1.04 / 1.01 / 1 / 0.99 / 0.98 times the data sheet's (limits 0.9 to 1.1)
 [ok] WHOLE AMP     LM1875 model, output at +-10 / 15 / 20 V: 0.93 / 1 / 1.09 times the data sheet's (limits 0.85 to 1.15)
 [ok] WHOLE AMP     ... open-loop gain / slew rate (data sheet 90 dB, 8 V/us): 88.5 / 10.9 dB, V/us (limits 85 to 95 / 6 to 13)
 [ok] SPICE         power amplifier: gain at 1 kHz: 26.18 dB (limits 25.7 to 26.7)
 [ok] SPICE         ... low corner at the loudspeaker / into 8 ohm / with electrolytics 20 % low: 18.8 / 21.8 / 24.5 Hz (limits 16 to 22 / 18 to 25 / 20 to 28)
-[ok] SPICE         ... high corner: 8135 Hz (limits 7300 to 8900)
+[ok] SPICE         ... high corner: 8138 Hz (limits 7300 to 8900)
 [ok] SPICE         ... phase margin as built, lowest of 9 cases (0 to 12 pF at pin 2, loads, output resistance, worst LM1875): 56 deg (limits 50 to 90)
 [ok] SPICE         ... with the feedback capacitor of the old circuit (why there is none): 16 deg (limits -30 to 30)
-[ok] SPICE         hum at the loudspeaker, typical, at idle / at full power: 0.018 / 0.1 mV rms (limits 0.01 to 0.1 / 0.05 to 0.6)
+[ok] SPICE         hum at the loudspeaker, typical, at idle / at full power: 0.018 / 0.098 mV rms (limits 0.01 to 0.1 / 0.05 to 0.6)
 [ok] SPICE         ... with the least rejection the LM1875's data sheet guarantees: 2.159 mV rms (limits 1 to 4)
-[ok] SPICE         ... at idle if the bias came from +33V5 itself / and without C_bref (why it comes from VREG_IN): 0.094 / 0.716 mV rms (limits 0.05 to 0.2 / 0.4 to 1.5)
-[ok] SPICE         noise at the loudspeaker as built, VOLUME full / 0: 0.5 / 0.21 mV rms (limits 0.3 to 0.8 / 0.1 to 0.35)
-[ok] SPICE         ... referred to the input: 2.86 uV (limits 2 to 3.5)
-[ok] SPICE         ... with both bypass capacitors, R_s 2.2k / 1.2k (optional): 5.86 / 8.79 mV rms (limits 4 to 9 / 6 to 13)
-[ok] SPICE         ... without C_pre / C_adj (why they are there): 1.64 / 15.95 mV rms (limits 1 to 3 / 10 to 30)
-[ok] SPICE         clean output into 8 ohm with 26 / 30 / 33 V at the chip: 6.3 / 9.1 / 11.6 W (limits 6 to 8.5 / 8.5 to 11.5 / 10.5 to 14)
+[ok] SPICE         ... at idle if the bias came from +33V5 itself / and without C_bref (why it comes from VREG_IN): 0.094 / 0.719 mV rms (limits 0.05 to 0.2 / 0.4 to 1.5)
+[ok] SPICE         noise at the loudspeaker as built, VOLUME full / 0: 0.55 / 0.22 mV rms (limits 0.3 to 0.8 / 0.1 to 0.35)
+[ok] SPICE         ... referred to the input: 2.85 uV (limits 2 to 3.5)
+[ok] SPICE         ... with both bypass capacitors, R_s 2.2k / 1.2k (optional): 6.37 / 9.55 mV rms (limits 4 to 9 / 6 to 13)
+[ok] SPICE         ... without C_pre / C_adj (why they are there): 1.79 / 17.39 mV rms (limits 1 to 3 / 10 to 30)
+[ok] SPICE         clean output into 8 ohm with 26 / 30 / 33 V at the chip: 7.3 / 9.9 / 12 W (limits 6 to 8.5 / 8.5 to 11.5 / 10.5 to 14)
 [ok] SPICE         LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet): 86 / 101 / 116 C (limits 25 to 130)
 [ok] SPICE         ... with 4 K/W: 101 / 116 / 131 C (limits 25 to 140)
 [ok] SPICE         ... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do): 171 C (limits 150 to 200)
@@ -248,5 +265,5 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         class-A illustration, distortion in class AB / class A / with a 0.5 A sink: 1.0489 / 0.0005 / 0.1752 % (limits 0.5 to 2 / 0 to 0.01 / 0.05 to 0.5)
 [ok] SPICE         ... current at idle: 0.006 / 0.4746 / 0.4965 A (limits 0.001 to 0.02 / 0.4 to 0.6 / 0.4 to 0.6)
 [ok] SPICE         ... distortion / heat at idle from 0.60 to 0.76 V of bias: 1.4097 / 0.0001 / 0.1 / 28.1 %, W (limits 0.7 to 3 / 0 to 0.01 / 0 to 1 / 20 to 40)
-[ok] SPICE         every deck has a limit (23 decks)
-246 of 246 checks passed
+[ok] SPICE         every deck has a limit (24 decks)
+263 of 263 checks passed

@@ -128,12 +128,16 @@ WIRING = [                                                              # schema
     ("reservoir capacitor the wrong way round", "golden, by hand, values", lambda d: d.swap("C_main", "1", "2")),
     ("clamp diode D1 the wrong way round", "golden, by hand, values", lambda d: d.swap("D1", "1", "2")),
     ("clamp diode D2 straight across the supply", "golden, by hand, values", lambda d: (d.swap("D2", "1", "2"), d.net("D2", "2", "+33V5"))),
-    ("bias divider returned to power ground", "golden, by hand", lambda d: d.net("R_bias2", "2", "PGND")),
+    ("bias divider returned to power ground", "golden, by hand", lambda d: d.net("R_unmute", "2", "PGND")),
     ("R_27V left out", "golden, by hand", lambda d: d.drop("R_27V")),
     ("the mute: gate and channel exchanged", "golden, by hand", lambda d: d.swap("Q_mute", "1", "3")),
+    ("the transistor that ends the mute: base and emitter exchanged", "golden, by hand", lambda d: d.swap("Q_unmute", "1", "2")),
     ("the mute's gate hangs on the bias reference (25 V bang after 3 s)", "golden, by hand", lambda d: d.net("R_mute", "2", "PA_BREF")),
     ("the mains detector's diode pulls the bias up instead of down", "golden, by hand, values", lambda d: d.swap("D_ref", "1", "2")),
     ("the foot of the feedback on ground (10 V bang)", "golden, by hand, values", lambda d: d.net("C_gain", "2", "GND")),
+    ("the MRB switch: gate and channel exchanged", "golden, by hand", lambda d: d.swap("Q_mrb", "1", "3")),
+    ("the diode of the MRB switch turned round (the button does nothing)", "golden, by hand, values", lambda d: d.swap("D_mrb", "1", "2")),
+    ("the coil of the MRB straight to ground, not through its capacitor (amplifies DC)", "golden, by hand", lambda d: d.net("L1", "2", "GND")),
     ("loudspeaker terminals exchanged", "golden, by hand", lambda d: d.swap("LS1", "1", "2")),
 ]
 VALUES = [
@@ -144,10 +148,12 @@ VALUES = [
     ("tone make-up gain 1.4", "golden, values", lambda d: d.value("R_mk1", "1.2k")),
     ("tremolo oscillator that never starts", "golden, values", lambda d: d.value("R_lfo_fb1", "4.7k")),
     ("MRB resonance an octave off", "golden, values", lambda d: d.value("L1", "250mH")),
+    ("MRB boost ten times too strong", "golden, values", lambda d: d.value("R_mrb_f", "47k")),
     ("reservoir capacitor rated 25 V", "golden, values", lambda d: d.value("C_main", "6800uF/25V")),
     ("electrolytic without a rated voltage", "golden, values", lambda d: d.value("C_rec_byp", "10uF")),
     ("the foot of the feedback ten times too slow", "golden, values", lambda d: d.value("C_foot", "100uF/50V")),
-    ("a zener diode of 15 V: the mute never lets go", "golden, values", lambda d: d.value("D_mute", "15V")),
+    ("R_unmute 4.7k: the mute never lets go", "golden, values", lambda d: d.value("R_unmute", "4.7k")),
+    ("R_unmute 47k: the mute lets go before the op-amps have settled", "golden, values", lambda d: d.value("R_unmute", "47k")),
     ("a needed part marked 'not fitted'", "golden", lambda d: d.unfit("R_fb")),
 ]
 BOARD = [                                                               # the board differs from the schematic
@@ -178,7 +184,7 @@ PACKAGES = [
     ("Q_trem (NPN) in mirror image, turned by 180 degrees", "golden, packages", npn_turned),
     ("vactrol in mirror image", "golden, packages", lambda d: d.exchange("VTL1", ("1", "2"), ("3", "4"))),
     ("cathode bar of D1 at the anode", "golden, packages", lambda d: d.turn_drawing("D1")),
-    ("cathode bar of the zener D_mute at the anode", "golden, packages", lambda d: d.turn_drawing("D_mute")),
+    ("cathode bar of D_mrb at the anode", "golden, packages", lambda d: d.turn_drawing("D_mrb")),
     ("plus sign of C_main at the minus pad", "golden, packages", lambda d: d.turn_drawing("C_main")),
     ("notch of IC3 at the other end", "golden, packages", lambda d: d.turn_drawing("IC3")),
     ("flat side of an LED at the anode", "golden, packages", lambda d: d.turn_drawing("LED_lim")),
@@ -300,7 +306,8 @@ def off_centre(k, b):
     raise LookupError("no track ends on R_g1")
 def on_plane(k, b): tracks(b, "TONE_OUT")[0].SetLayer(k.In1_Cu)
 def blind(k, b):
-    v = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == "+17V"); v.SetViaType(k.VIATYPE_BLIND_BURIED); v.SetLayerPair(k.F_Cu, k.In2_Cu)
+    """Any via but those of the grounds: which nets have one depends on the routing."""
+    v = next(t for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() not in ("GND", "PGND")); v.SetViaType(k.VIATYPE_BLIND_BURIED); v.SetLayerPair(k.F_Cu, k.In2_Cu)
 def across_feedback(k, b):
     for f in b.GetFootprints():
         if f.GetReference() == "C_byp5":
@@ -529,16 +536,19 @@ def in_trees(score, base, tmp):
                 score.note(what, [group], [] if why[what] or lost else [group], why[what] or f"no failed row with {lost}")
 
 def numbers(score, base):
-    """The rows that hold the simulated numbers against their limits: a million in place of every result, and every row has to be red."""
+    """The rows that hold the simulated numbers against their limits: a million or more in place of every result, and every row has to be red.
+    Never the same twice running: a row that divides or subtracts two results would find them right."""
     score.head("simulation results")
-    huge = lambda t: re.sub(r"(?m)^(?!.*\.sheet = ).*$", lambda l: re.sub(r"(?<=[=:/ ])[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?= |$)", "1000000", l[0]), t).replace("NO-OSCILLATION", "runs")
+    def huge(t):
+        n = itertools.count(); absurd = lambda m: str(10 ** (6 + next(n) % 7))
+        return re.sub(r"(?m)^(?!.*\.sheet = ).*$", lambda l: re.sub(r"(?<=[=:/ ])[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?= |$)", absurd, l[0]), t).replace("NO-OSCILLATION", "runs")
     def run(name, read):
         rep = Report(); work = dict(limits=lambda: spice_checks.limits(rep, read), decks=lambda: spice_checks_power.decks(rep, read), whole_amplifier=lambda: spice_checks_power.whole_amplifier(rep, base, read("full_amp.txt")))
         with contextlib.redirect_stdout(io.StringIO()): work[name]()
         SEEN.take(name, rep.rows); return rep.rows
     for name in ("limits", "decks", "whole_amplifier"):
         clean = score.unspoiled(red(run(name, result))); green = [t for _, ok, t in run(name, lambda f: huge(result(f))) if ok]
-        score.note(f"{name}: every number a million", ["SPICE"], ["SPICE"] if not green else [], "; ".join(green)[:300])
+        score.note(f"{name}: every number a million or more", ["SPICE"], ["SPICE"] if not green else [], "; ".join(green)[:300])
     other = lambda key, by: lambda f: re.sub(rf"(?m)^({re.escape(key)} = )(\S+)", lambda m: f"{m[1]}{float(m[2]) + by:.2f}", result(f))
     score.note("one number of full_amp.txt changed by hand", ["WHOLE AMP"], [g for g, t in red(run("whole_amplifier", other("dc.120V.PREAMP_OUT", 0.01)), clean) if "changed by hand" in t])
     volts = pick("check_voltages"); clean = score.unspoiled(red(rows(base, volts))); verify.result = other("dc.120V.+17V", 1)
@@ -564,8 +574,8 @@ def deck_runs(score, base):
         with contextlib.redirect_stdout(io.StringIO()): check(rep)
         SEEN.take(name, rep.rows if name != "run" else rep.rows[-1:]); return red(rep.rows)      # (its other rows were tried above)
     try:
-        sc.sh = run_all(0, "23 decks run in 1 s"); clean = score.unspoiled(judge("check_run", sc.check_run))
-        sc.sh = run_all(1, "FAILED: ac_mrb\n!! Error\n23 decks run in 1 s; FAILED: ac_mrb", lambda n, t: t.replace("1", "3") if n == "ac_mrb.txt" else t); bad = [x for x in judge("check_run", sc.check_run) if x not in clean]
+        sc.sh = run_all(0, "24 decks run in 1 s"); clean = score.unspoiled(judge("check_run", sc.check_run))
+        sc.sh = run_all(1, "FAILED: ac_mrb\n!! Error\n24 decks run in 1 s; FAILED: ac_mrb", lambda n, t: t.replace("1", "3") if n == "ac_mrb.txt" else t); bad = [x for x in judge("check_run", sc.check_run) if x not in clean]
         score.note("a deck fails, and its result is not the one in spice/results/", ["SPICE"], ["SPICE"] if len(bad) == 2 else [], f"{len(bad)} of 2 rows")
         ctx = copy.copy(base); ctx.spice = True; sc.check_decks = sc.check_quotes = lambda *_: None; sc.check_run = lambda _: set(names); clean = score.unspoiled(judge("run", lambda rep: sc.run(rep, ctx)))
         sc.check_run = lambda _: {*names, "new_deck.txt"}; score.note("a new deck whose result no limit looks at", ["SPICE"], [g for g, t in judge("run", lambda rep: sc.run(rep, ctx)) if "new_deck.txt" in t])

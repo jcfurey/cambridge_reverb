@@ -11,11 +11,12 @@ NOISE: guitar to loudspeaker, REVERB at zero, for the ways the preamp can be pop
 *             no_pre   without R_pre / C_pre        no_adj   without C_adj either (why both are there, errata #21)
 * LM317: 0.003 % of the output from 10 Hz to 10 kHz (data sheet) = 5.1 uV/rtHz at 17 V; with C_adj only the reference's own
 * noise is left, about 0.5 uV/rtHz. EIN = noise at the loudspeaker / gain from the pickup at 1 kHz.
-* "below full power": against 8.8 V rms at the loudspeaker, 9.7 W into 8 ohm (results/full_amp.txt, power.120V.sustained).
+* "below full power": against 8.5 V rms at the loudspeaker, 9.0 W into 8 ohm (results/full_amp.txt, power.120V.sustained).
 
 .include models/jfet_2n5457.lib
 .include models/opamp_noise.sub
 .include models/amp_parts.lib
+.include models/coils.lib
 .param POT_BASS=250k POT_TREB=250k POT_VOL=250k
 .param en=18e-9
 
@@ -91,30 +92,39 @@ R_mixp VBIAS_R MIXP 1k
 XIC1B MIXP SUMJ BLEND OPAMP_N PARAMS: en={en}
 R_mixfb SUMJ BLEND 180k
 C_mixfb SUMJ BLEND 33p
-* ---- tremolo off (its bleeder is the only load), MRB bypassed, output buffer
+* ---- tremolo off (its bleeder is the only load), output buffer with the MRB at rest
 R_trem1 BLEND TREM_OUT 10k
 R_trload TREM_OUT 0 220k                              ; R_tb through C_dc_blk
-C_mrb_in TREM_OUT MRB_N 100n
-R_mrb_ser MRB_N MRB_T 10k
-R_mrbload MRB_T 0 1meg                               ; the resonator, open at the pedal: R_fs_mrb
-C_mrb_out MRB_T MRB_OUT 100n
-R_mrb_b MRB_OUT 0 1meg
-C_obuf_in MRB_OUT OBUF_IN 1u
+C_obuf_in TREM_OUT OBUF_IN 1u
 R_rf3 OBUF_IN OBUF_P 100k
 C_rf3 OBUF_P 0 100p
 R_obuf_b OBUF_P VBIAS_R 100k
-XIC2B OBUF_P PA_IN PA_IN OPAMP_N PARAMS: en={en}
+XIC2B OBUF_P MRB_FB PA_IN OPAMP_N PARAMS: en={en}
+R_mrb_f PA_IN MRB_FB 4.7k
+C_mrb_f PA_IN MRB_FB 100p
+JQ_mrb MRB_FB MRB_G PA_IN J113                        ; pedal open: conducts, gain 1
+R_mrb_g MRB_G PA_IN 1meg
+DD_mrb MRB_G MRB_CTL D4148
+R_mrb_pu P17 MRB_CTL 220k
+C_mrb_ctl MRB_CTL 0 100n
+R_mrb_fs MRB_CTL FS_MRB 10k
+R_mrb_s MRB_FB MRB_L 1k
+XL1 MRB_L MRB_T COIL PARAMS: l=1 rdc=100 q=30
+C_mrb_600 MRB_T 0 22n                                 ; SMD board: 3 x 22 nF; THT board: one 68 nF
+C_mrb_600b MRB_T 0 22n
+C_mrb_600c MRB_T 0 22n
 * ---- power amplifier
 C_in_pa PA_IN PA_LP 100n
 R_lp PA_LP PA_BIAS 10k
 C_lp PA_BIAS 0 2.2n
-R_bias1 VREG_IN PA_BREF 100k
-R_bias2 PA_BREF 0 100k
+R_bias1 VREG_IN PA_BREF 180k
+R_bias2 PA_BREF MUTE_B 180k
+R_unmute MUTE_B 0 10k
 C_bref PA_BREF 0 10u
 R_bias3 PA_BREF PA_BIAS 100k
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute PA_GAIN MUTE_G 2.2meg
-DD_mute 0 MUTE_G DZ6V8
+XQ_unmute MUTE_G MUTE_B 0 Q2N3904
 XIC_PA PA_BIAS PA_INV PA_OUT OPAMP_N PARAMS: aol=31623 gbw=5.5e6 rout=0.1 en=21e-9
 R_fb PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k
@@ -199,7 +209,7 @@ foreach case 1 2 3 4 5 6 7
   set d3 = "$&c"
   noise v(SPK_P) V_in dec 20 20 20k
   let mv = r2(onoise_total*1000)
-  let below = r1(20*log10(8.8/onoise_total))
+  let below = r1(20*log10(8.5/onoise_total))
   let ein = r2(onoise_total/$g*1e6)
   if $volume = 1
     echo "build=$build volume=$volume rail=$rail | loudspeaker=$&mv mV rms, $&below dB below full power | EIN=$&ein uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: $d1 / $d2 / $d3"

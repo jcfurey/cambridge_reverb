@@ -29,6 +29,7 @@ ALIAS = {"P17": "+17V", "VPRE": "+17V_PRE", "P33": "+33V5"}
 EXCEPT = {
     ("ac_mrb", "value", "C_mrb_600", "tht"): "the deck starts from the SMD board's 3 x 22 nF; the one 68 nF of the THT board is a case of its own",
     ("tran_tremolo_thump", "value", "C_mrb_600", "tht"): "3 x 22 nF of the SMD board; 2 nF more make no thump",
+    ("noise_frontend", "value", "C_mrb_600", "tht"): "3 x 22 nF of the SMD board; 2 nF more make no noise",
     ("ac_reverb_recovery", "value", "POT_REV"): "the old amplifier's pot, value not known: 100k assumed, 10k and 250k are cases of the deck",
     ("ac_summer_stability", "value", "POT_REV"): "the same",
     ("tran_tremolo_depth", "same net", "TREM_OUT", "TREM_S"): "1 V DC stands for the audio, so C_dc_blk is a wire (72 ohm at 1 kHz)",
@@ -44,7 +45,7 @@ NOT_A_PART = re.compile(r"(J|TP|FS|LS|H|MH|JP|FID|SW)(\d|_)")
 PINS = {"INP": ["IN#+"], "INN": ["IN#-"], "OUT": ["OUT#", "OUT_HOT"], "VCC": ["V+"], "VP": ["V+"], "VEE": ["V-"], "VM": ["V-"], "IN": ["IN_HOT"], "G": ["IN_GND"], "OG": ["OUT_GND"],
         "A": ["LED_A", "1"], "K": ["LED_K"], "B": ["2"], "R1": ["LDR_1"], "R2": ["LDR_2"]}
 # A model -> what the value of the part must contain. A name that is missing here fits no part, so a new model has to be entered.
-MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "DLEDR": "red", "D4007": "1N4007", "D4148": "1N4148", "DZ6V8": r"^6\.8V", "J113": "J113", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "PTC": "MF-R010",
+MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "DLEDR": "red", "D4007": "1N4007", "D4148": "1N4148", "J113": "J113", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "PTC": "MF-R010",
          "OPAMP_RAIL": "TL07", "TL072SS": "TL07", "OPAMP_N": "TL07|LM1875", "OPAMP1P": "TL07|LM1875", "OPAMP3P": "LM1875",
          "LM1875T": "LM1875", "LM1875B": "LM1875", "LM1875_PSR": "LM1875", "LM317X": "LM317"}
 
@@ -244,11 +245,16 @@ def limits(rep, result):
     row("bass pot down / up, at 60 Hz", "dB", (at("bass=0", "60 Hz"), -13, -10), (at("bass=1", "60 Hz"), 4, 6)); row("treble pot down / up, at 10 kHz", "dB", (at("treble=0", "10 kHz"), -18, -15), (at("treble=1", "10 kHz"), 4.5, 6.5))
     row("volume pot at half rotation", "dB", (num(t, r"^volume pot=250k rotation=0\.5 \| level=([-\d.]+)"), -20, -16))
     # ---- MRB
-    t = result("ac_mrb.txt"); at = lambda case, line, what: num(t, rf"^{case} \| {line}: .*?{what}([-\d.]+)"); both = ("smd", "tht")
-    row("MRB pedal open, 100 Hz / 600 Hz / 1 kHz / 5 kHz", "dB", *each([at("smd", "open", f + "=") for f in ("100 Hz", "600 Hz", "1 kHz", "5 kHz")], -3.2, -1.2))
-    row("MRB pedal closed, SMD / THT board: peak at", "Hz", *each([at(b, "closed", "dB at ") for b in both], 580, 640))
-    row("... closed against open at the best frequency (a band-pass, not a boost)", "dB", *each([at(b, "closed - open", "best=") for b in both], -3, -0.5))
-    row("... closed against open for a chord", "dB", *each([at(b, "closed - open", "chord 1/n=") for b in both], -14, -11))
+    t = result("ac_mrb.txt"); at = lambda case, what: num(t, rf"^{case} \| .*?{what}([-\d.]+)"); both = ("smd", "tht")
+    row("MRB button pressed against open, SMD / THT board: louder by", "dB", *each([at(b, "best=") for b in both], 12.5, 14.5)); row("... at", "Hz", *each([at(b, "dB at ") for b in both], 580, 640))
+    row("... at 100 Hz / 200 Hz / 1 kHz / 5 kHz", "dB", *[(at("smd", f + "="), lo, hi) for f, lo, hi in (("100 Hz", 0, 0.5), ("200 Hz", 0.5, 2), ("1 kHz", 4, 6), ("5 kHz", 0, 1))])
+    row("... at the frequency where it does least (a boost: nothing gets quieter)", "dB", *each([at(b, "never below ") for b in both], -0.1, 0.5))
+    row("... a chord", "dB, dB(A)", *each([at("smd", "pressed: 1/n="), at("smd", r"pressed: 1/n=[\d.]+ dB, ")], 3.5, 8.5))
+    row("... with a J113 of 0.5 V / of 3 V / with 10 kohm in the pedal's contact", "dB", *each([at(c, "best=") for c in ("j113_0.5v", "j113_3v", "contact_10k")], 12, 14.5))
+    row("MRB with the pedal open, 100 Hz / 620 Hz / 5 kHz", "dB", *each([at("smd", f"pedal open: .*?{f}=") for f in ("100 Hz", "620 Hz", "5 kHz")], -1.2, 0))
+    row("... phase margin of the stage, pressed / open", "deg", *each([num(t, rf"^stability, pedal {p} .*margin of IC2-B=(-?\d+)") for p in ("pressed", "open")], 50, 90))
+    t = result("ac_mrb_original.txt"); at = lambda case, what: num(t, rf"^{case} \| .*?{what}([-\d.]+)")
+    row("the original amplifier's MRB, controls at half (what ours is built after)", "dB, Hz", (at("controls_half", "best="), 13.4, 15.4), (at("controls_half", "dB at "), 570, 625))
     # ---- reverb
     t = result("ac_reverb_driver.txt"); at = lambda r: num(t, rf"^response R_drv3={r} .*330 Hz=([-\d.]+)")
     row("tank drive at 330 Hz against 1 kHz", "dB", (at("1k"), 2.5, 4.5)); row("... with the 10 ohm of before (why R_drv3 is 1k)", "dB", (at("10"), 14, 17))

@@ -22,13 +22,13 @@ They have been corrected many times since: [`errata.md`](errata.md) and the
   of them: the schematics and both boards are made from it. After that the newest entry in
   [`errata.md`](errata.md) counts.
 - `kicad/netlist-notes.txt` is the recovered description of the circuit. It is history: nearly
-  every stage has changed since (errata #17 to #65).
+  every stage has changed since (errata #17 to #67).
 - Part numbers, values and sizes are in `bom/*.csv`, checked in December 2026 (errata #57).
   Look at the stock again on the day you order.
 - Three decisions of the original errata still stand: (1) the JFET is an MMBF5457 or a J113, not
   a through-hole 2N5457; (2) the LM1875 on a single supply needs the 2200 µF output capacitor;
-  (3) the MRB filter works at about 600 Hz and needs no new hole in the panel. Since errata #27
-  the footswitch switches it.
+  (3) the MRB works at about 600 Hz and needs no new hole in the panel: the footswitch switches it
+  (errata #27). Since errata #67 it is a boost, as in the original.
 - Nothing has been built or measured yet. Every figure in these documents is calculated,
   simulated or from a data sheet.
 

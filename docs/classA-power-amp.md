@@ -22,7 +22,8 @@ So nothing here promises a better sound. Only a comparison by ear could show one
 
 ## What it would cost
 
-The whole amplifier with the sink added, 120 V mains, transformer AS-0524. It was simulated once for this note and is not in `spice/results/`.
+The whole amplifier with the sink added, 120 V mains, transformer AS-0524. It was simulated once for this note, before errata #66, and is not in
+`spice/results/`. The boards give 9.0 W now.
 
 | | With the sink | As on the boards |
 |---|---:|---:|
@@ -36,7 +37,7 @@ And it is Class A only up to about 1 W into 8 ohm. Above that the stage works in
 
 ## What the sheet contains
 
-`kicad/power_amp_classa.kicad_sch` is a schematic of its own. It has the LM1875 stage of the boards with its mute and the star point, 32 parts with the same values and connections, because the same code draws both. Four parts are extra:
+`kicad/power_amp_classa.kicad_sch` is a schematic of its own. It has the LM1875 stage of the boards with its mute and the star point, 33 parts with the same values and connections, because the same code draws both. Four parts are extra:
 
 | Ref | Part | Purpose |
 |---|---|---|

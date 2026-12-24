@@ -3,69 +3,69 @@
  "cell_mm": 0.25,
  "chassis_pad": "J_CHS.1",
  "rings": [],
- "nets_checked": 97,
+ "nets_checked": 100,
  "idle_ac_A": 0.24,
  "heavy": [
   {
    "what": "charge",
    "name": "reservoir charging, half-cycle 1",
-   "area_cm2": 1.1,
-   "copper_mm": 114,
-   "copper_mohm": 54.0,
+   "area_cm2": 0.0,
+   "copper_mm": 100,
+   "copper_mohm": 40.0,
    "narrow": [
-    0.0228,
-    "1.5 mm on In2.Cu in AC1 at (132, 84)"
-   ],
-   "via": [
-    0.0339,
-    "0.6 mm drill in AC1 at (140, 81)"
-   ],
-   "field_uT_10cm": 0.0052
-  },
-  {
-   "what": "charge",
-   "name": "reservoir charging, half-cycle 2",
-   "area_cm2": 1.3,
-   "copper_mm": 97,
-   "copper_mohm": 48.0,
-   "narrow": [
-    0.0228,
-    "1.5 mm on In2.Cu in AC2 at (158, 77)"
+    0.038,
+    "2.5 mm on In2.Cu in PGND at (147, 56)"
    ],
    "via": [
     9.9,
     "none in the way"
    ],
-   "field_uT_10cm": 0.0062
+   "field_uT_10cm": 0.0
+  },
+  {
+   "what": "charge",
+   "name": "reservoir charging, half-cycle 2",
+   "area_cm2": 1.5,
+   "copper_mm": 92,
+   "copper_mohm": 46.0,
+   "narrow": [
+    0.0228,
+    "1.5 mm on In2.Cu in AC2 at (148, 96)"
+   ],
+   "via": [
+    9.9,
+    "none in the way"
+   ],
+   "field_uT_10cm": 0.0071
   },
   {
    "what": "speaker",
    "name": "loudspeaker, positive half (reservoir -> IC -> speaker -> reservoir)",
-   "area_cm2": 7.6,
-   "copper_mm": 251,
-   "copper_mohm": 160.0,
+   "area_cm2": 6.5,
+   "copper_mm": 205,
+   "copper_mohm": 130.0,
    "narrow": [
     0.0228,
-    "1.5 mm on In2.Cu in +33V5 at (122, 6)"
+    "1.5 mm on In2.Cu in SPK_N at (122, 60)"
    ],
    "via": [
     0.0339,
-    "0.6 mm drill in SPK_N at (119, 64)"
+    "0.6 mm drill in SPK_N at (120, 58)"
    ]
   },
   {
    "what": "speaker",
    "name": "loudspeaker, negative half (C_out -> IC -> speaker)",
    "area_cm2": 2.6,
-   "copper_mm": 195,
-   "copper_mohm": 130.0,
+   "copper_mm": 175,
+   "copper_mohm": 120.0,
    "narrow": [
     0.0228,
-    "1.5 mm on In2.Cu in PGND at (124, 17)"
+    "1.5 mm on In2.Cu in SPK_N at (122, 60)"
    ],
    "via": [
     0.0339,
-    "0.6 mm drill in SPK_N at (119, 64)"
+    "0.6 mm drill in SPK_N at (120, 58)"
    ]
   }
  ],
@@ -125,9 +125,9 @@
    "legs": [
     9.2,
     1.4,
-    12.5
+    12.4
    ],
-   "area_cm2": 0.31,
+   "area_cm2": 0.3,
    "leg_max": 20.0,
    "area_max": 1.0,
    "ok": true
@@ -138,8 +138,8 @@
    "pin": "IC1.8",
    "cap": "C_byp4",
    "value": "100nF/100V",
-   "rail_mm": 2.1,
-   "gnd_mm": 14.9,
+   "rail_mm": 1.9,
+   "gnd_mm": 14.8,
    "rail_max": 30.0,
    "gnd_max": 25.0,
    "ok": true
@@ -148,8 +148,8 @@
    "pin": "IC2.8",
    "cap": "C_byp5",
    "value": "100nF/100V",
-   "rail_mm": 7.3,
-   "gnd_mm": 12.6,
+   "rail_mm": 2.2,
+   "gnd_mm": 15.0,
    "rail_max": 30.0,
    "gnd_max": 25.0,
    "ok": true
@@ -158,7 +158,7 @@
    "pin": "IC3.4",
    "cap": "C_byp3",
    "value": "100nF/100V",
-   "rail_mm": 8.5,
+   "rail_mm": 8.8,
    "gnd_mm": 13.2,
    "rail_max": 30.0,
    "gnd_max": 25.0,
@@ -168,7 +168,7 @@
    "pin": "U1.3",
    "cap": "C_reg_in",
    "value": "10uF/50V",
-   "rail_mm": 4.3,
+   "rail_mm": 4.6,
    "gnd_mm": null,
    "rail_max": 25.0,
    "gnd_max": null,
@@ -219,7 +219,7 @@
     "B.Cu": 3.79,
     "F.Cu": 3.79,
     "In1.Cu": 2.1,
-    "In2.Cu": 4.11
+    "In2.Cu": 4.58
    }
   ],
   "H4": [
@@ -248,13 +248,13 @@
  "as_built": {
   "std": {
    "hum_uV": 30.0,
-   "ground_uV": 10.0,
-   "feedback_dB": -104
+   "ground_uV": 9.5,
+   "feedback_dB": -107
   },
   "hot": {
    "hum_uV": 26.0,
-   "ground_uV": 11.0,
-   "feedback_dB": -104
+   "ground_uV": 9.9,
+   "feedback_dB": -107
   }
  },
  "mistakes": [
@@ -264,13 +264,13 @@
    "why": "the tab is pin 3 = power ground; with the chassis also on signal ground at the jacks it bridges the star",
    "link": "IC_PA.3 - J_IN1.2, 10 mohm",
    "std": {
-    "hum_uV": 100.0,
-    "ground_uV": 83.0,
-    "feedback_dB": -31
+    "hum_uV": 85.0,
+    "ground_uV": 65.0,
+    "feedback_dB": -32
    },
    "hot": {
-    "hum_uV": 1100.0,
-    "ground_uV": 1100.0,
+    "hum_uV": 880.0,
+    "ground_uV": 860.0,
     "feedback_dB": -8
    }
   },
@@ -280,14 +280,14 @@
    "why": "the speaker's return terminal reaches signal ground a second way",
    "link": "LS1.2 - J_IN1.2, 10 mohm",
    "std": {
-    "hum_uV": 77.0,
-    "ground_uV": 57.0,
-    "feedback_dB": -34
+    "hum_uV": 73.0,
+    "ground_uV": 53.0,
+    "feedback_dB": -33
    },
    "hot": {
-    "hum_uV": 780.0,
-    "ground_uV": 760.0,
-    "feedback_dB": -11
+    "hum_uV": 770.0,
+    "ground_uV": 750.0,
+    "feedback_dB": -9
    }
   },
   {
@@ -296,14 +296,14 @@
    "why": "the charging pulses get a second way home, through the chassis and the input ground",
    "link": "T1.2 - J_IN1.2, 10 mohm",
    "std": {
-    "hum_uV": 13000.0,
-    "ground_uV": 13000.0,
-    "feedback_dB": -36
+    "hum_uV": 19000.0,
+    "ground_uV": 19000.0,
+    "feedback_dB": -42
    },
    "hot": {
-    "hum_uV": 200000.0,
-    "ground_uV": 200000.0,
-    "feedback_dB": -12
+    "hum_uV": 300000.0,
+    "ground_uV": 300000.0,
+    "feedback_dB": -18
    }
   },
   {
@@ -312,14 +312,14 @@
    "why": "part of the pre-filter's ripple current takes the way over the input jack -- and it is a loop for stray fields, see the next table",
    "link": "J_CHS.1 - J_IN1.2, 5 mohm",
    "std": {
-    "hum_uV": 29.0,
-    "ground_uV": 9.2,
-    "feedback_dB": -104
+    "hum_uV": 28.0,
+    "ground_uV": 8.1,
+    "feedback_dB": -107
    },
    "hot": {
-    "hum_uV": 34.0,
-    "ground_uV": 9.3,
-    "feedback_dB": -104
+    "hum_uV": 38.0,
+    "ground_uV": 13.0,
+    "feedback_dB": -107
    }
   },
   {
@@ -329,13 +329,13 @@
    "link": "REV1.2 - REV1.4, 40 mohm",
    "std": {
     "hum_uV": 30.0,
-    "ground_uV": 10.0,
-    "feedback_dB": -104
+    "ground_uV": 9.5,
+    "feedback_dB": -107
    },
    "hot": {
     "hum_uV": 26.0,
-    "ground_uV": 11.0,
-    "feedback_dB": -104
+    "ground_uV": 9.9,
+    "feedback_dB": -107
    }
   }
  ],
@@ -351,14 +351,14 @@
    "wire_mohm": 5.0,
    "rule": "non-insulated jacks: ONE sleeve wire to the board (the panel joins the sleeves); insulated jacks: all three",
    "std": {
-    "board_uV_per_mA": 230.0,
-    "wire_uV_per_mA": 1300.0,
-    "ref_uV": 420.0
+    "board_uV_per_mA": 270.0,
+    "wire_uV_per_mA": 1500.0,
+    "ref_uV": 480.0
    },
    "hot": {
-    "board_uV_per_mA": 2700.0,
-    "wire_uV_per_mA": 16000.0,
-    "ref_uV": 4900.0
+    "board_uV_per_mA": 3100.0,
+    "wire_uV_per_mA": 18000.0,
+    "ref_uV": 5600.0
    }
   },
   {
@@ -371,14 +371,14 @@
    "wire_mohm": 5.0,
    "rule": "as above",
    "std": {
-    "board_uV_per_mA": 270.0,
-    "wire_uV_per_mA": 1300.0,
-    "ref_uV": 420.0
+    "board_uV_per_mA": 320.0,
+    "wire_uV_per_mA": 1500.0,
+    "ref_uV": 480.0
    },
    "hot": {
-    "board_uV_per_mA": 3000.0,
-    "wire_uV_per_mA": 16000.0,
-    "ref_uV": 4900.0
+    "board_uV_per_mA": 3500.0,
+    "wire_uV_per_mA": 18000.0,
+    "ref_uV": 5600.0
    }
   },
   {
@@ -392,13 +392,13 @@
    "rule": "R_tg (10 ohm) in the input shield's return: solder both shields, run the two cables together",
    "std": {
     "board_uV_per_mA": 220.0,
-    "wire_uV_per_mA": 10000.0,
-    "ref_uV": 3.2
+    "wire_uV_per_mA": 12000.0,
+    "ref_uV": 3.7
    },
    "hot": {
     "board_uV_per_mA": 220.0,
-    "wire_uV_per_mA": 10000.0,
-    "ref_uV": 3.2
+    "wire_uV_per_mA": 12000.0,
+    "ref_uV": 3.7
    }
   },
   {
@@ -406,19 +406,19 @@
    "name": "the same with R_tg bridged by a wire",
    "a": "REV1.2",
    "b": "REV1.4",
-   "board_mohm": 33.0,
-   "loop_mohm": 110.0,
+   "board_mohm": 8.6,
+   "loop_mohm": 89.0,
    "wire_mohm": 40.0,
    "rule": "leave R_tg alone",
    "std": {
     "board_uV_per_mA": 220.0,
-    "wire_uV_per_mA": 10000.0,
-    "ref_uV": 280.0
+    "wire_uV_per_mA": 12000.0,
+    "ref_uV": 420.0
    },
    "hot": {
     "board_uV_per_mA": 220.0,
-    "wire_uV_per_mA": 10000.0,
-    "ref_uV": 280.0
+    "wire_uV_per_mA": 12000.0,
+    "ref_uV": 420.0
    }
   },
   {
@@ -431,14 +431,14 @@
    "wire_mohm": 5.0,
    "rule": "ONE chassis bond: the jacks if they are not insulated, otherwise the chassis pad",
    "std": {
-    "board_uV_per_mA": 290.0,
-    "wire_uV_per_mA": 1300.0,
-    "ref_uV": 410.0
+    "board_uV_per_mA": 310.0,
+    "wire_uV_per_mA": 1500.0,
+    "ref_uV": 460.0
    },
    "hot": {
-    "board_uV_per_mA": 3200.0,
-    "wire_uV_per_mA": 16000.0,
-    "ref_uV": 4700.0
+    "board_uV_per_mA": 3700.0,
+    "wire_uV_per_mA": 18000.0,
+    "ref_uV": 5500.0
    }
   },
   {
@@ -451,14 +451,14 @@
    "wire_mohm": 0.0,
    "rule": "DIN pins 4-6 are the pedal's commons; do not tie them to the connector shell",
    "std": {
-    "board_uV_per_mA": 300.0,
+    "board_uV_per_mA": 320.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 74.0
+    "ref_uV": 81.0
    },
    "hot": {
-    "board_uV_per_mA": 3200.0,
+    "board_uV_per_mA": 3700.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 810.0
+    "ref_uV": 940.0
    }
   },
   {
@@ -471,14 +471,14 @@
    "wire_mohm": 0.0,
    "rule": "do not solder pot lugs to pot cases; the panel already holds the cases at chassis potential",
    "std": {
-    "board_uV_per_mA": 290.0,
+    "board_uV_per_mA": 320.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 74.0
+    "ref_uV": 81.0
    },
    "hot": {
-    "board_uV_per_mA": 3200.0,
+    "board_uV_per_mA": 3700.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 810.0
+    "ref_uV": 940.0
    }
   },
   {
@@ -487,18 +487,18 @@
    "a": "POT_REV.1",
    "b": "J_IN1.2",
    "board_mohm": 2.5,
-   "loop_mohm": 12.0,
+   "loop_mohm": 13.0,
    "wire_mohm": 0.0,
    "rule": "as above",
    "std": {
-    "board_uV_per_mA": 310.0,
+    "board_uV_per_mA": 350.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 79.0
+    "ref_uV": 87.0
    },
    "hot": {
-    "board_uV_per_mA": 3300.0,
+    "board_uV_per_mA": 3800.0,
     "wire_uV_per_mA": 0.0,
-    "ref_uV": 820.0
+    "ref_uV": 950.0
    }
   }
  ]

@@ -35,14 +35,16 @@ LED_OHM = 20.0                                  # vactrol LED at the same curren
 LDR_OHM = 50e6                                  # VTL5C1 in the dark (data sheet): the tremolo's loudest moment
 ESD_F = 20e-12                                  # H5VND5B, junction capacitance at 0 V, maximum of its sheet
 SWITCH_PF = 5e-12                               # J113 as a switch, open: gate to drain and gate to source (onsemi's sheet: 5 pF at most)
-ZENER_OHM = 5e3                                 # a zener diode at the few uA it gets here: dynamic resistance (assumed)
+SWITCH_OHM = 60.0                               # ... closed (at most 100)
+OPENS = {"Q_mrb": "FS_MRB"}                     # a JFET switch that a pedal contact opens; Q_mute is always open: the amplifier plays
+ON = dict(ce=500.0, be=1e3)                     # Q_unmute, saturated while the amplifier plays: 7 uA in the collector, 20 uA in the base (assumed)
 FUSE_OHM = {"F1": 0.07, "F2": 3.5}              # T1.6A cold; MF-R010 2.5 to 4.5 ohm as delivered
 # ---- what is connected from outside
 PICKUP = dict(r=6e3, l=2.5, c=470e-12)          # single coil, controls open, 5 m of cable (assumed)
 TANK = {"1": (200.0, 0.2326), "3": (200.0, 0.3567)}    # 4FB2A1C: 1475 ohm and 2250 ohm at 1 kHz, 200 ohm DC
 SPEAKER_OHM = 8.0
 SECONDARY_OHM = 1.72                            # AnTek AS-0524: one half winding with the primary's share (its load test)
-COIL_OHM = 75.0                                 # L1, the 1 H toroid (assumed)
+COIL_OHM = 100.0                                # L1, the 1 H toroid (assumed)
 POT_OHM = {"POT_REV": 100e3}                    # value "reuse": the old amplifier's pot, assumed 100 k
 KNOBS = dict(POT_VOL=1.0, POT_REV=1.0, POT_BASS=1.0, POT_TREB=1.0, POT_DPT=1.0, POT_SPD_A=0.5, POT_SPD_B=0.5)   # share of the track below the wiper
 
@@ -64,7 +66,7 @@ def kind(ref, value=""):
     """What a part is, from its reference: the board file has no symbol names."""
     if ref in ("R_gnd", "R_spk_rtn", "R_tg"): return "ground link"       # ground_audit.py has these in the copper
     if ref == "J_CHS" or ref.startswith(("TP_", "H", "FID")): return "pad"
-    for start, k in (("Q_mute", "JFET switch"), ("D_mute", "zener"), ("D_det", "diode"), ("D_ref", "diode"), ("IC_PA", "LM1875"), ("IC", "opamp"), ("U", "LM317"), ("POT_", "pot"), ("Q_trem", "NPN"), ("Q", "JFET"), ("LED_", "LED"),
+    for start, k in (("Q_mute", "JFET switch"), ("Q_mrb", "JFET switch"), ("Q_unmute", "NPN on"), ("D_det", "diode"), ("D_ref", "diode"), ("D_mrb", "diode"), ("IC_PA", "LM1875"), ("IC", "opamp"), ("U", "LM317"), ("POT_", "pot"), ("Q_trem", "NPN"), ("Q", "JFET"), ("LED_", "LED"),
                      ("LS", "speaker"), ("REV", "tank"), ("VTL", "vactrol"), ("BR", "bridge"), ("SW_", "switch"), ("FS", "pedal"), ("J_IN", "jack"),
                      ("JP_", "option"), ("T", "transformer"), ("F", "fuse"), ("L", "coil"), ("D_", "ESD"), ("D", "diode"), ("R", "R"), ("C", "C")):
         if ref.startswith(start): return k
@@ -95,8 +97,10 @@ class Amp:
             if k == "R": self.el.append((end("1"), end("2"), "R", max(v, 1e-3), 0.0))
             elif k == "C": self.el.append((end("1"), end("2"), "C", v, 0.0 if v < 10e-6 else 0.1))   # electrolytics: 0.1 ohm in series (assumed)
             elif k == "ESD": self.el.append((end("1"), end("2"), "C", ESD_F, 0.0))
-            elif k == "zener": self.el.append((end("1"), end("2"), "R", ZENER_OHM, 0.0))
-            elif k == "JFET switch": self.el += [(end("3"), end(p), "C", SWITCH_PF, 0.0) for p in ("1", "2")]     # open while the amplifier plays
+            elif k == "NPN on": self.el += [(end("3"), end("1"), "R", ON["ce"], 0.0), (end("2"), end("1"), "R", ON["be"], 0.0)]
+            elif k == "JFET switch":
+                self.el += [(end("3"), end(p), "C", SWITCH_PF, 0.0) for p in ("1", "2")]
+                if ref in OPENS: self.el.append((end("1"), end("2"), "closed", OPENS[ref], SWITCH_OHM))
             elif k == "coil": self.el.append((end("1"), end("2"), "L", v, COIL_OHM))
             elif k == "fuse": self.el.append((end("1"), end("2"), "R", FUSE_OHM.get(ref, 0.1), 0.0))
             elif k == "pot":
@@ -149,6 +153,7 @@ class Amp:
             if k == "R": y = 1 / v
             elif k == "C": y = 1 / (x + 1 / (w * v))
             elif k == "L": y = 1 / (x + w * v)
+            elif k == "closed": y = 1e-9 if v in pedal else 1 / x
             elif k == "pot": ref, half = x; y = 1 / max(v * (pots[ref] if half == 0 else 1 - pots[ref]), 1.0)
             else: y = 1 / (x or 0.05) if (v == "fx" and fx) or v in pedal or (v == "SW_MID" and mid) else 1e-9
             stamp(a, 1, a, y); stamp(a, -1, b, y); stamp(b, 1, b, y); stamp(b, -1, a, y)

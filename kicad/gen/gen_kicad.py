@@ -88,8 +88,6 @@ SYMS = {
  # been a forward-biased short from +33V5 to GND (errata #25).
  "D":  dict(ref="D", desc="Diode (1=K 2=A, KiCad convention: pad 1 is the marked cathode)", hide_nums=False, hide_names=True, len=3.81,
             pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)], body=_DIODE),
- "DZ": dict(ref="D", desc="Zener diode (1=K 2=A, as the diode: pad 1 is the marked cathode)", hide_nums=False, hide_names=True, len=3.81,
-            pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)], body=_DIODE + [(1.27,1.27,0.64,1.27),(1.27,-1.27,1.9,-1.27)]),
  "LED":dict(ref="D", desc="LED (1=K 2=A, KiCad convention: pad 1 is the cathode / flat side)", hide_nums=False, hide_names=True, len=3.81,
             pins=[("2","A",-5.08,0,-1,0),("1","K",5.08,0,1,0)],
             body=_DIODE + [("poly",[(-0.3+d,1.5),(0.6+d,2.6),(0.1+d,2.45),(0.6+d,2.6),(0.55+d,2.05)]) for d in (0,1.0)]),
@@ -568,7 +566,6 @@ FOOTPRINTS = {
  "CP":  "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
  "L":   "cambridge_reverb:Inductor_MRB_1H_Toroid",
  "D":   "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
- "DZ":  "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
  "LED": "LED_THT:LED_D3.0mm",
  # The holes for Keystone's clip, 23.11 mm over all. KiCad's footprint for the same clip from Eaton (1A5601-01) has 20.80 mm,
  # after a table in Eaton's sheet that contradicts its own drawing: only 18.2 mm would be left between the two end stops, and
@@ -637,8 +634,8 @@ def footprint_smd(libsym, ref, value):
         if value in SMD_C_0805:
             return "Capacitor_SMD:C_0805_2012Metric"
         return "Capacitor_SMD:C_1206_3216Metric"   # 1 uF X7R 50 V (JLC basic) and the 22 nF / 100 nF C0G
-    if libsym in ("D", "DZ"):
-        return "Diode_SMD:D_SMA" if "4007" in value else "Diode_SMD:D_SOD-123"      # M7 / the zener
+    if libsym == "D":
+        return "Diode_SMD:D_SMA" if "4007" in value else "Diode_SMD:D_SOD-123"      # M7 / 1N4148W
     if libsym == "ESD":
         return "Diode_SMD:D_SOD-523"
     if libsym == "NJFET":
@@ -659,6 +656,7 @@ def footprint_for(libsym, ref, value):
         if uf >= 1000: return "Capacitor_THT:CP_Radial_D12.5mm_P5.00mm"
         if uf >= 47:   return "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
         return "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"
+    if libsym == "D" and "4148" in value: return "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal"
     if libsym == "R":
         if value.endswith("/5W"): return "Resistor_THT:R_Axial_Power_L20.0mm_W6.4mm_P25.40mm"
         if value.endswith(("/1W", "/2W")): return "Resistor_THT:R_Axial_DIN0414_L11.9mm_D4.5mm_P15.24mm_Horizontal"
@@ -688,7 +686,7 @@ SHEET_FILES = {"Power Supply": "power_supply.kicad_sch", "Preamp": "preamp.kicad
 SHEETS_BUILT = []        # the sheets of the last build(): what layout_problems() looks at
 # Which sheet makes a signal that others use: its flag points out there and in on the others.
 SOURCE = {"GUITAR_IN": "Switching / I-O", "PREAMP_OUT": "Preamp", "TONE_OUT": "Tone Stack", "FX_RET": "Tone Stack", "BLEND": "Reverb",
-          "TREM_OUT": "Tremolo", "MRB_OUT": "MRB", "PA_IN": "Tremolo", "SPK_P": "Power Amp", "SPK_N": "Switching / I-O",
+          "MRB_FB": "MRB", "PA_IN": "Tremolo", "SPK_P": "Power Amp", "SPK_N": "Switching / I-O",
           "+17V_PRE": "Power Supply", "VBIAS_R": "Power Supply", "VBIAS_T": "Power Supply",
           "FS_REV": "Switching / I-O", "FS_TREM": "Switching / I-O", "FS_MRB": "Switching / I-O"}
 def name_neighbours(sheets):
@@ -702,10 +700,10 @@ def name_neighbours(sheets):
 
 # FS_REV/FS_TREM/FS_MRB are the footswitch lines. Each pedal switch closes its line to
 # GND (DIN pins 4-6): FS_REV shorts the reverb-recovery output (reverb off), FS_TREM
-# shorts the tremolo LED driver's base (tremolo off), FS_MRB completes the MRB tank's
-# ground return (MRB ON). With no pedal plugged in: reverb and tremolo follow their
-# panel pots and the MRB is out of circuit (errata #27; until 2026-11 the three lines
-# ended on 100 k pull-downs and switched nothing, and the MRB tank was hard-wired in).
+# shorts the tremolo LED driver's base (tremolo off), FS_MRB opens Q_mrb (MRB ON; that line
+# carries DC only). With no pedal plugged in: reverb and tremolo follow their panel pots and
+# the MRB is off (errata #27, #67). The original's pedal works the same way: two latching
+# switches that ground a line for "off", and a momentary button that grounds one for "MRB on".
 
 # Bench test points (Part 5 build order: rails -> preamp bias -> effects -> power
 # amp). One per node you actually put a meter/scope on, plus a GND pin per zone
@@ -737,9 +735,9 @@ TEST_POINTS = [
   ("Tremolo",        "TP_TREM_OUT", "TREM",   "TREM_OUT",   "8.5 V"),
   ("Tremolo",        "TP_PA_IN",    "PA_IN",  "PA_IN",      "8.5 V"),
   ("Tremolo",        "TP_GND_TREM", "GND",    "GND",        "0 V"),
-  ("MRB",            "TP_MRB_OUT",  "MRB",    "MRB_OUT",    "0 V"),
-  ("Power Amp",      "TP_PA_BIAS",  "PA_B",   "PA_BIAS",    "15.4 V, half of VREG_IN"),
-  ("Power Amp",      "TP_PA_OUT",   "PA_OUT", "PA_OUT",     "16.2 V, half of +33V5"),
+  ("MRB",            "TP_MRB_CTL",  "MRB",    "MRB_CTL",    "17 V, pedal pressed: 0.8 V"),
+  ("Power Amp",      "TP_PA_BIAS",  "PA_B",   "PA_BIAS",    "15.7 V, half of VREG_IN"),
+  ("Power Amp",      "TP_PA_OUT",   "PA_OUT", "PA_OUT",     "17.2 V, half of +33V5"),
   ("Power Amp",      "TP_SPK",      "SPK",    "SPK_P",      "0 V"),
   ("Power Amp",      "TP_GND_PA",   "GND",    "GND",        "0 V"),
   ("Power Amp",      "TP_PGND",     "PGND",   "PGND",       "0 V"),        # power ground: must read 0 ohm to GND (through the two 0R links only). SMD board only -- on the THT board probe the T1 "CT" pad
@@ -1084,19 +1082,19 @@ def build():
     s.frame(6, 6, 62, 78, "1  LFO (IC2-A) AND SPEED",
         "Wien oscillator, 0.6 to 10 Hz, about 5 V peak to peak, limited by the two LEDs in its feedback. LED_rate does not visibly blink (13 uA on average): put a meter on TP_LFO to see it swing. "
         "The two gangs of the speed pot keep both arms of the Wien network equal (errata #19). C_byp5 sits at pin 8 of IC2 (errata #49).")
-    # IC2-A = LFO (pins 1,2,3) ; IC2-B = output buffer (pins 5,6,7), follower to PA_IN
+    # IC2-A = LFO (pins 1,2,3) ; IC2-B = output buffer (pins 5,6,7), drives PA_IN; its feedback is the MRB page
     s.comp("OPAMP8","IC2","TL072CP",38,38,{"3":"LFO_P","2":"LFO_N","1":"LFO_OUT",
-            "8":"+17V","4":"GND","5":"OBUF_P","6":"PA_IN","7":"PA_IN"})
+            "8":"+17V","4":"GND","5":"OBUF_P","6":"MRB_FB","7":"PA_IN"})
     s.comp("C","C_byp5","100nF/100V",53,46,{"1":"+17V","2":"GND"},270)    # at IC2 pin 8
     s.frame(64, 58, 158, 78, "3  OUTPUT BUFFER (IC2-B)",
-        "R_rf3 / R_obuf_b halve the signal for the op-amp's input range (errata #46); with C_rf3 they are also the RF stopper towards the footswitch cable. Biased from the reverb's VBIAS_R, not from the LFO's reference (errata #37).")
-    s.node("MRB_OUT",76,69,"l")
-    s.comp("C","C_obuf_in","1uF",85,69,{"1":"MRB_OUT","2":"OBUF_IN"})  # post-MRB into buffer
+        "R_rf3 / R_obuf_b halve the signal for the op-amp's input range (errata #46). Biased from the reverb's VBIAS_R, not from the LFO's reference (errata #37). "
+        "Its feedback, from pin 7 to pin 6, is on page 7: gain 1, or with the MRB button pressed up to 5 near 620 Hz.")
+    s.node("TREM_OUT",76,69,"l")
+    s.comp("C","C_obuf_in","1uF",85,69,{"1":"TREM_OUT","2":"OBUF_IN"})
     # 2:1 in front of the follower (R_rf3 / R_obuf_b), so that the summer's full swing stays inside
     # the TL072's input range: it reached 2.4 V with everything up, and an output that turns over
-    # there is a full-scale step into the power amplifier (errata #46). With C_rf3 it is the third
-    # RF stopper as well (R_rf1 at the guitar, R_rf2 at the tank): with the MRB engaged the
-    # footswitch cable hangs on this input through C_mrb_out (errata #55). 32 kHz corner.
+    # there is a full-scale step into the power amplifier (errata #46). C_rf3: 32 kHz corner, against
+    # radio (errata #55).
     s.comp("R","R_rf3","100k",95,69,{"1":"OBUF_IN","2":"OBUF_P"})
     s.comp("C","C_rf3","100pF",101,71,{"1":"OBUF_P","2":"GND"},270)
     # The output buffer is in the AUDIO path: it is biased from the reverb / mixer reference
@@ -1106,9 +1104,6 @@ def build():
     # thump when the footswitch dumped C_drv into the rail (errata #37, tran_tremolo_thump.cir).
     s.comp("R","R_obuf_b","100k",109,71,{"1":"OBUF_P","2":"VBIAS_R"},270)
     s.node("OBUF_P",116,69,"r")
-    # MRB_OUT sits between two capacitors (C_mrb_out, C_obuf_in): give it a DC level, so that
-    # the test point reads 0 V and a meter probe does not jerk the node (errata #39)
-    s.comp("R","R_mrb_b","1M",79,71,{"1":"MRB_OUT","2":"GND"},270)
     # Wien network -- SYMMETRIC, dual-gang speed pot (errata #19). The recovered
     # single-arm pot (10k+500k vs a fixed 33k) only oscillates for ~5 % of the pot
     # travel, at 45-80 Hz (spice/sweep_lfo_speed_recovered.cir). With one gang in
@@ -1182,42 +1177,56 @@ def build():
     s.comp("C","C_dc_blk","2.2uF",145,24,{"1":"TREM_OUT","2":"TREM_S"},270)
     s.node("TREM_S",145,27)
     s.comp("R","R_tb","220k",145,30,{"1":"TREM_S","2":"GND"},270)
-    # (removed dead C_trem_out/R_trem_pass MRB_FEED branch -- TREM_OUT feeds MRB directly)
     # (R_fs_trem removed: R_b2 is the base node's return)
 
     # ---- page 7: MRB (netlist-notes sheet 6) ----
+    # Until 2026-12 the coil hung as a parallel circuit across the signal: a band-pass that made nothing louder and most of
+    # it 13 to 30 dB quieter. The original's button is a boost, +14 dB near 600 Hz (spice/ac_mrb_original.cir). This one is
+    # too: the coil and its capacitor in series, at the foot of IC2-B's feedback (errata #67). It sits behind VOLUME, so it
+    # does the same at every setting of the controls; the original's went down to nothing with TREBLE.
     s = sheet("MRB")
-    s.frame(6, 6, 158, 33, "MRB: MID-RESONANCE FILTER",
-        "A passive band-pass, switched in by the pedal. It never makes anything louder: only a band round 600 Hz passes at nearly full level, everything else drops (13 dB at 1 kHz, 30 dB at 100 Hz and 5 kHz in the model); a chord gets 10 to 15 dB quieter (spice/ac_mrb.cir, errata #63).\n"
-        "The resonant circuit: L1 (1 H) with " + ("three times 22 nF: peak at 613 Hz. " if PROFILE == "smd" else "68 nF: peak at 604 Hz. ") +
-        "C_mrb_450 and C_mrb_750 are places for other centre frequencies, not fitted.\n"
-        "It returns to ground THROUGH the footswitch (FS_MRB): switch closed = filter on; open or no pedal = flat. R_fs_mrb only keeps it at 0 V. For the filter without a pedal: link pads 3 and 4 of FS1.")
-    s.node("TREM_OUT",16,20,"l")
-    s.comp("C","C_mrb_in","100nF",20,20,{"1":"TREM_OUT","2":"MRB_N"})
-    s.comp("R","R_mrb_ser","10k",29,20,{"1":"MRB_N","2":"MRB_T"})
-    s.comp("L","L1","1H toroid",40,22,{"1":"MRB_T","2":"FS_MRB"},270)
-    # 600 Hz position. SMD board: 3 x 22 nF C0G = 66 nF (one 68 nF C0G was an extended part
-    # of its own with 215 in stock at JLCPCB; 22 nF is on the board anyway): peak at 613 Hz.
-    # THT board: one 68 nF film capacitor: 604 Hz (spice/ac_mrb.cir).
+    s.frame(6, 6, 158, 45, "MRB: MID-RESONANCE BOOST",
+        "The feedback of the output buffer IC2-B (page 6). At rest Q_mrb conducts and shorts R_mrb_f: gain 1. With the pedal's button pressed FS_MRB pulls the gate down, Q_mrb opens, and the gain is 1 + R_mrb_f / (R_mrb_s + L1 + C_mrb_600): "
+        "+13 dB near 620 Hz, where coil and capacitor cancel each other, 6 dB at 420 and 920 Hz, next to nothing below 200 Hz and above 3 kHz (spice/ac_mrb.cir, errata #67). Nothing gets quieter.\n"
+        "Less of it: R_mrb_f 3.3 k = 11 dB, 2.2 k = 9 dB. Lower: 56 nF at C_mrb_450 = 455 Hz. Higher: " + ("leave C_mrb_600c out = 755 Hz. " if PROFILE == "smd" else "47 nF for C_mrb_600 = 735 Hz. ") +
+        "Without L1 the button does nothing and the amplifier plays on.\n"
+        "The pedal's line carries DC only. For the MRB without a pedal: a switch between the pads MRB and G of FS1.")
+    s.node("PA_IN",16,23,"l"); s.node("PA_IN",44,21); s.node("MRB_FB",16,27,"l")
+    s.comp("R","R_mrb_f","4.7k",24,25,{"1":"PA_IN","2":"MRB_FB"},270)
+    # 100 pF across it: the stray capacitance at pin 6 and in the coil's winding would leave IC2-B 24 degrees of phase
+    # margin in the worst case with the button pressed; with it 66 (spice/ac_mrb.cir).
+    s.comp("C","C_mrb_f","100pF",32,25,{"1":"PA_IN","2":"MRB_FB"},270)
+    # A JFET as a switch, on without a gate voltage: when anything in its control fails open, or without a pedal, the MRB is
+    # off. The gate hangs on PA_IN, so it follows the signal and 1 M is no load. Pulled down by the pedal it is 7 V below the
+    # channel, pinch-off is 3 V at most, and PA_IN needs 0.5 V to drive the power amplifier fully.
+    s.comp("NJFET","Q_mrb","MMBFJ113" if PROFILE == "smd" else "J113",45,25,{"3":"MRB_G","1":"MRB_FB","2":"PA_IN"},180,t="l")
+    s.comp("R","R_mrb_g","1M",52,23,{"1":"PA_IN","2":"MRB_G"},270)
+    # D_mrb keeps the +17 V of the open line away from the gate
+    s.comp("D","D_mrb","1N4148",59,25,{"2":"MRB_G","1":"MRB_CTL"})
+    # Pulled up to +17 V; 10 k and 100 nF take the click, and whatever the pedal's cable catches, off the line
+    s.comp("R","R_mrb_pu","220k",68,23,{"1":"+17V","2":"MRB_CTL"},270)
+    s.comp("C","C_mrb_ctl","100nF/100V",77,27,{"1":"MRB_CTL","2":"GND"},270)
+    s.comp("R","R_mrb_fs","10k",86,25,{"1":"MRB_CTL","2":"FS_MRB"})
+    s.node("FS_MRB",92,25,"r")
+    # The resonance: 1 H with 66 nF (SMD board: 3 x 22 nF C0G, a part the board has anyway) or 68 nF (THT board: one film
+    # capacitor). R_mrb_s with the coil's own losses sets the height of the peak, and its width.
+    s.node("MRB_FB",24,35)
+    s.comp("R","R_mrb_s","1k",30,35,{"1":"MRB_FB","2":"MRB_L"})
+    s.comp("L","L1","1H toroid",40,35,{"1":"MRB_L","2":"MRB_T"})
     if PROFILE == "smd":
-        s.comp("C","C_mrb_600","22nF",49,22,{"1":"MRB_T","2":"FS_MRB"},270)
-        s.comp("C","C_mrb_600b","22nF",58,22,{"1":"MRB_T","2":"FS_MRB"},270)
-        s.comp("C","C_mrb_600c","22nF",67,22,{"1":"MRB_T","2":"FS_MRB"},270)
+        s.comp("C","C_mrb_600","22nF",50,37,{"1":"MRB_T","2":"GND"},270)
+        s.comp("C","C_mrb_600b","22nF",59,37,{"1":"MRB_T","2":"GND"},270)
+        s.comp("C","C_mrb_600c","22nF",68,37,{"1":"MRB_T","2":"GND"},270)
     else:
-        s.comp("C","C_mrb_600","68nF",49,22,{"1":"MRB_T","2":"FS_MRB"},270)
-    s.comp("C","C_mrb_450","120nF (opt)",77,22,{"1":"MRB_T","2":"FS_MRB"},270)
-    s.comp("C","C_mrb_750","47nF (opt)",87,22,{"1":"MRB_T","2":"FS_MRB"},270)
-    s.comp("C","C_mrb_out","100nF",99,20,{"1":"MRB_T","2":"MRB_OUT"})
-    s.node("MRB_OUT",103,20,"r")
-    s.comp("R","R_fs_mrb","1M",97,26,{"1":"FS_MRB","2":"GND"},270)   # DC return for the floating tank (no pop when the pedal closes)
-    s.node("FS_MRB",103,24,"r")
+        s.comp("C","C_mrb_600","68nF",50,37,{"1":"MRB_T","2":"GND"},270)
+    s.comp("C","C_mrb_450","56nF (opt)",79,37,{"1":"MRB_T","2":"GND"},270)
 
     # ---- page 8: Power Amp (netlist-notes sheet 7) ----
     s = sheet("Power Amp")
     s.frame(6, 6, 158, 61, "POWER AMPLIFIER: LM1875, gain 23 (27 dB)",
         "R_lp / C_lp roll the treble off at the INPUT, -3 dB at 8.1 kHz; the feedback stays purely resistive, because the LM1875 needs a noise gain of 10 or more at every frequency (errata #35). Bass: -3 dB at 19 Hz with a loudspeaker, 22 Hz into 8 ohm. PA_INV is a high-impedance node: short, and away from PA_OUT. "
         "Pin 3, the decoupling, the Zobel network and D2 return on PGND; C_byp1 sits right across pins 3 and 5 (errata #49). C_zobel is a film type and R_zobel a fusible one: a shorted C_zobel puts some 16 W into the resistor, and F1 does not open (errata #51).\n"
-        "NO BANG when the mains comes on or comes back (errata #66): Q_mute joins the + input with the foot of the feedback and so takes the signal gain away while the supplies are down. It conducts without a supply and opens by itself when PA_BREF has passed 7 to 10 V, 0.6 s after switching on. "
+        "NO BANG when the mains comes on or comes back (errata #66): Q_mute joins the + input with the foot of the feedback and so takes the signal gain away while the supplies are down. It conducts without a supply. When PA_BREF has risen to 9.5 V, some 1.8 s after switching on, Q_unmute pulls its gate to ground, and it is out of the way. "
         "D_det charges C_det from the transformer: AC_OK is 22 V while the mains is there. When it goes, D_ref pulls the reference down within 0.1 s, long before the rail falls, and the amplifier is muted again. R_foot / C_foot let the feedback's foot follow the reference exactly as the + input does.")
     output_stage(s)
 
@@ -1231,15 +1240,14 @@ def build():
     s.comp("JACK","J_IN3","IN3 / line tap",16,43,{"1":"FX_RET","2":"GND"},t="a")
     s.node("FX_RET",27,42,"r")
     s.frame(52, 6, 100, 50, "2  FOOTSWITCH (6-pin DIN)",
-        "Every pedal switch closes its line to ground (pins 4 to 6). FS_REV closed = reverb off. FS_TREM closed = tremolo off. FS_MRB closed = MRB filter on. With no pedal: reverb and tremolo follow their panel pots, the filter is out of circuit (errata #27).")
+        "Every pedal switch closes its line to ground (pins 4 to 6). FS_REV closed = reverb off. FS_TREM closed = tremolo off. FS_MRB closed = MRB on (a push button on the original pedal). With no pedal: reverb and tremolo follow their panel pots, the MRB is off (errata #27).")
     s.comp("Footswitch_DIN6","FS1","DIN-6",82,27,
             {"1":"FS_REV","2":"FS_TREM","3":"FS_MRB","4":"GND","5":"GND","6":"GND"},t="b")
     s.frame(102, 6, 158, 50, "3  LOUDSPEAKER AND THE STAR POINT",
         "The loudspeaker's minus terminal, SPK_N, is the only place where the grounds meet. R_spk_rtn takes the speaker's current back to the reservoir on PGND; R_gnd hangs the signal ground on the same point, so the amplifier's output is measured from exactly where the speaker sits (errata #32).")
     speaker_and_star(s, 136, 24)
-    # (R_painput removed -- IC2-B buffer now drives PA_IN from MRB_OUT)
 
-    for sh, (x, y) in zip(sheets, ((6, 73), (6, 39), (62, 99), (6, 58), (6, 80), (6, 35), (6, 63), (6, 52))):
+    for sh, (x, y) in zip(sheets, ((6, 73), (6, 39), (62, 99), (6, 58), (6, 80), (6, 47), (6, 63), (6, 52))):
         add_test_points(sh, x, y)
     name_neighbours(sheets)
     return list(sheets)
@@ -1260,10 +1268,11 @@ def output_stage(s):
     # The reference: half of VREG_IN, the filtered supply of the small stages, then C_bref, then R_bias3 into the
     # + input. On the rail itself and without C_bref its ripple would make 0.7 mV of hum at the loudspeaker, 4 mV at full
     # power (ac_hum_psrr.cir, errata #21); either of the two filters is enough. C_bref's work is the slow rise: the output
-    # follows the reference through C_out into the loudspeaker (errata #66). VREG_IN lies 2.5 V below the rail; the 1.2 V
-    # that are missing to the middle come, but for 0.4 V, from the current of R_mute, which has to pass R_fb.
-    s.comp("R","R_bias1","100k",29,20,{"1":"VREG_IN","2":"PA_BREF"},270)
-    s.comp("R","R_bias2","100k",29,24,{"1":"PA_BREF","2":"GND"},270)
+    # follows the reference through C_out into the loudspeaker (errata #66). VREG_IN lies 2.5 V below the rail; the current of
+    # R_mute, which has to pass R_fb, lifts the output 1.5 V above the reference: 0.6 V above the middle of the rail.
+    s.comp("R","R_bias1","180k",29,20,{"1":"VREG_IN","2":"PA_BREF"},270)
+    s.comp("R","R_bias2","180k",29,24,{"1":"PA_BREF","2":"MUTE_B"},270)
+    s.comp("R","R_unmute","10k",29,28,{"1":"MUTE_B","2":"GND"},270)          # the foot of the divider feeds the base of Q_unmute, see 2. below
     s.comp("CP","C_bref","10uF/50V",36,24,{"1":"PA_BREF","2":"GND"},270)
     s.comp("R","R_bias3","100k",45,28,{"1":"PA_BREF","2":"PA_BIAS"},270)
     s.node("PA_BREF",45,22); s.node("PA_BIAS",45,34); s.node("PA_BREF",50,22,"r")
@@ -1283,15 +1292,20 @@ def output_stage(s):
     s.node("PA_FOOT",56,54); s.node("PA_BREF",66,54,"r")
     # 2. Q_mute joins the + input with the foot of the feedback: the amplifier's gain for what comes from the
     #    preamplifier is then gone, its loop gain is not. A JFET conducts without a voltage at its gate, so it mutes
-    #    by itself while the supplies are down. D_mute holds the gate at 6.8 V; once the reference has risen above that
-    #    by the pinch-off voltage (0.5 to 3 V), Q_mute is open: 0.6 s after switching on. The mute fails if the gate is let up less than
-    #    3 V (then the LM1875 wakes with an open mute): hence a type whose sheet allows 3 uA of leakage at 5 V, not one with 5 uA at 4 V.
+    #    by itself while the supplies are down. Q_unmute ends it: its base sits at the foot of the bias divider and gets its
+    #    0.5 V when the reference has risen to 9.5 V, some 1.8 s after switching on. It pulls the gate to ground, and Q_mute is
+    #    out of the way. The window (errata #66): below 7 V the inputs of the LM1875, which rest near 6 V until it wakes, are not
+    #    settled, and a step of 3 V goes out; 11 V is all that is left of the reference at 108 V mains when 4 ohm are overdriven.
+    #    From 60 to 0 C the 9.5 V become 7.4 to 11 V: it just fits. R_bias1 / R_bias2 are 180k and not 100k so that C_gain has
+    #    lost, through R_bias3, what the sleeping LM1875 put into it.
+    #    On REV E a zener diode of 6.8 V held the gate, a few volts below the signal only: with some J113s the mute closed on
+    #    the negative peaks of an overdriven amplifier, and with early parts it let go before the op-amps had settled.
     #    R_mute has to hang on PA_GAIN. On PA_FOOT the gate loses its hold on the channel after a cut of 2 to 3 s: 25 V. On PA_BIAS
-    #    the hiss of a zener diode at 4 uA would go into the + input; here C_gain shorts it. And no capacitor at the gate.
+    #    its 7 uA, which come and go with the mute, would be a signal, 23 times amplified. And no capacitor at the gate.
     s.comp("NJFET","Q_mute","MMBFJ113" if PROFILE == "smd" else "J113",41,44,{"3":"MUTE_G","1":"PA_BIAS","2":"PA_GAIN"},t="r")
     s.node("PA_BIAS",42,34); s.node("PA_GAIN",42,50)
-    s.comp("R","R_mute","2.2M",37,47,{"1":"MUTE_G","2":"PA_GAIN"},270,t="l"); s.node("MUTE_G",37,44); s.node("PA_GAIN",37,50)
-    s.comp("DZ","D_mute","6.8V",31,47,{"1":"MUTE_G","2":"GND"},90,t="l"); s.node("MUTE_G",31,44)
+    s.comp("R","R_mute","2.2M",37,47,{"1":"MUTE_G","2":"PA_GAIN"},270); s.node("MUTE_G",37,44); s.node("PA_GAIN",37,50)
+    s.comp("NPN","Q_unmute","2N3904",26,48,{"2":"MUTE_B","3":"MUTE_G","1":"GND"}); s.node("MUTE_G",27,44)
     # 3. D_ref pulls the reference down as soon as the mains is gone, long before the rail is. C_det holds 22 V, topped
     #    up from one end of the winding 60 times a second; without the mains it falls below the reference in 30 ms.
     #    So every return of the mains, after 0.05 s or after an hour, is a start from the muted state.
@@ -1353,7 +1367,7 @@ def net_problems():
             for p, n in c["nets"].items(): pins.setdefault(n, []).append(f"{c['ref']} pin {p}")
     return [f"net {n} has only one pin, {v[0]}" for n, v in sorted(pins.items()) if len(v) < 2] + [f"{r} is there twice" for r in sorted({r for r in refs if refs.count(r) > 1})]
 
-REV, DATE = "E", "2026-12"           # printed on the board too. Another letter whenever circuit or copper change after an order package was published. Not the day of the run: the same circuit gives the same files
+REV, DATE = "F", "2026-12"           # printed on the board too. Another letter whenever circuit or copper change after an order package was published. Not the day of the run: the same circuit gives the same files
 def title_block(title, root=False):
     where = "exploration only: on neither board" if root else {"smd": "SMD board (kicad/smd/)", "tht": "through-hole board (kicad/)"}[PROFILE]
     return (f'  (paper "A3")\n  (title_block (title "Vox Cambridge Reverb rebuild: {title}") (date "{DATE}") (rev "{REV}") (company "{where}")\n'
@@ -1373,14 +1387,14 @@ def root_page(sheets):
     s.block(of["Tone Stack"], 76, 24, 98, 36, "page 4\n\nBass, treble, mid cut, volume.")
     s.block(of["Reverb"], 110, 24, 132, 36, "page 5\n\nTank driver, recovery, dry / wet summer.")
     s.block(of["Tremolo"], 110, 50, 132, 62, "page 6\n\nLFO, vactrol; output buffer.")
-    s.block(of["MRB"], 139, 50, 157, 62, "page 7\n\nMid-resonance filter, switched in by the pedal.")
+    s.block(of["MRB"], 139, 50, 157, 62, "page 7\n\nMRB: mid-resonance boost, switched by the pedal.")
     s.block(of["Power Amp"], 62, 50, 84, 62, "page 8\n\nLM1875, gain 23.")
     s.block(of["Power Supply"], 62, 78, 98, 90, "page 2\n\nTransformer 48 V CT, two-diode full wave, 4700 uF; LM317 for +17 V; two mid-rail references.")
     for a, b, name, x, y in (((30, 30), (42, 30), "GUITAR_IN", 31, 28.8), ((64, 30), (76, 30), "PREAMP_OUT", 65, 28.8), ((98, 30), (110, 30), "TONE_OUT", 99, 28.8),
-                             ((121, 36), (121, 50), "BLEND", 122, 42), ((132, 54), (139, 54), "TREM_OUT", 132.5, 52.8), ((139, 58), (132, 58), "MRB_OUT", 133.5, 56.8),
+                             ((121, 36), (121, 50), "BLEND", 122, 42), ((132, 54), (139, 54), "PA_IN", 133.5, 52.8), ((139, 58), (132, 58), "MRB_FB", 133, 56.8),
                              ((110, 56), (84, 56), "PA_IN", 95, 54.8), ((62, 56), (30, 56), "SPK_P, SPK_N", 42, 54.8), ((73, 78), (73, 62), "+33V5", 74, 69)):
         s.arrow(a, b); s.note(name, x, y, 12)
-    s.arrow((92, 78), (92, 72), (104, 72)); s.note("+17V, +17V_PRE and the mid-rails, to pages 3 to 6", 105, 71.5, 40)
+    s.arrow((92, 78), (92, 72), (104, 72)); s.note("+17V, +17V_PRE and the mid-rails, to pages 3 to 7", 105, 71.5, 40)
     return s
 def write_root(sheets): root_page(sheets).render()
 
@@ -1393,8 +1407,8 @@ NET_CLASSES = {
  "Power":       "VREG_IN +17V GND +17V_PRE +33V5_F",                                # supplies of some 30 mA
  "TankDrive":   "R_DRVO TKDRV TANK_IN",                                             # 3 V rms, to be kept away from the 20 mV that come back
  # nodes that pick up: millivolts, or a high impedance in front of a lot of gain. (Not here although they are 17 to 66 k at 1 kHz, because
- # they carry volts and little gain follows: DRMX, WMX, SUMJ, GYP, MRB_OUT, FX_RET, FS_MRB. More nets only make the routing harder.)
- "HiZ":         "GUITAR_IN RF1 Q1G Q2G RF2 QRG TANK_OUT JA JB JWB JTA JTB JWT JOUT TONE_OUT DRVP OBUF_IN WN1 LFO_P MRB_T PA_BIAS FS_REV WET BUFIN OBUF_P PA_INV MUTE_G"}
+ # they carry volts and little gain follows: DRMX, WMX, SUMJ, GYP, FX_RET. Nor the MRB's nets: 5 k at most, or DC. More nets only make the routing harder.)
+ "HiZ":         "GUITAR_IN RF1 Q1G Q2G RF2 QRG TANK_OUT JA JB JWB JTA JTB JWT JOUT TONE_OUT DRVP OBUF_IN WN1 LFO_P PA_BIAS FS_REV WET BUFIN OBUF_P PA_INV"}
 def project_settings(pro, profile):
     """Put into a project file what follows from this file: name, sheets, net classes, page numbers beside the flags."""
     name = project(profile); root = uid(name, "root")

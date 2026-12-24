@@ -3,30 +3,30 @@
  "profile": "smd",
  "track_ends": {
   "pad": {
-   "ends": 693,
+   "ends": 721,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
    "worst": []
   },
   "via": {
-   "ends": 347,
+   "ends": 306,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
    "worst": []
   },
   "track": {
-   "ends": 1900,
+   "ends": 1544,
    "off_centre": 0,
    "max_off": 0.0,
    "graze": 0,
    "worst": []
   },
-  "free_ends": 0
+  "free_ends": 1
  },
  "placement": {
-  "parts": 123,
+  "parts": 127,
   "max_offset_mm": 0.0,
   "off_centre": [],
   "off_axis": [],
@@ -34,12 +34,12 @@
    [
     "C_0805_2012Metric",
     0,
-    18
+    20
    ],
    [
     "C_1206_3216Metric",
     0,
-    23
+    20
    ],
    [
     "D_SMA",
@@ -59,7 +59,7 @@
    [
     "R_0805_2012Metric",
     0,
-    68
+    71
    ],
    [
     "R_1206_3216Metric",
@@ -69,17 +69,17 @@
    [
     "SOT-23",
     180,
-    4
+    5
    ],
    [
     "SOT-23_MMBT3904_as_EBC",
     180,
-    1
+    2
    ]
   ]
  },
  "dc": {
-  "nets": 98,
+  "nets": 101,
   "floating": [],
   "plugged": {
    "the loudspeaker": [],
@@ -100,8 +100,8 @@
      "pad": "IC_PA.5",
      "what": "LM1875 at full sine power (70 mA idle, 2 A peaks)",
      "mA": 640.0,
-     "mohm": 50.0,
-     "mV": 32.0
+     "mohm": 34.0,
+     "mV": 22.0
     },
     {
      "pad": "F2.1",
@@ -140,22 +140,22 @@
      "pad": "IC_PA.3",
      "what": "LM1875 return",
      "mA": 640.0,
-     "mohm": 37.0,
-     "mV": 24.0
+     "mohm": 36.0,
+     "mV": 23.0
     },
     {
      "pad": "R_spk_rtn.2",
      "what": "signal-ground return through the star",
      "mA": 27.0,
-     "mohm": 23.0,
-     "mV": 5.3
+     "mohm": 6.1,
+     "mV": 4.1
     },
     {
      "pad": "R_bleed.2",
      "what": "bleeder return",
      "mA": 3.3,
-     "mohm": 6.4,
-     "mV": 0.021
+     "mohm": 15.0,
+     "mV": 0.049
     }
    ]
   },
@@ -168,14 +168,14 @@
      "what": "LM317 input",
      "mA": 26.0,
      "mohm": 140.0,
-     "mV": 3.7
+     "mV": 3.8
     },
     {
      "pad": "R_bias1.1",
      "what": "LM1875 bias divider",
-     "mA": 0.15,
-     "mohm": 69.0,
-     "mV": 1.8
+     "mA": 0.085,
+     "mohm": 150.0,
+     "mV": 3.5
     }
    ]
   },
@@ -187,71 +187,71 @@
      "pad": "IC1.8",
      "what": "reverb driver / mixer TL072",
      "mA": 2.8,
-     "mohm": 140.0,
-     "mV": 1.7
+     "mohm": 63.0,
+     "mV": 0.97
     },
     {
      "pad": "IC2.8",
      "what": "LFO / output buffer TL072",
      "mA": 2.8,
-     "mohm": 87.0,
-     "mV": 0.58
+     "mohm": 99.0,
+     "mV": 1.8
     },
     {
      "pad": "IC3.4",
      "what": "tone TL074",
      "mA": 5.6,
-     "mohm": 160.0,
-     "mV": 2.1
+     "mohm": 170.0,
+     "mV": 2.3
     },
     {
      "pad": "R_c.1",
      "what": "vactrol LED (average with the tremolo on)",
      "mA": 4.0,
-     "mohm": 71.0,
-     "mV": 1.4
+     "mohm": 69.0,
+     "mV": 1.3
     },
     {
      "pad": "R_pre.1",
      "what": "JFET rail",
      "mA": 1.5,
-     "mohm": 150.0,
-     "mV": 1.8
+     "mohm": 160.0,
+     "mV": 2.0
     },
     {
      "pad": "R_reg1.1",
      "what": "LM317 divider",
      "mA": 5.2,
      "mohm": 26.0,
-     "mV": 0.44
+     "mV": 0.14
     },
     {
      "pad": "R_vbr1.1",
      "what": "VBIAS_R divider",
      "mA": 1.8,
-     "mohm": 28.0,
-     "mV": 0.05
+     "mohm": 77.0,
+     "mV": 0.98
     },
     {
      "pad": "R_vbt1.1",
      "what": "VBIAS_T divider",
      "mA": 1.8,
-     "mohm": 77.0,
-     "mV": 1.4
+     "mohm": 120.0,
+     "mV": 2.0
     },
     {
      "pad": "R_vb31.1",
      "what": "VBIAS_3 divider",
      "mA": 1.8,
-     "mohm": 100.0,
-     "mV": 1.7
+     "mohm": 130.0,
+     "mV": 2.1
     },
     {
      "pad": "R_b1.1",
      "what": "LED driver bias",
      "mA": 0.089,
-     "mohm": 47.0,
-     "mV": 0.86
+     "mohm": 63.0,
+     "mV": 1.3
     }
    ]
   },
@@ -263,22 +263,22 @@
      "pad": "R_d1.1",
      "what": "Q1",
      "mA": 0.5,
-     "mohm": 48.0,
-     "mV": 0.07
+     "mohm": 51.0,
+     "mV": 0.067
     },
     {
      "pad": "R_d2.1",
      "what": "Q2",
      "mA": 0.5,
-     "mohm": 110.0,
-     "mV": 0.13
+     "mohm": 58.0,
+     "mV": 0.071
     },
     {
      "pad": "R_rec1.1",
      "what": "Q_rec (reverb recovery)",
      "mA": 0.5,
-     "mohm": 240.0,
-     "mV": 0.19
+     "mohm": 230.0,
+     "mV": 0.15
     }
    ]
   }

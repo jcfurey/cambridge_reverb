@@ -76,11 +76,11 @@ Input and output are joined to the metal of this tank. That is why the input scr
 
 ## MRB inductor
 
-- **The original**, about 1 H, is good if it reads 50 to 100 Ω. An open one is dead.
+- **The original**, about 1 H, is good if it reads 50 to 100 Ω. An open one is dead. (The amplifier works without it; only the MRB button does nothing.)
 - **The replacement:** two Dunlop FL-02R wah inductors (red Fasel, `L1_NEW`) in series. Each has 563 mH and 17.5 Ω, so
-  together 1.13 H and 35 Ω; those are right although they read less than the original. The peak then sits at
-  [576 Hz](../spice/results/ac_mrb.txt "fasel_pair ... closed: peak=-2.7 dB at") instead of
-  [613 Hz](../spice/results/ac_mrb.txt "smd ... closed: peak=-3.4 dB at").
+  together 1.13 H and 35 Ω; those are right although they read less than the original. The boost is then
+  [13.7 dB](../spice/results/ac_mrb.txt "fasel_pair ... pressed - open: best=") at [581 Hz](../spice/results/ac_mrb.txt "fasel_pair ... pressed - open: ... dB at") instead of
+  [13.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") at [617 Hz](../spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at").
 - **Mounting:** neither fits into the two holes of `L1`. Put the inductor beside the board, the Fasels on a scrap of
   perfboard, away from the transformer, with two short twisted wires to the pads of `L1`.
 

@@ -53,13 +53,13 @@ line-reverse switch with its capacitor, a mains cord with two cores.
 
 ## What it costs
 
-US dollars, prices of 23 December 2026, before shipping and duty. For the SMD board:
+US dollars, prices of 23 and 24 December 2026, before shipping and duty. For the SMD board:
 
 | | |
 |---|---:|
-| assembly by JLCPCB with its parts, two / five of the five boards ([docs/04](04-jlcpcb-fabrication.md)) | 32 / 44 |
+| assembly by JLCPCB with its parts, two / five of the five boards ([docs/04](04-jlcpcb-fabrication.md)) | 35 / 47 |
 | five bare boards: an estimate, the quote decides | 35 to 60 |
-| what you buy and solder for one amplifier: heatsink, controls and one VTL5C1 included, wire and brackets not | 71 |
+| what you buy and solder for one amplifier: heatsink, controls and one VTL5C1 included, wire and brackets not | 72 |
 | mains side, way A or B, without cord and small parts | 6 or 8 |
-| **first amplifier, when all originals can stay** | **about 145 to 185** |
+| **first amplifier, when all originals can stay** | **about 150 to 190** |
 | if they cannot: transformer 20, two inductors 40, tank 33 euros, five pots 16 | |

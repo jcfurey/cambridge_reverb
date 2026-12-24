@@ -166,18 +166,19 @@ SHEET_OVERRIDE_BY_PROFILE = {"smd": {"R_pre": "Preamp", "C_pre": "Preamp"},
 # straight on the output pin). A leading "-" puts the part BEFORE the IC: IC2 stands in a stack
 # beside the tall MRB inductor, and what comes before it stands right above its supply pin.
 NEAR_BY_PROFILE = {
-  "smd": {"IC1": ["C_byp4", "R_mixp", "R_mixfb", "C_mixfb", "R_drymix", "R_wetmix",   # summer: pins 5 to 7
-                  "R_drv1", "R_drv2", "R_drvbias", "R_drvser", "R_drv3"],      # tank driver: pins 1-3
-          "IC2": ["-C_byp5", "R_lfo_fb1", "R_lfo_fb2", "C_obuf_in", "R_obuf_b", "R_rf3", "C_rf3"],   # (the last three at pin 5)
-          "IC3": ["-C_byp3", "R_ina", "R_inb"],                              # (before the IC: pin 4 is in its left row)
+  "smd": {"IC3": ["-C_byp3", "R_ina", "R_inb"],                              # (before the IC: pin 4 is in its left row)
           "U1":  ["C_reg_in", "R_reg1", "C_reg_out2", "R_reg2", "R_reg2b", "C_adj", "C_reg_out1"]},
-  "tht": {"IC1": ["C_byp4", "R_mixp"], "IC2": ["C_byp5", "R_rf3", "C_rf3", "R_obuf_b"], "IC3": ["-R_inb", "-R_ina", "-C_byp3", "-R_vb31"],
-          # (C_byp5 not before IC2: there it stands at the far end of its row, 31 mm of track away; C_byp3 before IC3: pin 4 is in its left row)
-          "U1":  ["-C_pre", "-C_adj", "-C_reg_out1", "-C_reg_in", "R_reg1", "R_pre", "R_reg2", "C_reg_out2"]},
+  "tht": {"IC3": ["-R_inb", "-R_ina", "-C_byp3", "-R_vb31"]},                # (C_byp3 before IC3: pin 4 is in its left row. IC1, IC2 and U1: see ZONE_ORDER_BY_PROFILE)
 }
-# a capacitor's own way to its supply pin, drawn here and LOCKED: (net, width, pad, pad). The autorouter joins the pads of a
-# net in any order it likes: with C_byp3 14 mm from pin 4 it fed the pin from the other side, 50 mm of track from the capacitor.
-SUPPLY_LINKS = {"tht": [("+17V", 0.8, "C_byp3.1", "IC3.4")]}
+# Ways that must not be left to the autorouter, drawn here and LOCKED: (net, layer, width, pad, shape, pad). It joins the pads of a
+# net in any order it likes: with C_byp3 14 mm from pin 4 it fed the pin from the other side, 50 mm of track from the capacitor;
+# and it led the charging pulses (peaks of several amperes) from the transformer to the rectifier in an arc of 100 mm.
+# Shapes, from the first pad to the second: "/|" slanted, then straight up; "|/" straight up, then slanted; a number: straight up to
+# the level that far below the second pad, across, and up. On the SMD board D_det has to be turned for it: AC1 then runs through its
+# anode, and its cathode faces R_det1.
+FIXED_WAYS = {"tht": [("+17V", "F.Cu", 0.8, "C_byp3.1", "/|", "IC3.4")],
+              "smd": [("AC1", "F.Cu", 1.5, "T1.1", "/|", "D_det.2"), ("AC1", "F.Cu", 1.5, "D_det.2", 3.0, "BR1.2"), ("AC2", "In2.Cu", 1.5, "T1.3", "|/", "BR1.3")]}
+TURNED = {"smd": {"D_det": 180}}               # degrees, for parts in the rows
 def configure(profile):
     """Select the build profile: board size, margins, part gap, output path (+ gen_kicad's footprint map)."""
     global PROFILE, GAP, MARGIN, ZONE_GAP, MAIN_TOP, OUT, STRIP_CELL
@@ -233,9 +234,9 @@ BODY_ZONE = {"R_spk_rtn": 4, "R_gnd": 4}    # switching-sheet parts that live on
 # (the shortest input wiring; the margin between the two M3 holes is free). The THT board
 # keeps Part 5's "all pads on one edge".
 LEFT_EDGE = {"smd": ["J_IN1", "J_IN2", "J_IN3"]}
-# pack these with another sheet's parts: the footswitch pull-downs belong next to
-# the DIN pads on the wiring edge (reverb block = bottom of the effects column)
-SHEET_OVERRIDE = {"R_fs_mrb": "Reverb",
+# pack these with another sheet's parts: what filters the MRB button's line stands at the
+# DIN pads on the wiring edge (reverb block = bottom of the effects column)
+SHEET_OVERRIDE = {"R_mrb_fs": "Reverb", "C_mrb_ctl": "Reverb",
                   # the VBIAS_R / VBIAS_T mid-rail dividers (drawn on the PSU sheet) feed
                   # only the effects ICs: place them next to their loads
                   "R_vbr1": "Reverb", "R_vbr2": "Reverb", "C_vbr": "Reverb",
@@ -249,12 +250,28 @@ SHEET_OVERRIDE = {"R_fs_mrb": "Reverb",
 # charging current goes, from the transformer pads on the wiring edge UP -- snubbers, bridge,
 # fuse, reservoir -- so that the 5 A pulses run 35 mm and not the length of the board.
 ZONE_ORDER = {5: ["C_filt1", "C_filt2", "R_27V", "F2", "J_CHS", "R_bleed", "C_main", "F1", "BR1", "C101", "C102", "C103", "C104",
-                  "D_det", "R_det1", "R_det2", "C_det"],
-              # power amplifier: what the packer puts into the free corner beside the LM1875's inputs comes first
-              4: ["Q_mute", "R_mute", "D_mute", "C_foot", "R_foot", "C_bref", "C_in_pa", "D_ref", "R_bias1", "R_bias2"]}
-# THT board: the power amplifier's column is full to the last millimetres; in this order its rows leave the least room unused.
-ZONE_ORDER_BY_PROFILE = {"tht": {4: ["Q_mute", "C_foot", "D_mute", "R_mute", "R_foot", "D_ref", "C_in_pa", "D1", "D2", "R_lp", "R_bias3", "R_bias1",
-                                     "R_bias2", "R_spk_bl", "R_gnd", "R_spk_rtn", "C_bref"]}}
+                  "D_det", "R_det1", "R_det2", "C_det"]}
+# Zones 2 and 3, the column of the effects, and 4 and 6, the one of the power amplifier and the regulator: these orders were
+# looked for by trying some millions: short connections (sensitive nets count double), each op-amp's own capacitor at its supply
+# pin, and rows that fit (2026-12). What comes first in zone 4 goes into the free corner beside the LM1875's inputs. Of four such
+# orders for the effects on the SMD board this is the one whose routed copper kept the most distance from the limits of the gate.
+# On the THT board both columns are full to the last millimetres; in these orders their rows leave the least room unused.
+ZONE_ORDER_BY_PROFILE = {"smd": {2: ["R_vbt2", "C_vbt", "R_vbt1", "L1", "C_mrb_600b", "C_mrb_600c", "C_mrb_600", "C_mrb_450", "D_mrb", "R_mrb_g", "VTL1",
+                                         "R_c", "Q_mrb", "C_mrb_f", "R_mrb_f", "C_rf3", "R_mrb_s", "C_byp5", "IC2", "LED_rate", "LED_lim", "R_lfo_fb1",
+                                         "R_lfo_fb2", "C_obuf_in", "R_rf3", "R_obuf_b", "R_b1", "Q_trem", "C_dc_blk", "R_tb", "R_b2", "R_mrb_pu", "D_fst",
+                                         "R_e", "R_qb", "R_trem1", "C_drv", "C_dpt", "R_lfo_sh", "C_lfo2", "C_lfo1", "R_lfo_ser"],
+                                 3: ["R_vbr1", "C_drymix", "R_drymix", "R_drvser", "R_drvbias", "IC1", "C_byp4", "R_vbr2", "R_mixp", "R_mixfb", "C_mixfb",
+                                     "R_rec2", "Q_rec", "C_rec_byp", "C_mrb_ctl", "R_mrb_fs", "C_wetmix", "C_rev4", "C_rf2", "R_rec_bias", "R_tg",
+                                     "R_rf2", "R_wetmix", "C_rev2", "C_vbr", "R_drv2", "R_drv3", "R_drv1", "C_rev1", "R_rec1"],
+                                 4: ["R_foot", "R_mute", "Q_mute", "C_foot", "C_in_pa", "C_bref", "D_ref", "D2", "D1", "R_spk_rtn", "R_bias2", "R_bias1", "R_unmute", "Q_unmute", "R_spk_bl", "R_gnd"]},
+                         "tht": {4: ["Q_mute", "R_mute", "C_in_pa", "R_lp", "R_bias3", "D1", "D2", "C_foot", "C_bref", "D_ref", "R_bias1", "R_bias2", "R_foot", "Q_unmute", "R_spk_rtn", "R_gnd", "R_spk_bl", "R_unmute"],
+                                 6: ["C_pre", "U1", "C_reg_in", "C_adj", "R_reg1", "C_reg_out1", "R_pre", "C_reg_out2", "R_reg2"],
+                                 2: ["R_vbt2", "C_vbt", "R_mrb_pu", "R_e", "C_dc_blk", "Q_trem", "VTL1", "R_tb", "L1", "R_mrb_g", "Q_mrb", "R_mrb_s", "R_qb", "R_c", "C_dpt",
+                                     "R_mrb_f", "C_mrb_f", "C_drv", "C_lfo2", "IC2", "C_byp5", "R_lfo_fb2", "R_lfo_ser", "R_vbt1", "LED_rate", "LED_lim", "R_lfo_fb1",
+                                     "C_obuf_in", "R_rf3", "C_rf3", "D_mrb", "R_b2", "C_mrb_450", "C_mrb_600", "R_b1", "R_trem1", "R_obuf_b", "C_lfo1", "R_lfo_sh"],
+                                 3: ["R_drv3", "R_drv2", "C_byp4", "R_vbr2", "C_rev2", "R_rf2", "C_rf2", "C_mrb_ctl", "R_rec_bias", "R_rec2", "Q_rec", "C_rec_byp", "C_vbr",
+                                     "IC1", "R_mixp", "R_drv1", "C_rev1", "R_vbr1", "R_drvser", "R_drvbias", "R_mixfb", "R_rec1", "C_rev4", "R_mrb_fs", "C_wetmix", "R_tg",
+                                     "R_wetmix", "C_mixfb", "R_drymix", "C_drymix"]}}
 # Board columns, left -> right; a column may stack several zones top -> bottom.
 # TONE stays stacked under INPUT/PREAMP: Part 5 drew it as its own column, but a
 # fifth column (one more channel, a 10 mm DIP-14 alone on 16 mm-wide shelves)
@@ -637,17 +654,19 @@ def cluster_tracks(board, fps):
                 t.SetLocked(True); board.Add(t); n += 1
     return n
 
-def supply_links(board, fps):
-    """SUPPLY_LINKS: each a track in two pieces, slanted out of the capacitor's pad, then straight into the pin."""
+def fixed_ways(board, fps):
+    """FIXED_WAYS: tracks from pad to pad, in slants of 45 degrees and straight pieces."""
     n = 0
-    for net, width, *ends in SUPPLY_LINKS.get(PROFILE, []):
-        a, b = (next(p for p in fps[q.split(".")[0]][1].Pads() if p.GetNumber() == q.split(".")[1]) for q in ends)
-        if {a.GetNetname(), b.GetNetname()} != {net}: raise SystemExit(f"gen_pcb: SUPPLY_LINKS: {' and '.join(ends)} are not both on {net}")
-        p, q = a.GetPosition(), b.GetPosition(); dx, dy = q.x - p.x, q.y - p.y; m = min(abs(dx), abs(dy))
-        bend = pcbnew.VECTOR2I(p.x + (m if dx > 0 else -m), p.y + (m if dy > 0 else -m))
-        for s, e in ((p, bend), (bend, q)):
+    for net, layer, width, one, shape, two in FIXED_WAYS.get(PROFILE, []):
+        a, b = (next(p for p in fps[q.split(".")[0]][1].Pads() if p.GetNumber() == q.split(".")[1]) for q in (one, two))
+        if {a.GetNetname(), b.GetNetname()} != {net}: raise SystemExit(f"gen_pcb: FIXED_WAYS: {one} and {two} are not both on {net}")
+        p, q = a.GetPosition(), b.GetPosition(); dx, dy = q.x - p.x, q.y - p.y; m = min(abs(dx), abs(dy)); at = pcbnew.VECTOR2I
+        sx, sy = (m if dx > 0 else -m), (m if dy > 0 else -m)
+        bends = {"/|": [at(p.x + sx, p.y + sy)], "|/": [at(q.x - sx, q.y - sy)]}.get(shape) or [at(p.x, q.y + mm(shape)), at(q.x, q.y + mm(shape))]
+        P = [p, *bends, q]
+        for s, e in zip(P, P[1:]):
             if s == e: continue
-            t = pcbnew.PCB_TRACK(board); t.SetStart(s); t.SetEnd(e); t.SetWidth(mm(width)); t.SetLayer(pcbnew.F_Cu); t.SetNet(a.GetNet()); t.SetLocked(True); board.Add(t); n += 1
+            t = pcbnew.PCB_TRACK(board); t.SetStart(s); t.SetEnd(e); t.SetWidth(mm(width)); t.SetLayer(board.GetLayerID(layer)); t.SetNet(a.GetNet()); t.SetLocked(True); board.Add(t); n += 1
     return n
 
 def keepouts(board, w, h, edge=2.0, hole_r=3.6):
@@ -998,7 +1017,7 @@ def _abs_box(fp):
 
 def put(fp, cx, cy, rot=0):
     """Place the footprint so that its (text-less) bounding box is centred on (cx, cy)."""
-    fp.SetOrientationDegrees(rot)
+    rot += TURNED.get(PROFILE, {}).get(fp.GetReference(), 0); fp.SetOrientationDegrees(rot)
     w, h, ox, oy = bbox_mm(fp)
     fp.SetPosition(V(cx - ox, cy - oy))
     return w, h
@@ -1254,7 +1273,7 @@ def _main():
     nkp = footprint_keepouts(board)
     if PROFILE == "smd":                      # the assembled board: JLCPCB fiducials
         fiducials(board, BW, BH)
-    stubs = cluster_tracks(board, fps); nlink = supply_links(board, fps)
+    stubs = cluster_tracks(board, fps); nlink = fixed_ways(board, fps)
     gnd_pour(board, netmap, BW, BH)           # B.Cu: solid GND plane -- nothing is routed on it
     gnd_pour(board, netmap, BW, BH, layer=pcbnew.F_Cu)
     inner_plane(board, netmap, BW, BH)
@@ -1270,7 +1289,7 @@ def _main():
     # the filler runs -- see refill_file() for why not in this one
     from route_board import refill_file
     refill_file(OUT)
-    print(f"[{PROFILE}] placed {len(fps)} footprints, {len(netmap)} nets, {stubs} locked tracks / vias round the LM1875 {f'and {nlink} from a capacitor to its supply pin ' if nlink else ''}"
+    print(f"[{PROFILE}] placed {len(fps)} footprints, {len(netmap)} nets, {stubs} locked tracks / vias round the LM1875 {f'and {nlink} on the ways that are not left to the router ' if nlink else ''}"
           f"-> {os.path.relpath(OUT, REPO_KI)} ({BW:g} x {BH:g} mm)")
     print("  " + about)
     print(f"  {LAYERS} copper layers (F.Cu signal + pour / In1 GND / In2 signal / B.Cu GND); {nkp} footprint keepout areas; "

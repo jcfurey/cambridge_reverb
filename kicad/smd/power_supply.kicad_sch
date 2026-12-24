@@ -1,7 +1,7 @@
 (kicad_sch (version 20230121) (generator cambridge_reverb_gen)
   (uuid e191deaf-a8f2-5a56-a00c-cb715e8c149d)
   (paper "A3")
-  (title_block (title "Vox Cambridge Reverb rebuild: Power Supply") (date "2026-12") (rev "E") (company "SMD board (kicad/smd/)")
+  (title_block (title "Vox Cambridge Reverb rebuild: Power Supply") (date "2026-12") (rev "F") (company "SMD board (kicad/smd/)")
     (comment 1 "Generated: change kicad/gen/gen_kicad.py, not this drawing.")
     (comment 2 "Voltages and levels are simulated. Nothing has been built or measured yet."))
   (lib_symbols

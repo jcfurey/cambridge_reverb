@@ -10,8 +10,8 @@
   "B.Cu"
  ],
  "cell_mm": 0.25,
- "nodes": 859414,
- "ground_vias": 354,
+ "nodes": 883724,
+ "ground_vias": 373,
  "floating_copper_pieces": 0,
  "nets": [
   "GND",
@@ -66,7 +66,7 @@
    "snk": "T1.2",
    "mohm": 24.0,
    "uV_per_A": {
-    "std": 3.8e-05,
+    "std": 2.9e-05,
     "hot": 0.00014
    },
    "largest": [
@@ -82,13 +82,13 @@
    "snk": "JP_BR.2",
    "mohm": 27.0,
    "uV_per_A": {
-    "std": 2.8e-05,
-    "hot": 0.0001
+    "std": 2.1e-05,
+    "hot": 0.00011
    },
    "largest": [
     [
      "T1.2",
-     0.0001
+     0.00011
     ]
    ]
   },
@@ -96,23 +96,23 @@
    "what": "ripple current of the 100 R / 2000 uF pre-filter",
    "src": "C_filt1.2",
    "snk": "C_main.2",
-   "mohm": 45.0,
+   "mohm": 48.0,
    "uV_per_A": {
-    "std": 18000.0,
-    "hot": 33000.0
+    "std": 17000.0,
+    "hot": 40000.0
    },
    "largest": [
     [
-     "J_IN1.2",
-     130000.0
-    ],
-    [
      "C_s1.2",
-     91000.0
+     99000.0
     ],
     [
-     "REV1.4",
-     22000.0
+     "J_IN1.2",
+     49000.0
+    ],
+    [
+     "LS1.2",
+     21000.0
     ]
    ]
   },
@@ -120,32 +120,32 @@
    "what": "loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir)",
    "src": "LS1.2",
    "snk": "C_main.2",
-   "mohm": 52.0,
-   "series_mohm": 28.0
+   "mohm": 48.0,
+   "series_mohm": 22.0
   },
   "speaker-IC": {
    "what": "loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker)",
    "src": "LS1.2",
    "snk": "IC_PA.3",
-   "mohm": 89.0,
-   "series_mohm": 28.0
+   "mohm": 88.0,
+   "series_mohm": 22.0
   }
  },
  "hum": {
   "std": {
-   "pulses_uV": 5.3e-06,
+   "pulses_uV": 4e-06,
    "link_uV": [
-    2.8,
-    8.9,
-    24.0
+    4.0,
+    8.1,
+    23.0
    ],
-   "bias_uV": 1.0,
-   "regulator_uV": 0.86,
+   "bias_uV": 0.58,
+   "regulator_uV": 0.94,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    25.0,
-    29.0,
+    26.0,
+    28.0,
     43.0
    ],
    "worst_uV": 43.0,
@@ -157,38 +157,38 @@
   "hot": {
    "pulses_uV": 2e-05,
    "link_uV": [
-    7.7,
-    17.0,
-    32.0
+    11.0,
+    20.0,
+    35.0
    ],
-   "bias_uV": 1.0,
-   "regulator_uV": 5.2,
+   "bias_uV": 0.58,
+   "regulator_uV": 5.8,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    26.0,
-    33.0,
-    47.0
+    29.0,
+    36.0,
+    51.0
    ],
-   "worst_uV": 47.0,
+   "worst_uV": 51.0,
    "limit_chip_uV": 3000.0,
    "dominant": "the pre-filter's ripple current through the planes and R_gnd",
    "dB_re_full_power": -105,
-   "dBA_1m": -12
+   "dBA_1m": -11
   }
  },
  "feedback": {
   "std": {
-   "planes_dB": -103.2,
+   "planes_dB": -101.5,
    "at_Hz": 20000.0,
-   "typical_dB": -94.4,
-   "limit_dB": -67.1
+   "typical_dB": -93.3,
+   "limit_dB": -66.4
   },
   "hot": {
-   "planes_dB": -103.2,
+   "planes_dB": -101.5,
    "at_Hz": 20000.0,
-   "typical_dB": -94.4,
-   "limit_dB": -67.1
+   "typical_dB": -93.3,
+   "limit_dB": -66.4
   }
  }
 }

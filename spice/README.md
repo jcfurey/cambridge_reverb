@@ -4,7 +4,7 @@ Nothing in this project has been built or measured yet. Every electrical figure 
 This folder holds the simulations:
 
 - `full_amp.py` simulates the whole amplifier, from the transformer to the loudspeaker, straight from the KiCad schematic.
-- 23 small simulations (`*.cir`, called "decks" here) look at one stage each. They run in the program ngspice.
+- 24 small simulations (`*.cir`, called "decks" here) look at one stage each. They run in the program ngspice.
 - `power_amp_lm1875.cir` is the output stage for LTspice, to look around by hand.
 - `results/` holds what each of them found, one text file per simulation. The numbers below come from there.
 
@@ -37,11 +37,12 @@ What it found; three numbers belong to 108 / 120 / 132 V mains:
 | Run | Question | Answer |
 |---|---|---|
 | `dc` | Which voltages are there without a signal? | `+33V5` 29.7 / 33.2 / 36.7 V, `+17V` 17.0 V, drains of the JFETs 12.0 V. Every net is in the file. Both boards agree |
-| `signal` | What does 10 mV at the guitar jack give, VOLUME full? | 1.65 V at the loudspeaker, 165 times as much. About 74 mV peak at the jack give full output. From 80 Hz to 2.5 kHz the response is flat within 0.4 dB; at 40 Hz it is 0.7 dB down, at 5 kHz 1.6 dB |
-| `range` | Do the op-amps stay inside their input range with 1 V peak from the guitar and every pot full? | Yes: lowest input [4.25 V](results/full_amp.txt "range.lowest ="), highest 12.56 V. Guaranteed are 4 to 13 V |
-| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.2 / [9.4 W](results/full_amp.txt "power.120V.sustained =") / 12.0 W. In the first 20 ms of a note 8.9 / [11 W](results/full_amp.txt "power.120V.first_20ms =") / 13.9 W |
-| `switch` | What does the loudspeaker get when the mains comes and goes? | From cold [0.5 V](results/full_amp.txt "switch.typical.cold ="). After a power cut of 0.05 to 30 s at most [0.7 V](results/full_amp.txt "switch.typical.cut ="), with a loud note until the cut [1.7 V](results/full_amp.txt "switch.typical.note ="). In the worst variant [3.2 V](results/full_amp.txt "switch.worst.note =") when the mains comes and [3.8 V](results/full_amp.txt "switch.worst.off =") when it goes. Without the mute there would be [24 V](results/full_amp.txt "switch.without_mute.cut3s.peak =") after 3 s: [errata #66](../docs/errata.md) |
-| `fault` | What happens if a part is shorted or open? | Currents and heat for eight faults. The worst for the loudspeaker is a shorted `C_out`: 11.4 V DC, 20 W ([errata #51](../docs/errata.md)) |
+| `signal` | What does 10 mV at the guitar jack give, VOLUME full? | [1794 mV](results/full_amp.txt "sig.SPK_P =") at the loudspeaker, 179 times as much. About 69 mV peak at the jack give full output. From 40 Hz to 2.5 kHz the response is flat within 0.4 dB; at 5 kHz it is 1.6 dB down |
+| `range` | Do the op-amps stay inside their input range with 1 V peak from the guitar and every pot full? | Yes: lowest input [4.25 V](results/full_amp.txt "range.lowest ="), highest [12.3 V](results/full_amp.txt "range.highest ="). Guaranteed are 4 to 13 V |
+| `mrb` | What does the MRB button of the pedal do ([errata #67](../docs/errata.md))? | The middle gets [13.4 dB](results/full_amp.txt "mrb.smd.boost =") louder at 618 Hz (THT board: 607 Hz), nothing gets quieter. The click at the loudspeaker is [2.6 mV](results/full_amp.txt "mrb.click.typ.press =") |
+| `power` | How much clean output into 8 ohm, with the supply sagging? | Sustained 7.2 / [9.0 W](results/full_amp.txt "power.120V.sustained =") / 11.0 W. In the first 20 ms of a note 8.0 / [10 W](results/full_amp.txt "power.120V.first_20ms =") / 12.3 W |
+| `switch` | What does the loudspeaker get when the mains comes and goes? | From cold [0.5 V](results/full_amp.txt "switch.typical.cold ="). After a power cut of 0.05 to 30 s at most [0.7 V](results/full_amp.txt "switch.typical.cut ="), with a loud note until the cut [1.9 V](results/full_amp.txt "switch.typical.note ="). In the worst variant [2.9 V](results/full_amp.txt "switch.worst.note =") when the mains comes and [3.9 V](results/full_amp.txt "switch.worst.off =") when it goes. Without the mute there would be [23 V](results/full_amp.txt "switch.without_mute.cut3s.peak =") after 3 s: [errata #66](../docs/errata.md) |
+| `fault` | What happens if a part is shorted or open? | Currents and heat for eight faults. The worst for the loudspeaker is a shorted `C_out`: 12.2 V DC, 23 W ([errata #51](../docs/errata.md)) |
 | `model` | Does the LM1875 model behave like the data sheet? | Next table |
 
 ### Where the LM1875 model comes from
@@ -72,15 +73,16 @@ Signal side:
 | `tran_preamp_headroom` | gain and distortion at guitar level, with and without `C_s1` and `C_s2` | table "Voicing" in [PCB-NOTES](../kicad/PCB-NOTES.md#build-options) |
 | `ac_tonestack` | tone section with BASS and TREBLE at half | Flat. MID CUT takes out 9.3 dB at 787 Hz |
 | `sweep_tonestack` | BASS, TREBLE, MID CUT and VOLUME over their travel | tables below |
-| `ac_mrb` | MRB pedal open and closed | A band-pass, not a boost: only a band around 613 Hz stays (THT board 604 Hz). Closed against open: −1.7 dB there, −30 dB at 100 Hz and 5 kHz, [−12.6 dB](results/ac_mrb.txt "smd ... closed - open ... chord 1/n=") for a chord. The file also has other tunings and two gentler versions |
+| `ac_mrb` | the MRB button of the pedal, pressed and not pressed | [13.4 dB](results/ac_mrb.txt "smd ... pressed - open: best=") louder at 617 Hz (THT board 608 Hz), 6 dB and more from 421 to 916 Hz, nowhere quieter. The file also has other coils, tunings and heights, and the stability of the stage |
+| `ac_mrb_original` | the same button of the original amplifier, from its factory schematic | [14.4 dB](results/ac_mrb_original.txt "controls_half ... best=") at 597 Hz with the controls half way; 20 dB with TREBLE full up, none with TREBLE at zero |
 | `ac_reverb_driver` | the op-amp that drives the spring tank, whose input is a coil | 330 Hz is 3.4 dB stronger than 1 kHz, 5 kHz 12.4 dB weaker. At most 6.7 mA peak, however hard it is driven |
 | `ac_reverb_recovery` | from the springs to the mixer | Gain 35 dB, 0.7 % distortion at 20 mV peak. A REVERB pot of 25 k to 250 k works; 1 M acts almost only in its last tenth |
 | `ac_summer_stability` | what `C_mixfb` is for | Without it the mixer has a peak of up to 12 dB at 320 kHz, with it none |
 | `tran_reverb_mixer` | the mixer on its real supply | Rests at 8.5 V, gain 5.1 dB dry and 15.6 dB wet, clips at 1.5 and 15.5 V |
 | `tran_tremolo_lfo` | does the tremolo oscillator start and keep running? | Yes, 2.4 V peak; also with capacitors 20 % apart and pot halves 10 % apart |
 | `sweep_lfo_speed` | speed over the travel of the SPEED pot | last table below |
-| `tran_tremolo_depth` | from the oscillator to the level of the sound | [15.9 dB](results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") at full depth and medium speed. 11 to 21 dB from one vactrol to the next: [Part 6c](../docs/06c-noise-hum-crosstalk-thermal.md), section 3 |
-| `tran_tremolo_thump` | tremolo without a guitar signal | At most 4.6 mV peak to peak at the loudspeaker; the pedal switch gives up to 17 mV |
+| `tran_tremolo_depth` | from the oscillator to the level of the sound | [16 dB](results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") at full depth and medium speed. 11 to 21 dB from one vactrol to the next: [Part 6c](../docs/06c-noise-hum-crosstalk-thermal.md), section 3 |
+| `tran_tremolo_thump` | tremolo without a guitar signal | At most [6 mV](results/tran_tremolo_thump.txt "running depth_pot=1 ... LFO at the speaker=") peak to peak at the loudspeaker; the pedal switch gives up to 20 mV |
 | `sweep_lfo_speed_recovered` | history: the oscillator of the recovered circuit | Ran only in a small part of the pot's travel, and far too fast ([errata #19](../docs/errata.md)) |
 
 Power side:
@@ -89,10 +91,10 @@ Power side:
 |---|---|---|
 | `ac_power_amp_lm1875` | gain and bandwidth of the output stage | 26.2 dB, 19 Hz to 8.1 kHz: [Part 6b](../docs/06b-spice-simulations.md) |
 | `ac_pa_stability` | how far the output stage is from oscillating | 80 degrees of phase margin, 56 in the worst case: Part 6b |
-| `noise_frontend` | hiss at the loudspeaker | 0.50 mV: Part 6c, section 1 |
+| `noise_frontend` | hiss at the loudspeaker | 0.55 mV: Part 6c, section 1 |
 | `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.02 mV at rest: Part 6c, section 2 |
 | `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set, limit 150 °C: Part 6c, section 5 |
-| `sweep_pa_headroom` | clean output against the voltage at the chip | 9.1 W at 30 V, 11.6 W at 33 V. During a loud note the chip sees about 30 V |
+| `sweep_pa_headroom` | clean output against the voltage at the chip | 9.9 W at 30 V, 12.0 W at 33 V. During a loud note the chip sees about 30 V |
 | `tran_classa_output`, `sweep_classa_bias` | illustration for the [Class-A note](../docs/classA-power-amp.md): a bare output stage, not the LM1875 | 1.05 % distortion without, 0.18 % with a 0.5 A current sink |
 | `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` near half the supply. Tried in ngspice only |
 
@@ -164,4 +166,4 @@ A simulation is as good as its models. These are the weak points:
 - The check program compares all of these with the schematic: values, models and connections. Anything with another name is a helper and is not compared. A model that no deck has used before must be entered in `MODEL` in `kicad/gen/spice_checks.py`; the check program refuses names it does not know.
 - To quote a number so that it cannot go stale, make it a link, as some numbers above are. The check program looks it up; the text in quotes stands directly in front of the number in the results file:
 
-      [9.4 W](results/full_amp.txt "power.120V.sustained =")
+      [9.0 W](results/full_amp.txt "power.120V.sustained =")

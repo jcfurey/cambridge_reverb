@@ -61,7 +61,7 @@ def main():
     print(f"  assembly + parts: ${m['total']:.2f} for {n} boards (${m['total'] / n:.2f} each)")
     print(f"  NOT in this sum: {NOT_IN}.")
     print(f"  what is left as extended has no basic equivalent in any package: the 22 nF and 100 nF C0G (signal-path"
-          f" coupling, tone stack, MRB tank, PA input filter) and the JFET. Replacing the two C0G lines with basic X7R would"
+          f" coupling, tone stack, MRB, PA input filter) and the two JFETs. Replacing the two C0G lines with basic X7R would"
           f" save ${2 * EXT_FEE:.2f} per order and put microphonic, voltage-dependent capacitors on the high-impedance nodes of a combo amplifier.")
     print("  bare boards (4-layer JLC04161H-7628, 1.6 mm, 1 oz outer / 0.5 oz inner, HASL lead-free): 170 x 105 mm is area-priced above the"
           " 100 x 100 mm tier -- an estimate, not a quote: " + BARE + ". Smallest track 0.3 mm, vias 0.8 / 0.4 mm: no surcharges.")

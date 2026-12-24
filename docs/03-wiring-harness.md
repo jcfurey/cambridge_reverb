@@ -203,9 +203,9 @@ The pads for controls have 1.2 mm holes, those for power (`LS1`, `T1`, `JP_BR`, 
 | transformer, `T1` | 0.75 mm² (18 AWG). The AS-0524 brings 30 cm of its own: twist the three together | as they come; mark the centre tap |
 | loudspeaker, `LS1` | 0.75 mm², two cores | the marked core to `+` |
 | earth stud, from `J_CHS` (only with insulated jacks) | 0.75 mm². From the THT board's test point 0.5 mm² (20 AWG): its hole is 1.0 mm | green-yellow |
-| pots, MID CUT, line `TRM` of the pedal | 0.14 to 0.25 mm² (26 to 24 AWG); twist the wires of one part together | `CCW` yellow, `W` white, `CW` orange, the same on every pot |
+| pots, MID CUT, lines `TRM` and `MRB` of the pedal | 0.14 to 0.25 mm² (26 to 24 AWG); twist the wires of one part together | `CCW` yellow, `W` white, `CW` orange, the same on every pot |
 | input jacks | thin screened cable: core to `T`, screen to `S` | |
-| lines `REV` and `MRB` of the pedal | thin screened cable: core to the line, screen to a `G` | |
+| line `REV` of the pedal | thin screened cable: core to the line, screen to a `G` | |
 | reverb tank, `REV1` | the two screened cables of the tank | |
 | inductor, `L1` | 0.25 mm², twisted | |
 
@@ -235,7 +235,7 @@ in the same order.
 | `T1` | `AC` `CT` `AC` | transformer secondary | AC1, PGND, AC2 |
 | `JP_BR` | `ONLY WITHOUT CENTRE TAP` | a wire link, or nothing | BR_NEG, PGND |
 | `J_CHS` (SMD board) | two pads, `CHASSIS` | one wire to the earth stud, or nothing | GND, GND |
-| `L1` | two pads 25 mm apart, inside the board | MRB inductor, either way round | MRB_T, FS_MRB |
+| `L1` | two pads 25 mm apart, inside the board | MRB inductor, either way round | MRB_L, MRB_T |
 
 ### Input jacks
 
@@ -297,14 +297,14 @@ its line to a ground pad** (errata #27):
 |---|---|---|
 | `REV` | reverb off | reverb on (REVERB pot) |
 | `TRM` | tremolo off | tremolo on (DEPTH pot) |
-| `MRB` | **MRB on**: everything but the middle gets quieter | MRB out of the circuit, flat |
+| `MRB` | **MRB on**: the middle gets 13 dB louder (a push button: only while it is pressed) | MRB off, flat |
 
 - **The wiring of the original plug is not known.** Find it with an ohmmeter at the plug: press one button after the
   other and note which two pins open and close. One pin of each pair is the line, the other the ground. A pin that
   belongs to all three buttons is the ground.
-- `REV` and `MRB` carry the guitar signal: screened cable from the board to the socket, the screens on `G`. The pedal's
-  own cable should be screened as well.
-- MRB without a pedal: link the third and fourth pad of `FS1` (`MRB` and the `G` beside it).
+- `REV` carries the reverb signal: screened cable from the board to the socket, the screen on `G`. The pedal's own cable
+  should be screened as well. `TRM` and `MRB` carry DC only.
+- MRB without a pedal: a switch or a link between the third and fourth pad of `FS1` (`MRB` and the `G` beside it).
 
 ### Reverb tank
 
@@ -415,9 +415,9 @@ minutes, measure.
 | `VB_3`, `VB_R`, `VB_T` | 8.5 V | its two 4.7 kΩ resistors, or its 47 µF turned round |
 | `Q1D`, `Q2D`, `QRD` | 8.5 to 14 V, typically [12 V](../spice/results/full_amp.txt "dc.120V.Q1D =") | "Trim" in [BRING-UP](../production/BRING-UP.md) |
 | `TMK`, `BLEND`, `PA_IN` | 8.5 V | `TMK`: `IC3`. `BLEND`: `IC1`. `PA_IN`: `IC2`. Turned round, bad contact in the socket, a joint |
-| `PA_B` | half of `VREG`, 15.4 V | `R_bias1`, `R_bias2`, `C_bref`. Far too low: the mains detector pulls it down. The + leg of `C_det` must have 22 V: `D_det`, `R_det1`, `C_det`, `D_ref` |
-| `PA_OUT` | half of `+33V5`, 16.2 V, within 1 V | `IC_PA`, `R_fb`, `C_gain`, a joint |
-| `SPK` | 0 V | [11 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC, loud hum, a cone that stands out: `C_out` is shorted. **Switch off at once**, no fuse opens in time |
+| `PA_B` | half of `VREG`, 15.7 V | `R_bias1`, `R_bias2`, `R_unmute`, `C_bref`. Far too low: the mains detector pulls it down. The + leg of `C_det` must have 22 V: `D_det`, `R_det1`, `C_det`, `D_ref` |
+| `PA_OUT` | a little above half of `+33V5`: 17.2 V, within 1 V | `IC_PA`, `R_fb`, `C_gain`, a joint |
+| `SPK` | 0 V | [12 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC, loud hum, a cone that stands out: `C_out` is shorted. **Switch off at once**, no fuse opens in time |
 
 Without a loudspeaker or load `SPK` starts near 6 V and needs ten seconds to fall. That is normal.
 
@@ -432,9 +432,8 @@ follow it from point to point. The levels are in the table there.
 | `TMK` | `TONE` | `IC3`, `C_tout`, VOLUME and its three wires |
 | `TONE` | `BLEND` | `C_drymix`, `R_drymix`, `IC1` |
 | `BLEND` | `TREM` | `R_trem1`, `C_dc_blk`, `VTL1` |
-| `TREM` | `MRB` | `C_mrb_in`, `R_mrb_ser`, `C_mrb_out` |
-| `MRB` | `PA_IN` | `C_obuf_in`, `R_rf3`, `IC2` |
-| `PA_IN` | `PA_OUT` | `C_in_pa`, `R_lp`, `IC_PA`. Or the mute is closed: the `K` end of `D_mute` must have 6.8 V, else `R_mute`, `D_mute`, `Q_mute` |
+| `TREM` | `PA_IN` (half of `TREM` is right) | `C_obuf_in`, `R_rf3`, `IC2` |
+| `PA_IN` | `PA_OUT` | `C_in_pa`, `R_lp`, `IC_PA`. Or the mute is closed: the collector of `Q_unmute` (SMD: its single pin) must be at 0 V, else `Q_unmute`, `R_unmute`, `R_bias2`. At 0 V: `Q_mute` |
 | `PA_OUT` | the loudspeaker | `C_out`, the wires of `LS1` |
 
 ## Troubleshooting — wiring mistakes
@@ -451,7 +450,8 @@ follow it from point to point. The levels are in the table there.
 | no tremolo, `LFO` wanders between 5.6 and 11.4 V | the pedal holds `TRM` to `G`, DEPTH is at 0, or the LED in `VTL1` is turned round (errata #56) |
 | no reverb, signal at `TK_IN`, none at `TK_OUT` | the two tank cables exchanged, a broken cable, or the wrong type of tank |
 | no reverb, signal at `QRD` | the pedal holds `REV` to `G`, or a wire of the REVERB pot |
-| everything is quiet and nasal | MRB is on: `MRB` is connected to `G` |
+| the middle is far too loud and nasal, all the time | MRB is on: `MRB` is connected to `G` |
+| the MRB button does nothing | the test point `MRB` must fall from 17 to 0.8 V. If it does not: the pedal, its plug, `R_mrb_fs`. If it does: `L1` or one of its wires is open, or `Q_mrb`, `D_mrb` |
 | the volume drops when something is plugged into jack 3 | it is a tap, not an input |
 | the sound is a little quieter in the first minute after switching on | no fault: 1 to 3 dB, until `C_dpt` and `C_drv` are charged |
 
@@ -477,4 +477,4 @@ follow it from point to point. The levels are in the table there.
 | slow put-put ("motorboating") | feedback through the supply of the small stages | `C_pre`, `C_reg_out1`, `C_vb3`, `C_vbr`, `C_vbt`, `C_bref`: joints and polarity |
 | `R_zobel` is burnt | `C_zobel` is shorted; the resistor is made to open like a fuse | replace both. The amplifier may still play without them, but the LM1875 is no longer kept from oscillating |
 | a soft thump when it is switched on or off | normal: below 2 V as a rule, 4 V at most | nothing |
-| a loud bang when it is switched on, or on again after some seconds | the mute or the mains detector does not work (errata #66) | direction and joints of `Q_mute`, `D_mute`, `R_mute`, `C_foot`, `R_foot`, `D_ref`, `D_det`, `C_det` |
+| a loud bang when it is switched on, or on again after some seconds | the mute or the mains detector does not work (errata #66) | direction and joints of `Q_mute`, `Q_unmute`, `R_mute`, `R_unmute`, `C_foot`, `R_foot`, `D_ref`, `D_det`, `C_det` |

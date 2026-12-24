@@ -46,19 +46,24 @@ def whole_amplifier(rep, ctx, text):
     outs = sorted({n for (r, p), n in ctx.pins.items() if re.fullmatch(r"IC\d", r) and ctx.pinname[(r, p)].startswith("OUT")}); v = [V(n) for n in outs]
     rep.add("WHOLE AMP", len(outs) >= 8 and all(8.3 <= x <= 8.8 for x in v), f"outputs of the {len(outs)} op-amps at rest: " + ", ".join(f"{n} {x:g}" for n, x in zip(outs, v)) + " V (limits 8.3 to 8.8)")
     row("drains of the JFETs, Q1D / Q2D / QRD", "V", *each([V("Q1D"), V("Q2D"), V("QRD")], 11, 13))
-    row("PA_OUT against half of +33V5 (more on one side is less clean power)", "V", *each([V("PA_OUT", m) - V("+33V5", m) / 2 for m in MAINS], -1, 0.6))
-    row("the mute is open: MUTE_G below PA_BIAS (a J113 needs 3 V at most, data sheet)", "V", *each([V("PA_BIAS", m) - V("MUTE_G", m) for m in MAINS], 5, 15))
+    row("PA_OUT against half of +33V5 (more on one side is less clean power)", "V", *each([V("PA_OUT", m) - V("+33V5", m) / 2 for m in MAINS], -1, 1))
+    row("the mute is open: MUTE_G below PA_BIAS (a J113 needs 3 V at most, data sheet; the loudest signal takes 9 V)", "V", *each([V("PA_BIAS", m) - V("MUTE_G", m) for m in MAINS], 12.5, 20))
     row("the mains detector keeps off the bias: AC_OK, at its lowest, above PA_BREF", "V", *each(at("idle.{}V.AC_OK_above_PA_BREF"), 3, 10))
-    dry = ("GUITAR_IN", "TONE_OUT", "TANK_IN", "MRB_OUT", "SPK_P"); row("no DC at " + " / ".join(dry), "V", *each([V(n) for n in dry], -0.02, 0.02))
+    dry = ("GUITAR_IN", "TONE_OUT", "TANK_IN", "SPK_P"); row("no DC at " + " / ".join(dry), "V", *each([V(n) for n in dry], -0.02, 0.02))
     row("LM1875 supply current at rest (70 typical, 100 maximum, data sheet)", "mA", *each(at("idle.{}V.LM1875_current"), 50, 100))
     # ---- signal
     row("gain, input jack to loudspeaker / to PREAMP_OUT / PA_IN to loudspeaker", "times", (a("sig.gain_jack_to_loudspeaker"), 155, 190), (a("sig.gain_jack_to_PREAMP_OUT"), 10, 12), (a("sig.gain_PA_IN_to_loudspeaker"), 19, 22))
-    nets = {"Q1D": 33.5, "Q2D": 108, "TONE_OUT": 107, "BLEND": 193, "TREM_OUT": 174, "MRB_OUT": 162, "PA_IN": 81, "TANK_IN": 996}
+    nets = {"Q1D": 33.5, "Q2D": 108, "TONE_OUT": 107, "BLEND": 193, "TREM_OUT": 176, "PA_IN": 88, "TANK_IN": 996}
     row("10 mV at the jack, 1 kHz, gives at " + " / ".join(nets), "mV", *[(a("sig." + n), round(0.85 * x, 1), round(1.15 * x, 1)) for n, x in nets.items()])
     row("response against 1 kHz at 40 / 160 / 5000 / 10000 Hz", "dB", *[(a(f"sig.response_{f}Hz"), lo, hi) for f, lo, hi in ((40, -1.5, 0.5), (160, -1, 0.5), (5000, -2.5, -1), (10000, -6.5, -4))])
     row("tremolo: level with DEPTH at 0 / LFO_OUT lowest / highest / rate with SPEED at half", "dB, V, V, Hz", (a("sig.tremolo_on_DEPTH_0"), -2, 0), (a("lfo.LFO_OUT.min"), 5, 7), (a("lfo.LFO_OUT.max"), 10, 12), (a("lfo.frequency_SPEED_half"), 0.9, 1.3))
     row("noise at the loudspeaker, VOLUME full / full with REVERB full / 0", "mV rms", *[(a("noise." + n), 0.05, hi) for n, hi in (("VOLUME_full", 0.8), ("VOLUME_full_REVERB_full", 1.1), ("VOLUME_0", 0.35))])
     row("hum at the loudspeaker at idle, from the ripple of +33V5, typical LM1875", "mV rms", (a("hum.idle"), 0.001, 0.1))
+    # ---- the MRB button (errata #67)
+    both = ("smd", "tht"); row("MRB button pressed against open, SMD / THT board: louder by", "dB", *each([a(f"mrb.{b}.boost") for b in both], 12.5, 14.5)); row("... at", "Hz", *each([a(f"mrb.{b}.boost_at") for b in both], 580, 640))
+    row("... at the frequency where it does least, 20 Hz to 20 kHz (nothing gets quieter)", "dB", *each([a(f"mrb.{b}.lowest") for b in both], -0.1, 0.5)); row("... hiss with VOLUME full", "mV rms", (a("noise.VOLUME_full_MRB"), 0.05, 1))
+    row("... click at the loudspeaker when it is pressed / let go, J113 typical / of 0.5 V / of 3 V", "mV", *each([a(f"mrb.click.{j}.{w}") for j in ("typ", "low", "high") for w in ("press", "release")], -10, 10))
+    row("... pressed: gate of Q_mrb below its channel (a J113 needs 3 V at most, data sheet)", "V", (a("mrb.pressed.PA_IN") - a("mrb.pressed.MRB_G"), 5, 9)); row("... open: the same", "V", *each([V("PA_IN", m) - V("MRB_G", m) for m in MAINS], -0.1, 0.1))
     # ---- op-amp input range (errata #46). TL07x: from 4 V above its V- pin to 4 V below its V+ pin is guaranteed (17 V: 4 to 13 V)
     row("op-amp inputs with 1 V peak of guitar, every pot full: lowest / highest (guaranteed range of a TL07x)", "V", *each([a("range.lowest"), a("range.highest")], 4, 13))
     # ---- power
@@ -70,11 +75,15 @@ def whole_amplifier(rep, ctx, text):
     row("... overdriven: F1 (T1.6A carries 2.4 A for an hour)", "A rms", *each(at("power4.{}V.F1_rms_overdriven_loudspeaker"), 1.4, 2.4))
     row("... overdriven: highest current of the LM1875 (it limits itself at 4 A, 3 A at least, data sheet)", "A", *each(at("power4.{}V.LM1875_peak_current"), 2, 4))
     row("... heat in the LM1875 at the worst sine level", "W", *each(at("power4.{}V.LM1875_dissipation_worst_loudspeaker"), 5, 17))
+    row("a very loud note, 4 ohm, 108 / 120 V: its power against no mute at all (the mute has to stay out of the way)", "times", *each([a(f"power4.{m}V.loud_note") / a(f"power4.{m}V.loud_note_without_mute") for m in (108, 120)], 0.98, 1.02))
+    row("... with the mute that lets go last, a J113 of 3 V and Q_unmute at 0 C (a zener diode in the place of Q_unmute took 40 %)", "times", *each([a(f"power4.{m}V.loud_note_mute_late") / a(f"power4.{m}V.loud_note_without_mute") for m in (108, 120)], 0.8, 1.02))
+    row("... and a quiet note right behind it has its level after, both cases", "ms", *each([a(f"power4.{m}V.quiet_note_back_after{w}") for m in (108, 120) for w in ("", "_mute_late")], 0, 30))
     # ---- loudspeaker when switching (errata #50, #66). 1 V for a moment is a soft thump, a loud note has 9 V
     row("highest voltage at the loudspeaker: when the mains comes on from cold / after a cut of 0.05 to 30 s / the same with a loud note until the cut / when the mains goes", "V", *each([a("switch.typical." + n) for n in ("cold", "cut", "note", "off")], 0, 2.5))
     row("... the worst of all variants of parts, mains and loudspeaker", "V", *each([a("switch.worst." + n) for n in ("cold", "cut", "note", "off")], 0, 4))
     row("... after 3 s without mains if something were missing: the mute / the mains detector / the foot of the feedback on its reference / all three (why they are there)", "V",
         *[(abs(a(f"switch.without_{n}.cut3s.peak")), lo, 40) for n, lo in (("mute", 12), ("detector", 2), ("foot", 6), ("all_three", 12))])
+    row("... if the mute let go as soon as there is any bias (R_unmute 330k): from cold / after 2.4 s without mains", "V", *[(abs(a(f"switch.without_delay.{n}.peak")), 12, 40) for n in ("cold", "cut2.4s")])
     row("lowest voltage across " + " / ".join(CAPS) + " in all those runs (aluminium electrolytics stand 1 V the wrong way round for a moment)", "V", *each([a("switch.lowest_across." + r) for r in CAPS], -1, 40))
     row("SPK_P 10 s after switching on without a loudspeaker (R_spk_bl)", "V", (a("switch.no_loudspeaker.SPK_after_10s"), 0, 1))
     # ---- faults (errata #51)

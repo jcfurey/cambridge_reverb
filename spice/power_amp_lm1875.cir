@@ -19,14 +19,15 @@ C_in_pa PA_IN PA_LP 100n
 R_lp    PA_LP PA_BIAS 10k
 C_lp    PA_BIAS 0 2.2n
 * half the supply for the + input, from the filtered supply of the small stages (VREG_IN); C_bref lets it rise slowly (errata #66)
-R_bias1 VREG_IN PA_BREF 100k
-R_bias2 PA_BREF 0 100k
+R_bias1 VREG_IN PA_BREF 180k
+R_bias2 PA_BREF MUTE_B 180k
+R_unmute MUTE_B 0 10k
 C_bref  PA_BREF 0 10u
 R_bias3 PA_BREF PA_BIAS 100k
-* the mute that keeps the amplifier quiet while its supplies come up: off here, the gate is 7 V below the channel (errata #66)
+* the mute that keeps the amplifier quiet while its supplies come up: off here, Q_unmute holds the gate at ground (errata #66)
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute  PA_GAIN MUTE_G 2.2meg
-DD_mute 0 MUTE_G DZ6V8
+QQ_unmute MUTE_G MUTE_B 0 Q2N3904
 * gain 1 + 220k/10k = 23; C_gain makes it 1 for DC. Its foot, PA_FOOT, moves with the bias (errata #66)
 XIC_PA  PA_BIAS PA_INV 0 PA_OUT P33 LM1875B
 R_fb    PA_OUT PA_INV 220k
@@ -56,7 +57,7 @@ Eo  O VM P VM 1
 Ro  O OUT 0.1
 .ends LM1875B
 .model D4007 D(Is=1n N=1.8 Rs=0.05 Cjo=15p Bv=1000)
-.model DZ6V8 D(Is=1e-14 Bv=6.8 Ibv=20u Rs=50 Cjo=60p)
+.model Q2N3904 NPN(Is=6.7f Bf=200 Vaf=74 Ikf=0.08 Rb=10 Rc=1 Cje=4.5p Cjc=3.5p Tf=400p)
 .model J113 NJF(Vto=-1.4 Beta=9.1m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
 
 .tran 1u 200m 198m 1u

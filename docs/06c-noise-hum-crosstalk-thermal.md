@@ -4,7 +4,7 @@
 > Everything here is simulated, or calculated from the board files. Nothing has been measured.
 > How to run the simulations and how far to trust them: [`spice/README.md`](../spice/README.md).
 
-For comparison: full output is 9.4 W, which is 8.7 V at the loudspeaker.
+For comparison: full output is 9.0 W, which is 8.5 V at the loudspeaker.
 
 ## 1. Noise — `spice/noise_frontend.cir`
 
@@ -12,12 +12,13 @@ Hiss at the loudspeaker, 20 Hz to 20 kHz, guitar plugged in, REVERB at 0:
 
 | Build | At the loudspeaker | Below full output |
 |---|---:|---:|
-| **As built, VOLUME full** | [0.50 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") | [84.8 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") |
-| As built, VOLUME at 0 | 0.21 mV | 92.5 dB |
-| With the optional capacitors `C_s1` and `C_s2` | 5.9 mV | 63.5 dB |
-| Without `C_adj`, `R_pre` and `C_pre` | 16.0 mV | 54.8 dB |
+| **As built, VOLUME full** | [0.55 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") | [83.8 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") |
+| As built, VOLUME at 0 | 0.22 mV | 91.6 dB |
+| With the optional capacitors `C_s1` and `C_s2` | 6.4 mV | 62.5 dB |
+| Without `C_adj`, `R_pre` and `C_pre` | 17.4 mV | 53.8 dB |
 
-- With REVERB full as well, the hiss is 0.84 mV.
+- With REVERB full as well, the hiss is [0.91 mV](../spice/results/full_amp.txt "noise.VOLUME_full_REVERB_full ="). While the MRB button is pressed it is
+  [0.68 mV](../spice/results/full_amp.txt "noise.VOLUME_full_MRB =") (REVERB at 0).
 - The simulation of the whole amplifier (`spice/full_amp.py`) comes to the same result within 0.01 mV.
 - About half of the hiss comes from the guitar's own resistance and the two 2.2 M resistors at the input. A little more than a third comes from the op-amps, tone controls and mixers. The JFETs hardly matter.
 - The JFET stages pass on every noise of their supply. `C_adj`, `R_pre` and `C_pre` keep the noise of the LM317 away from them. Without these three the amplifier would hiss 30 dB louder ([errata #21](errata.md)).
@@ -28,7 +29,7 @@ The supply `+33V5` carries a little ripple: 0.038 V at rest, 0.21 V at full outp
 
 | Way | What stops it | At rest | At full output |
 |---|---|---:|---:|
-| `R_bias1` / `R_bias2`, which set the LM1875 to half the supply | they are fed from `VREG_IN`, behind `R_27V`, `C_filt1` and `C_filt2`; and `C_bref` | 0.001 mV | 0.003 mV |
+| `R_bias1` / `R_bias2`, which set the LM1875 to half the supply | they are fed from `VREG_IN`, behind `R_27V`, `C_filt1` and `C_filt2`; and `C_bref` | under 0.001 mV | 0.002 mV |
 | LM317 and preamp | `C_filt1`, `C_filt2`, the LM317, `R_pre` and `C_pre` | under 0.001 mV | 0.002 mV |
 | the supply pin of the LM1875 | the chip itself | 0.02 mV | 0.10 mV |
 | **all three together** | | [**0.02 mV**](../spice/results/ac_hum_psrr.txt "path=typical_sum ... idle=") | 0.1 mV |
@@ -51,20 +52,20 @@ Level at `TREM` against `BLEND`, SPEED at 85 % of its travel (2.9 Hz):
 
 | DEPTH | Loudest / quietest | Depth | LED |
 |---|---:|---:|---|
-| 0 | −2.1 / −2.2 dB | 0.1 dB | 0.5 mA, steady |
-| half | −0.9 / −3.9 dB | 3.0 dB | 1.1 mA peak |
-| full | −0.9 / −16.8 dB | [**15.9 dB**](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") | 5.1 mA peak |
-| tremolo off at the pedal | −0.9 dB | 0 | off |
+| 0 | −2.0 / −2.1 dB | 0.1 dB | 0.5 mA, steady |
+| half | −0.8 / −3.8 dB | 3.0 dB | 1.1 mA peak |
+| full | −0.8 / −16.8 dB | [**16.0 dB**](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") | 5.1 mA peak |
+| tremolo off at the pedal | −0.8 dB | 0 | off |
 
 **The vactrol decides how deep the tremolo gets.** Its makers print typical curves but no limits. At full depth:
 
 | Vactrol | Slowest speed | 2.9 Hz | Fastest speed |
 |---|---:|---:|---:|
-| like the table in the data sheet | 17.8 dB | 15.9 dB | 13.7 dB |
-| like the typical curve of the Xvive part | 16.6 dB | 15.3 dB | 13.8 dB |
-| after a day with its LED off | 20.4 dB | 18.5 dB | 16.2 dB |
-| after a day with its LED at 40 mA | 12.6 dB | 10.7 dB | 8.5 dB |
-| half / twice the resistance of the data sheet's table | | 21.2 / 11.1 dB | |
+| like the table in the data sheet | 17.9 dB | 16.0 dB | 13.7 dB |
+| like the typical curve of the Xvive part | 16.7 dB | 15.4 dB | 13.9 dB |
+| after a day with its LED off | 20.5 dB | 18.6 dB | 16.3 dB |
+| after a day with its LED at 40 mA | 12.7 dB | 10.8 dB | 8.6 dB |
+| half / twice the resistance of the data sheet's table | | 21.3 / 11.2 dB | |
 
 The cell remembers how much light it had in the last day. Here the LED averages 2 mA at most, so a real cell lies between those two rows.
 (The worst curve in the data sheet, 50 °C and a day at 40 mA, would leave only 3 to 6 dB. This amplifier does not get there.)
@@ -73,9 +74,9 @@ So expect 11 to 21 dB. **If yours is too shallow, change `R_e`.** With a vactrol
 
 | `R_e` | Depth | LED peak (40 mA allowed) |
 |---|---:|---:|
-| 470 Ω, as built | 11.1 dB | 5.1 mA |
-| 330 Ω | 14.6 dB | 7.1 mA |
-| 220 Ω | 18.7 dB | 10.3 mA |
+| 470 Ω, as built | 11.2 dB | 5.1 mA |
+| 330 Ω | 14.7 dB | 7.1 mA |
+| 220 Ω | 18.9 dB | 10.3 mA |
 
 These things are normal:
 

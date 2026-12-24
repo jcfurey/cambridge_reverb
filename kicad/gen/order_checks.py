@@ -11,7 +11,7 @@ where the pins are in JLCPCB's library drawings (LIBRARY_PINS), and which parts 
 import csv, itertools, json, math, os, re, tempfile, zipfile, zlib
 from gate import ROOT, sh
 
-DNP = {"C_mrb_450", "C_mrb_750", "C_s1", "C_s2", "JP_BR"}
+DNP = {"C_mrb_450", "C_s1", "C_s2", "JP_BR"}
 GAP = 0.5                      # mm of air between two bodies, each as large as its maker allows
 ROUND, FLAT = 0.20, 0.08       # mm a hole must be larger than a round lead / than the diagonal of a flat or square one. JLCPCB's plated
                                # holes come out up to 0.08 mm smaller than drawn (capability page, 2026-12-23): a lead still goes in
@@ -44,7 +44,7 @@ PATTERNS = [
  (r"PDB18([12])-\w+-(\d{3})(A|B|C|MN)\d?", lambda m: dict(R=code(m[2]), taper={"A": "log", "B": "lin", "C": "reverse log", "MN": "blend"}[m[3]], gangs=int(m[1]))),   # Bourns
 ]
 # parts whose number holds no value: netlist value -> the numbers that are this part
-NAMED = {"1N4007": {"M7", "1N4007-E3/54"}, "2N3904": {"MMBT3904", "2N3904BU"}, "MMBF5457": {"MMBF5457"}, "MMBFJ113": {"MMBFJ113"}, "J113": {"J113"}, "6.8V": {"MMSZ5235B", "MMSZ5235BT1G", "1N5235B"}, "H5VND5B": {"H5VND5B", "H5VND5BA"},
+NAMED = {"1N4007": {"M7", "1N4007-E3/54"}, "2N3904": {"MMBT3904", "2N3904BU"}, "MMBF5457": {"MMBF5457"}, "MMBFJ113": {"MMBFJ113"}, "J113": {"J113"}, "1N4148": {"1N4148W", "1N4148"}, "H5VND5B": {"H5VND5B", "H5VND5BA"},
          "TL072CP": {"TL072IP", "TL072CP", "TL072ACP", "OPA2134PA"}, "TL074CN": {"TL074ACN", "TL074CN"}, "LM1875T": {"LM1875T/NOPB"}, "LM317T": {"LM317T"},
          "KBP410G": {"KBP410G"}, "VTL5C1": {"VTL5C1"}, "3mm red": {"LTL-4221N"}, "MF-R010": {"MF-R010"}, "MID CUT": {"100SP1T1B1M1QEH", "100SP1T1B1M1REH"}}
 
@@ -247,11 +247,11 @@ def check_fit(rep, ctx):
     rep.add(G, not bad and bool(near), f"air between the largest bodies the makers allow: {', '.join(f'{a} - {b} {d:.2f}' for d, a, b in near[:3])} mm (needed {GAP})" if not bad else f"parts too close (needed {GAP} mm): {listed(bad, 6)}")
 
 # ---- 3. JLCPCB's half: BOM and placement file ---------------------------------------------------
-# Where the pins are in JLCPCB's library drawing of the part (EasyEDA footprints of the LCSC numbers, read 2026-12-23, the two of the mute 2026-12-24;
+# Where the pins are in JLCPCB's library drawing of the part (EasyEDA footprints of the LCSC numbers, read 2026-12-23, those of the mute and of the MRB switch 2026-12-24;
 # mm, x right, y UP, not rotated), under the pin's NAME in our schematic. Plain two-lead parts, either way round: half the
 # distance of the pads. SOD-523 could not be read there; 0.75 is what the package is everywhere.
 LIBRARY_PINS = {"MMBF5457": {"D": (1.0, -0.95), "S": (1.0, 0.95), "G": (-1.0, 0.0)}, "MMBFJ113": {"D": (1.0, -0.95), "S": (1.0, 0.95), "G": (-1.0, 0.0)}, "MMBT3904": {"B": (1.0, -0.95), "E": (1.0, 0.95), "C": (-1.0, 0.0)},
-                "M7": {"K": (-2.2, 0.0), "A": (2.2, 0.0)}, "MMSZ5235B": {"K": (-1.64, 0.0), "A": (1.64, 0.0)}, "0805": {"": 1.0}, "1206": {"": 1.59}, "SOD-523": {"": 0.75}}
+                "M7": {"K": (-2.2, 0.0), "A": (2.2, 0.0)}, "1N4148W": {"K": (-1.73, 0.0), "A": (1.73, 0.0)}, "0805": {"": 1.0}, "1206": {"": 1.59}, "SOD-523": {"": 0.75}}
 
 def check_jlc(rep, ctx):
     import jlc_parts

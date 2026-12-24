@@ -1,0 +1,117 @@
+What the MRB button of the ORIGINAL amplifier did (V1031): the yardstick for our own MRB stage, ac_mrb.cir
+* No part of this deck is on our boards. Its values were read off the factory's schematic of the V1031 (linked in docs/01, section 6);
+* the names are the factory's with an o behind them. The transistor is a general one: its type matters little here.
+* The first two transistors drive the tone controls. The coil L1o hangs from that line, through C7o, on the pedal: a momentary
+* button. Button up: the coil hangs in the air and only R10o joins the stage to the controls. Button down: C7o and L1o, in series, and
+* C8o, which leads from their junction to the top of the TREBLE control, make a resonant step-up near 600 Hz. So the button
+* made the middle LOUDER and took next to nothing away elsewhere: a real boost, as the name says (errata #67).
+* Not known: the coil's resistance (75 ohm taken, 40 and 150 tried) and the tapers of the controls (VOLUME: 22 % at half).
+
+.param t=0.5 b=0.5 v=0.218 rl=75
+.model QN NPN(Is=1e-14 Bf=250 Vaf=80 Ikf=50m Rb=100 Re=0.3 Rc=2 Cje=8p Cjc=3p Tf=0.4n)
+Vcc_o vcco 0 17
+Vin_o ino 0 DC 0 AC 1
+R1o ino b0o 68k
+C1o b0o b1o 0.1u
+C2o b1o col2 18p
+R4o b1o bbo 100k
+R5o bbo col2 100k
+R6o bbo 0 33k
+Q1o vcco b1o e1o QN
+R7o e1o 0 22k
+Q2o col2 e1o e2o QN
+R8o e2o 0 100
+C4o e2o 0 0.33u
+C3o bbo e2o 10u
+R9o vcco col2 1k
+C6o col2 0 5.6n
+C5o col2 linea 2u
+R_dc linea 0 100meg                                   ; only for the simulator: a DC level
+R10o linea linec 1.5k
+C7o linea junc 68n
+L1o junc l1x 1
+R_coil l1x mrbo {rl}
+R_button mrbo 0 0.5                                   ; the pedal's button
+C8o junc treb 6.8n
+R12o_a treb wip {(1-t)*10k+0.1}                       ; TREBLE
+R12o_b wip linec {t*10k+0.1}
+R11o_a linec basw {b*10k+0.1}                         ; BASS: clockwise = wiper to ground = more bass
+R11o_b basw 0 {(1-b)*10k+0.1}
+C9o linec basw 1u
+R13o basw 0 100
+R14o_a wip volo {(1-v)*10k+0.1}                       ; VOLUME
+R14o_b volo 0 {v*10k+0.1}
+C10o wip volo 1n
+C11o volo b3o 2u
+R_next b3o 0 25k                                      ; the base of the third transistor
+
+.control
+define r1(x) (floor((x)*10+0.5)/10)
+setplot const
+let down = 0*vector(601)                             ; 200 points a decade, 20 Hz to 20 kHz
+foreach case controls_half treble_full treble_0 bass_full bass_0 volume_full coil_40ohm coil_150ohm
+  set t = 0.5
+  set b = 0.5
+  set v = 0.218
+  set rl = 75
+  strcmp x $case treble_full
+  if $x = 0
+    set t = 1
+  end
+  strcmp x $case treble_0
+  if $x = 0
+    set t = 0
+  end
+  strcmp x $case bass_full
+  if $x = 0
+    set b = 1
+  end
+  strcmp x $case bass_0
+  if $x = 0
+    set b = 0
+  end
+  strcmp x $case volume_full
+  if $x = 0
+    set v = 1
+  end
+  strcmp x $case coil_40ohm
+  if $x = 0
+    set rl = 40
+  end
+  strcmp x $case coil_150ohm
+  if $x = 0
+    set rl = 150
+  end
+  alterparam t = $t
+  alterparam b = $b
+  alterparam v = $v
+  alterparam rl = $rl
+  reset
+  ac dec 200 20 20k
+  let const.down = db(v(volo))
+  alter r_button = 1e9
+  ac dec 200 20 20k
+  let d = const.down - db(v(volo))
+  meas ac p MAX d > /dev/null
+  meas ac f MAX_AT d > /dev/null
+  meas ac low MIN d > /dev/null
+  meas ac d1 FIND d AT=100 > /dev/null
+  meas ac d2 FIND d AT=200 > /dev/null
+  meas ac d3 FIND d AT=400 > /dev/null
+  meas ac d4 FIND d AT=1000 > /dev/null
+  meas ac d5 FIND d AT=2000 > /dev/null
+  meas ac d6 FIND d AT=5000 > /dev/null
+  let p1 = r1(p)
+  let f1 = floor(f+0.5)
+  let q0 = r1(low)
+  let q1 = r1(d1)
+  let q2 = r1(d2)
+  let q3 = r1(d3)
+  let q4 = r1(d4)
+  let q5 = r1(d5)
+  let q6 = r1(d6)
+  echo "$case | button down - up: best=$&p1 dB at $&f1 Hz, 100 Hz=$&q1 200 Hz=$&q2 400 Hz=$&q3 1 kHz=$&q4 2 kHz=$&q5 5 kHz=$&q6 dB, never below $&q0 dB"
+  destroy all
+end
+.endc
+.end

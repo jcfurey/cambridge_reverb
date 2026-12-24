@@ -134,7 +134,7 @@ R_mixfb     BLEND -- SUMJ
 C_mixfb     BLEND -- SUMJ
 
 # ---- tremolo -----------------------------------------------------------------------------------
-IC2         1 OUT1 LFO_OUT, 2 IN1- LFO_N, 3 IN1+ LFO_P, 4 V- GND, 5 IN2+ OBUF_P, 6 IN2- PA_IN, 7 OUT2 PA_IN, 8 V+ +17V   # Wien oscillator, output buffer
+IC2         1 OUT1 LFO_OUT, 2 IN1- LFO_N, 3 IN1+ LFO_P, 4 V- GND, 5 IN2+ OBUF_P, 6 IN2- MRB_FB, 7 OUT2 PA_IN, 8 V+ +17V   # Wien oscillator, output buffer (its feedback: the MRB)
 R_lfo_ser   LFO_OUT -- SPD_A                        # series arm: R, pot, C from the output to the + input
 POT_SPD_A   1 CCW WN1, 2 W WN1, 3 CW SPD_A          # clockwise = less resistance = faster
 C_lfo1      WN1 -- LFO_P
@@ -160,19 +160,22 @@ C_dc_blk    TREM_OUT -- TREM_S
 R_tb        TREM_S -- GND
 
 # ---- MRB and output buffer ---------------------------------------------------------------------
-C_mrb_in    TREM_OUT -- MRB_N
-R_mrb_ser   MRB_N -- MRB_T
-L1          MRB_T -- FS_MRB                         # parallel resonance to the pedal line: in circuit only while the pedal grounds it
-C_mrb_600   MRB_T -- FS_MRB
-C_mrb_450   MRB_T -- FS_MRB
-C_mrb_750   MRB_T -- FS_MRB
-R_fs_mrb    FS_MRB -- GND
-C_mrb_out   MRB_T -- MRB_OUT
-R_mrb_b     MRB_OUT -- GND
-C_obuf_in   MRB_OUT -- OBUF_IN
-R_rf3       OBUF_IN -- OBUF_P                       # 2:1 with R_obuf_b, and the RF filter of the pedal line (errata #46, #55)
+C_obuf_in   TREM_OUT -- OBUF_IN
+R_rf3       OBUF_IN -- OBUF_P                       # 2:1 with R_obuf_b, and an RF filter with C_rf3 (errata #46, #55)
 R_obuf_b    OBUF_P -- VBIAS_R
 C_rf3       OBUF_P -- GND
+R_mrb_f     PA_IN -- MRB_FB                         # feedback of IC2-B: output to MINUS input. The gain is 1 + this / (what leads from MRB_FB to ground)
+C_mrb_f     PA_IN -- MRB_FB                         # keeps the stage stable when the coil is in the loop
+Q_mrb       1 D MRB_FB, 2 S PA_IN, 3 G MRB_G        # onsemi MMBFJ113/D p.1: 1 drain, 2 source, 3 gate. Conducts at 0 V and shorts R_mrb_f: gain 1, MRB off
+R_mrb_g     PA_IN -- MRB_G                          # gate to the channel: follows the signal, so the switch stays on
+D_mrb       1 K MRB_CTL, 2 A MRB_G                  # blocks +17 V while the pedal is open; conducts when the pedal pulls down
+R_mrb_pu    +17V -- MRB_CTL
+C_mrb_ctl   MRB_CTL -- GND
+R_mrb_fs    MRB_CTL -- FS_MRB                       # the pedal grounds FS_MRB: gate 7 V below the channel, Q_mrb off, MRB on
+R_mrb_s     MRB_FB -- MRB_L                         # coil and capacitor in SERIES to ground: a low resistance at one frequency only, there the gain is 5
+L1          MRB_L -- MRB_T
+C_mrb_600   MRB_T -- GND
+C_mrb_450   MRB_T -- GND
 FS1         1 REV FS_REV, 2 TRM FS_TREM, 3 MRB FS_MRB, 4 G GND, 5 G GND, 6 G GND   # DIN socket: three lines, the rest ground
 
 # ---- power amplifier ---------------------------------------------------------------------------
@@ -181,8 +184,9 @@ C_in_pa     PA_IN -- PA_LP
 R_lp        PA_LP -- PA_BIAS                        # with C_lp the 8 kHz low-pass, in front of the + input
 C_lp        PA_BIAS -- GND
 R_bias1     VREG_IN -- PA_BREF                      # half of the supply BEHIND the filter of the LM317: no ripple in it
-R_bias2     PA_BREF -- GND
-C_bref      1 + PA_BREF, 2 - GND                    # half a second with R_bias1 and R_bias2: the output rises slowly
+R_bias2     PA_BREF -- MUTE_B
+R_unmute    MUTE_B -- GND                           # the foot of the divider: 0.5 V here when the bias has risen to 9.5 V
+C_bref      1 + PA_BREF, 2 - GND                    # time constant 0.9 s with R_bias1 and R_bias2: the output rises slowly
 R_bias3     PA_BREF -- PA_BIAS
 R_fb        PA_OUT -- PA_INV                        # feedback to the MINUS input
 R_gain      PA_INV -- PA_GAIN
@@ -191,7 +195,7 @@ C_foot      1 + PA_FOOT, 2 - GND                    # the foot of the feedback: 
 R_foot      PA_FOOT -- PA_BREF                      # same time constant as R_bias3 with C_in_pa: both inputs follow PA_BREF alike (errata #66)
 Q_mute      1 D PA_BIAS, 2 S PA_GAIN, 3 G MUTE_G    # MMBFJ113 (SOT-23) and J113 (TO-92), onsemi MMBFJ113/D p.1: 1 drain, 2 source, 3 gate. Conducts at 0 V: joins the inputs, gain 1
 R_mute      MUTE_G -- PA_GAIN                       # gate to the channel, never to PA_FOOT or PA_BREF: they lag behind after a power cut
-D_mute      1 K MUTE_G, 2 A GND                     # holds the gate at 6 V: the switch opens when the inputs are more than that plus the pinch-off above ground
+Q_unmute    1 E GND, 2 B MUTE_B, 3 C MUTE_G         # conducts once the bias has risen: pulls the gate to ground and opens the switch. Pins as Q_trem
 D_det       1 K AC_PK, 2 A AC1                      # rectifies one transformer end, before the bridge: it alone sees the mains go
 R_det1      AC_PK -- AC_OK                          # limits the charging pulses, and the current if C_det shorts
 C_det       1 + AC_OK, 2 - PGND
@@ -226,7 +230,7 @@ TP_TANK_OUT 1 TK_OUT TANK_OUT
 TP_QRD      1 QRD QRD
 TP_LFO      1 LFO LFO_OUT
 TP_TREM_OUT 1 TREM TREM_OUT
-TP_MRB_OUT  1 MRB MRB_OUT
+TP_MRB_CTL  1 MRB MRB_CTL
 TP_PA_IN    1 PA_IN PA_IN
 TP_PA_BIAS  1 PA_B PA_BIAS
 TP_PA_OUT   1 PA_OUT PA_OUT
@@ -240,8 +244,8 @@ TP_GND_PA   1 GND GND
 [smd]
 R_reg2      ADJ17 -- ADJ_M                          # 3.0 k from two 1.5 k in series
 R_reg2b     ADJ_M -- GND
-C_mrb_600b  MRB_T -- FS_MRB                         # 66 nF from three 22 nF in parallel
-C_mrb_600c  MRB_T -- FS_MRB
+C_mrb_600b  MRB_T -- GND                            # 66 nF from three 22 nF in parallel
+C_mrb_600c  MRB_T -- GND
 D_in        RF1 -- GND                              # ESD, works in both directions (errata #55)
 D_fst       FS_TREM -- GND
 J_CHS       1 CHASSIS GND, 2 CHASSIS GND            # chassis bond: signal ground

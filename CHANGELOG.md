@@ -3,22 +3,41 @@
 All notable design work on this project. Parts correspond to the structured
 deliverables produced during the design phase.
 
+### The MRB button boosts again, as in the original (2026-12-24)
+**Errata #67. Circuit and both boards have changed.** The pedal's MRB button makes the middle
+[13.4 dB](spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") louder, around [617 Hz](spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at"), and nothing quieter. Until now it was
+a filter that took a chord down by 12.6 dB. The original's button did [14.4 dB](spice/results/ac_mrb_original.txt "controls_half ... best=") at 597 Hz,
+simulated from the factory's schematic of the V1031. Simulated, not measured.
+
+- **How:** `L1` and `C_mrb_600` stand in the feedback of the output buffer IC2-B; a J113 (`Q_mrb`) shorts them out while the
+  button is not pressed. The pedal's MRB line carries DC only.
+- **New parts:** `Q_mrb`, `D_mrb` (1N4148), `R_mrb_f` 4.7 k, `R_mrb_s` 1 k, `R_mrb_g` 1 M, `R_mrb_pu` 220 k, `R_mrb_fs` 10 k,
+  `C_mrb_f` 100 pF, `C_mrb_ctl` 100 nF. **Gone:** `C_mrb_in`, `R_mrb_ser`, `C_mrb_out`, `R_mrb_b`, `R_fs_mrb`, `C_mrb_750`.
+- The option `C_mrb_450` is 56 nF now, beside the others: 454 Hz.
+- **The mute has a transistor instead of a zener diode** (errata #66): `Q_unmute` (2N3904, the type of `Q_trem`) and `R_unmute` 10 k are new, `D_mute` is
+  gone, `R_bias1` and `R_bias2` 100 k → 180 k. With parts at the ends of their data sheets the first version could let one bang of 28 V through at
+  switching on, and it took power away from an overdriven amplifier: 8 W instead of 13.5 W into 4 Ω at 108 V mains. Now neither happens. The amplifier
+  plays about 1.8 s after switching on and gives 9.0 W instead of 9.4 into 8 Ω. `PA_OUT` rests at 17.2 V, `PA_B` at 15.7 V.
+- On the SMD board `D_det` is turned by half a turn, and the tracks from the transformer to the rectifier are laid by rule, not by the autorouter.
+- The test point `MRB` shows the control line: 17 V, 0.8 V with the button pressed.
+- Everything behind the tremolo gets 0.7 dB more signal with the pedal open.
+- Both boards placed and routed again, same outlines, marked REV F 2026-12.
+- `spice/ac_mrb_original.cir` simulates the button of the original; `spice/full_amp.py` has a new run, `mrb`: boost, hiss and
+  click on both boards. The input range of the op-amps and the power cuts are calculated with the button pressed as well.
+- `verify.py`: 270 rows for the SMD board, 263 for the THT board (`gate_selftest.py`: 202 and 190 faults).
+
 ### No more bang after a short power cut: the board mutes itself (2026-12-24)
 **Errata #66 (high). Circuit and both boards have changed.** Until now, mains gone for 2 to 12 seconds
-and back again gave up to 25 V at the loudspeaker. Now it is
-[0.7 V](spice/results/full_amp.txt "switch.typical.cut ="), and
-[4 V](spice/results/full_amp.txt "switch.worst.off =") in the worst case calculated (when the mains
-goes). No waiting before switching on again, no relay module. Simulated, not measured.
+and back again gave up to 25 V at the loudspeaker. Now it is 0.7 V, and 4 V in the worst case calculated
+(when the mains goes). No waiting before switching on again, no relay module. Simulated, not measured.
 
 - **New parts:** the mute `Q_mute` (J113; SMD: MMBFJ113), `R_mute` 2.2 MΩ, `D_mute` 6.8 V; the mains
   detector `D_det`, `D_ref` (1N4007), `R_det1` 1 k, `R_det2` 10 k, `C_det` 10 µF; the foot of the
   feedback `R_foot` 1 k, `C_foot` 10 µF.
 - **New values:** `R_bias1`, `R_bias2` 22 k → 100 k, now fed from `VREG_IN`; `R_bias3` 22 k → 100 k;
   `C_bref` 100 → 10 µF; `C_in_pa` 1 µF → 100 nF; `R_lp` 1 k → 10 k; `C_lp` 22 → 2.2 nF.
-- **What else it does:** hum at idle 0.05 →
-  [0.013 mV](spice/results/full_amp.txt "hum.idle ="); low corner 14 → 19 Hz; output
-  [9.4 W](spice/results/full_amp.txt "power.120V.sustained =") sustained instead of 9.7, 11 W in the
-  first moment as before. `PA_OUT` rests at 16.2 V and `PA_B` at 15.4 V: they are no longer equal.
+- **What else it does:** hum at idle 0.05 → 0.013 mV; low corner 14 → 19 Hz; output 9.4 W sustained
+  instead of 9.7, 11 W in the first moment as before. `PA_OUT` rests at 16.2 V and `PA_B` at 15.4 V: they are no longer equal.
 - One more type with a loading fee at JLCPCB: about 3 dollars per order.
 - Both boards placed and routed again, same outlines, marked REV E 2026-12.
 - `spice/full_amp.py` calculates 21 power cuts from 0.05 to 30 s, eight of them with a loud note until

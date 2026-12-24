@@ -18,8 +18,9 @@ V_in   PA_IN 0 DC 0 AC 1
 C_in_pa PA_IN PA_LP 100n
 R_lp   PA_LP PA_BIAS 10k                              ; input low-pass and RF stopper
 C_lp   PA_BIAS 0 2.2n
-R_bias1 VREG_IN PA_BREF 100k                            ; about half of P33, smoothed by C_bref, into the + input through R_bias3
-R_bias2 PA_BREF 0 100k
+R_bias1 VREG_IN PA_BREF 180k                            ; about half of P33, smoothed by C_bref, into the + input through R_bias3
+R_bias2 PA_BREF MUTE_B 180k
+R_unmute MUTE_B 0 10k
 C_bref PA_BREF 0 10u
 R_bias3 PA_BREF PA_BIAS 100k
 XIC_PA PA_BIAS PA_INV PA_OUT OPAMP1P
@@ -39,7 +40,7 @@ X_spk  SPK_P 0 SPK_10IN
 * ---- the mute, off as long as the amplifier plays (errata #66)
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute PA_GAIN MUTE_G 2.2meg
-DD_mute 0 MUTE_G DZ6V8
+XQ_unmute MUTE_G MUTE_B 0 Q2N3904
 
 .control
 define r1(x) (floor((x)*10+0.5)/10)

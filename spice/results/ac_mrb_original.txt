@@ -1,0 +1,9 @@
+# What the MRB button of the ORIGINAL amplifier did (V1031): the yardstick for our own MRB stage, ac_mrb.cir
+controls_half | button down - up: best=14.4 dB at 597 Hz, 100 Hz=-0.1 200 Hz=0.4 400 Hz=3.3 1 kHz=4 2 kHz=0.8 5 kHz=0.2 dB, never below -0.2 dB
+treble_full | button down - up: best=20.3 dB at 590 Hz, 100 Hz=0.1 200 Hz=1.1 400 Hz=7.6 1 kHz=4.3 2 kHz=0.9 5 kHz=0.2 dB, never below -0.1 dB
+treble_0 | button down - up: best=0.1 dB at 991 Hz, 100 Hz=-0.2 200 Hz=-0.3 400 Hz=-0.7 1 kHz=0.1 2 kHz=0.1 5 kHz=0.1 dB, never below -23.2 dB
+bass_full | button down - up: best=18.1 dB at 604 Hz, 100 Hz=-0.1 200 Hz=0.4 400 Hz=4.1 1 kHz=5.9 2 kHz=0.9 5 kHz=0.2 dB, never below -0.2 dB
+bass_0 | button down - up: best=13.4 dB at 597 Hz, 100 Hz=-0.6 200 Hz=-1.8 400 Hz=-2 1 kHz=3.2 2 kHz=0.8 5 kHz=0.2 dB, never below -3.3 dB
+volume_full | button down - up: best=14.4 dB at 597 Hz, 100 Hz=0 200 Hz=0.4 400 Hz=3.3 1 kHz=4 2 kHz=0.8 5 kHz=0.2 dB, never below -0.1 dB
+coil_40ohm | button down - up: best=14.9 dB at 597 Hz, 100 Hz=-0.1 200 Hz=0.4 400 Hz=3.4 1 kHz=4 2 kHz=0.8 5 kHz=0.2 dB, never below -0.2 dB
+coil_150ohm | button down - up: best=13.3 dB at 597 Hz, 100 Hz=-0.1 200 Hz=0.4 400 Hz=3.2 1 kHz=3.9 2 kHz=0.8 5 kHz=0.2 dB, never below -0.2 dB

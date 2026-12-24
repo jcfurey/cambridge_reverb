@@ -13,9 +13,8 @@ buy from those lists.** Currents, powers and noise are simulated with the AS-052
 | **TL072** (IC1, IC2), **TL074** (IC3) | op-amps | TL072IP, CP or ACP, TL074ACN or CN. A quieter one that fits: OPA2134PA. **Not** an NE5532: its input current, through the 100 kΩ to 220 kΩ here, shifts the output of the tank driver by 0.5 V (2 V at worst) and adds hiss. **Not** a TL082: like an old TL072 its output jumps to the wrong end when an input gets too low (errata #46) |
 | **LM317T** (U1) | 17 V regulator | any LM317 in a plain TO-220 case |
 | **1N4007** (D1, D2, D_det, D_ref) | output clamps, mains detector | M7 is the same diode in an SMD case |
-| **1N5235B** (D_mute), SMD: MMSZ5235B | zener diode of the mute, 6.8 V | also BZX55C6V8, BZX79C6V8. Not one of 6.2 V: it may leak more, and with a weak J113 the mute then opens too early (errata #66) |
 | **KBP410G** (BR1) | bridge | only the KBP case fits: four leads in line, 3.81 mm apart. No KBU or KBL bridge, and there are no holes for four single diodes |
-| MMBT3904 / 2N3904 (Q_trem), resistors, capacitors | | several makers. For the electrolytics the size counts: can and lead distance must match the holes (the list says which do) |
+| MMBT3904 / 2N3904 (Q_trem, Q_unmute), resistors, capacitors | | several makers. For the electrolytics the size counts: can and lead distance must match the holes (the list says which do) |
 
 ### Tier B: one maker, but in stock
 | Part | Role | Risk, alternative |
@@ -64,8 +63,8 @@ If something behind R_27V is shorted, 0.3 A flow and the resistor takes 9 W. The
 
 ### `+33V5`
 - LM1875 at rest: [60 mA](../spice/results/full_amp.txt "idle.120V.LM1875_current ="), 2 W.
-- Full power is about 10 W: [9.4 W](../spice/results/full_amp.txt "power.120V.sustained =") sustained into 8 Ω. The rail then sags from 33.2 V to
-  [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =") and F1 carries 0.55 A on average, 1.05 A rms (T1.6A, errata #33).
+- Full power is [9.0 W](../spice/results/full_amp.txt "power.120V.sustained =") sustained into 8 Ω. The rail then sags from 33.2 V to
+  [29.9 V](../spice/results/full_amp.txt "power.120V.rail_mean =") and F1 carries 0.55 A on average, 1.04 A rms (T1.6A, errata #33).
 - Heat in the LM1875: [8.3 W](../spice/results/full_amp.txt "power.120V.LM1875_dissipation_worst_loudspeaker =") at worst, with a loudspeaker and a steady tone at about half
   output; 10 W at 132 V mains while its voice coil is still cold. A heatsink of up to 4 K/W is enough (Part 5).
 - **Transformer:** at full power the AS-0524 delivers about 36 VA of its 50 VA. Do not take a smaller one: 2 × 24 V, 50 VA, 1 A per half.
@@ -74,8 +73,8 @@ If something behind R_27V is shorted, 0.3 A flow and the resistor takes 9 W. The
 ---
 ## 4. Noise
 
-Hiss at the loudspeaker with a guitar plugged in: [0.50 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") with VOLUME full up,
-[84.8 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") below full power; 0.21 mV with VOLUME at 0. Hum from the supply at rest:
+Hiss at the loudspeaker with a guitar plugged in: [0.55 mV](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... loudspeaker=") with VOLUME full up,
+[83.8 dB](../spice/results/noise_frontend.txt "build=as_built volume=1 rail=quiet ... rms,") below full power; 0.22 mV with VOLUME at 0. Hum from the supply at rest:
 [0.013 mV](../spice/results/full_amp.txt "hum.idle =") with a typical LM1875, up to 2.2 mV with one that only just meets its data sheet. Another chip helps then, nothing on the board does.
 Where it all comes from: [Part 6c](06c-noise-hum-crosstalk-thermal.md).
 

@@ -7,7 +7,7 @@ TREMOLO DEPTH: from the LFO through the DEPTH pot, the LED driver and the vactro
 *
 * The cell changes slowly against the audio, so 1 V DC stands for the signal: v(TREM_OUT) is the gain at every moment, in
 * dB re the summer's output. C_dc_blk (72 ohm at 1 kHz) is a short here, therefore R_tb sits on TREM_OUT, and
-* R_load is what the MRB filter (pedal open) and the output buffer load the node with at 1 kHz: 10k + (1M || 1M || 200k).
+* R_load is what the output buffer loads the node with: R_rf3 and R_obuf_b, 200k.
 *
 * "after switch-on": +17 V comes up in 0.1 s, all capacitors empty. "settled": started from the DC operating point, which
 * C_dpt and C_drv need about a minute to reach when DEPTH is at zero (100 uF through the pot).
@@ -54,7 +54,7 @@ XVTL1 VLED QC TREM_OUT 0 VTL5C1 PARAMS: curve={cv} rel={kr}
 V_aud BLEND 0 1
 R_trem1 BLEND TREM_OUT 10k
 R_tb TREM_OUT 0 220k
-R_load TREM_OUT 0 153k
+R_load TREM_OUT 0 200k
 B_dB LEVEL 0 V = 20*log10(max(1e-6,v(TREM_OUT)))
 B_led ILED 0 V = 1e3*i(v.xvtl1.vs)
 .options noinit method=gear

@@ -765,10 +765,6 @@
       },
       {
         "netclass": "HiZ",
-        "pattern": "MRB_T"
-      },
-      {
-        "netclass": "HiZ",
         "pattern": "PA_BIAS"
       },
       {
@@ -790,10 +786,6 @@
       {
         "netclass": "HiZ",
         "pattern": "PA_INV"
-      },
-      {
-        "netclass": "HiZ",
-        "pattern": "MUTE_G"
       }
     ]
   },

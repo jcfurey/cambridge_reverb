@@ -6,7 +6,7 @@ TREMOLO: what reaches the loudspeaker with NO audio -- LFO feed-through and swit
 *     its own capacitor C_dpt since errata #48;
 *   - C_dc_blk leaks a little of its 8.5 V into TREM_S. While the cell is dark only R_tb drains that away; without it
 *     the node creeps up to volts within minutes and lands in the audio the moment the LED lights again.
-* From the summer's output to the loudspeaker everything has its own value: MRB filter with the pedal open, buffer, input
+* From the summer's output to the loudspeaker everything has its own value: output buffer, its MRB with the pedal open, input
 * low-pass, power amplifier (ideal, gain 23, C_gain), C_out, 8 ohm. R_leak is the WORST insulation resistance the
 * X7R data sheets allow, 500 Mohm x uF. Every run starts from the operating point; "pp" is what a scope on LS1 shows.
 
@@ -58,28 +58,34 @@ R_trem1 BLEND TREM_OUT 10k
 C_dc_blk TREM_OUT TREM_S 2.2u
 R_leak TREM_OUT TREM_S 227meg
 R_tb TREM_S 0 220k
-C_mrb_in TREM_OUT MRB_N 100n
-R_mrb_ser MRB_N MRB_T 10k
-XL1 MRB_T FS_MRB COIL PARAMS: l=1 rdc=100 q=30
-C_mrb_600 MRB_T FS_MRB 22n                          ; SMD board: 3 x 22 nF; THT board: one 68 nF
-C_mrb_600b MRB_T FS_MRB 22n
-C_mrb_600c MRB_T FS_MRB 22n
-R_fs_mrb FS_MRB 0 1meg
-C_mrb_out MRB_T MRB_OUT 100n
-R_mrb_b MRB_OUT 0 1meg
-C_obuf_in MRB_OUT OBUF_IN 1u
+C_obuf_in TREM_OUT OBUF_IN 1u
 R_rf3 OBUF_IN OBUF_P 100k
 C_rf3 OBUF_P 0 100p
 R_obuf_b OBUF_P VBIAS_R 100k
-XIC2B OBUF_P PA_IN PA_IN P17 0 OPAMP_RAIL
+XIC2B OBUF_P MRB_FB PA_IN P17 0 OPAMP_RAIL
+R_mrb_f PA_IN MRB_FB 4.7k
+C_mrb_f PA_IN MRB_FB 100p
+JQ_mrb MRB_FB MRB_G PA_IN J113                        ; pedal open: conducts, gain 1
+R_mrb_g MRB_G PA_IN 1meg
+DD_mrb MRB_G MRB_CTL D4148
+R_mrb_pu P17 MRB_CTL 220k
+C_mrb_ctl MRB_CTL 0 100n
+R_mrb_fs MRB_CTL FS_MRB 10k
+R_mrb_s MRB_FB MRB_L 1k
+XL1 MRB_L MRB_T COIL PARAMS: l=1 rdc=100 q=30
+C_mrb_600 MRB_T 0 22n                                 ; SMD board: 3 x 22 nF; THT board: one 68 nF
+C_mrb_600b MRB_T 0 22n
+C_mrb_600c MRB_T 0 22n
 C_in_pa PA_IN PA_LP 100n
 R_lp PA_LP PA_BIAS 10k
 C_lp PA_BIAS 0 2.2n
-V_bref PA_BREF 0 16.4
+V_bref PA_BREF 0 15.7
+R_bias2 PA_BREF MUTE_B 180k
+R_unmute MUTE_B 0 10k
 R_bias3 PA_BREF PA_BIAS 100k
 JQ_mute PA_BIAS MUTE_G PA_GAIN J113
 R_mute PA_GAIN MUTE_G 2.2meg
-DD_mute 0 MUTE_G DZ6V8
+QQ_unmute MUTE_G MUTE_B 0 Q2N3904
 E_pa PA_OUT 0 PA_BIAS PA_INV 1e5
 R_fb PA_OUT PA_INV 220k
 R_gain PA_INV PA_GAIN 10k

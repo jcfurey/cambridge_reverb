@@ -18,7 +18,7 @@ extended parts do not).
 
 Dielectric policy: C0G / NP0 wherever the capacitor is in the signal path at high
 impedance or sets a frequency -- the preamp and reverb-recovery coupling caps (a DC-biased
-X7R on a 1 M node in a combo cabinet is a microphone), the tone stack, the MRB tank, the RF
+X7R on a 1 M node in a combo cabinet is a microphone), the tone stack, the MRB, the RF
 stoppers, the power-amp input low-pass. X7R only for supply bypass, the bridge snubbers
 (100 V) and the 1 uF coupling / LFO caps, where no C0G exists.
 
@@ -43,7 +43,7 @@ C0G_REFS = {
     "C_in_pre", "C_rf1", "C_pres", "C_cpl12",                       # preamp
     "C_j1", "C_j2", "C_j3", "C_j4", "C_res", "C_gg",                # tone stack (the bright cap C_treble is fitted by hand)
     "C_rev2", "C_rf2", "C_rev4", "C_mixfb",                        # reverb
-    "C_mrb_in", "C_mrb_600", "C_mrb_600b", "C_mrb_600c", "C_mrb_out",   # MRB
+    "C_mrb_f", "C_mrb_600", "C_mrb_600b", "C_mrb_600c",             # MRB
     "C_in_pa", "C_lp", "C_rf3",                                     # power-amp input coupling and low-pass, output-buffer RF stopper
 }
 # every "100nF/100V" in the schematic: the rail bypass / Zobel caps (a 50 V part on a rail that
@@ -89,8 +89,7 @@ PARTS = {
     ("X7R", "1uF"):     P("C1848",    "CL31B105KBHNNNE",   "Samsung", "basic",    "1uF 50V X7R 10% 1206"),
     # --- semiconductors
     ("D_SMA", "1N4007"): P("C95872",  "M7",                "MDD",    "basic",     "M7 (1N4007, 1 kV 1 A, SMA)"),
-    # NOT C22395555, an MMSZ5234B of the same maker: JLCPCB's library draws it the other way round, so with our placement file it would be fitted backwards
-    ("D_SOD123", "6.8V"): P("C19077424", "MMSZ5235B",      "hongjiacheng", "preferred", "MMSZ5235B zener 6.8 V 5% SOD-123", alt=("C66199", "MMSZ5235BT1G")),
+    ("D_SOD123", "1N4148"): P("C81598", "1N4148W",         "ST(Semtech)", "basic", "1N4148W diode 75 V 150 mA SOD-123", alt=("C2099", "1N4148W")),
     ("JFET", "MMBF5457"): P("C2830807", "MMBF5457",        "onsemi", "extended",  "MMBF5457 N-JFET SOT-23"),
     ("JFET", "MMBFJ113"): P("C891686", "MMBFJ113",         "onsemi", "extended",  "MMBFJ113 N-JFET SOT-23"),
     ("ESD", "H5VND5B"): P("C20615818", "H5VND5B",      "hongjiacheng", "preferred", "H5VND5B ESD diode, 5 V, 20 pF, bidirectional, SOD-523", alt=("C42413899", "H5VND5BA")),

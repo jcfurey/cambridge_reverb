@@ -11,8 +11,6 @@
 .model J113      NJF(Vto=-1.4 Beta=9.1m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
 .model J113_LOW  NJF(Vto=-0.5 Beta=30m  Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
 .model J113_HIGH NJF(Vto=-3.0 Beta=4.3m Lambda=6m Rd=1 Rs=1 Is=0.2p Cgd=14p Cgs=14p)
-* Zener diode of 6.8 V, for the few uA it gets here
-.model DZ6V8 D(Is=1e-14 Bv=6.8 Ibv=20u Rs=50 Cjo=60p)
 * ESD suppressor of the input and the pedal line: two of these back to back, cathodes together, clamp near +-7 V.
 .model DESD D(Is=1e-15 N=1 Bv=6.5 Ibv=1m Cjo=40p Rs=0.5)
 * The vactrol's LED: 1.5 V at 1 mA, 1.7 V at 20 mA (its sheet: 1.65 V typical at 20 mA).

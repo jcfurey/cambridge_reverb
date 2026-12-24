@@ -46,9 +46,9 @@ $0.0016 per joint, and **$3.07 per order for every type of "extended" part**. "B
 
 | SMD board, rounded to the dollar | 2 assembled | 5 assembled | 10 assembled |
 |---|---:|---:|---:|
-| Fees, with the $0.45 for Confirm Parts Placement | $20 | $21 | $23 |
-| Parts, with JLCPCB's smallest quantities and what the machine loses | $12 | $22 | $36 |
-| **Together** | **$32** | **$44** | **$59** |
+| Fees, with the $0.45 for Confirm Parts Placement | $23 | $25 | $27 |
+| Parts, with JLCPCB's smallest quantities and what the machine loses | $12 | $23 | $38 |
+| **Together** | **$35** | **$47** | **$65** |
 
 Not included: the bare boards, shipping, import fees (for an address in the USA JLCPCB collects them in advance), and the parts that you buy and solder
 yourself. `python3 kicad/gen/jlc_cost.py --boards 2` works it out to the cent, from the prices in `kicad/gen/jlc_snapshot.json`; `jlc_parts.py --check` asks
@@ -57,8 +57,8 @@ JLCPCB whether every number is still the right part, and how many are in stock.
 JLCPCB makes at least five boards but assembles as few as two of them. For a circuit that nobody has built yet two are enough to begin with. The other
 three may come back with tin on their pads.
 
-What moves the sum is the number of extended types. Three are left, and there is a reason for each: the JFET MMBF5457, which is in no other
-class, and the 22 nF and 100 nF capacitors in C0G. Basic parts of the same value are X7R: their capacitance changes with the voltage, and next to a
+What moves the sum is the number of extended types. Four are left, and there is a reason for each: the JFETs MMBF5457 and MMBFJ113, which are in no
+other class, and the 22 nF and 100 nF capacitors in C0G. Basic parts of the same value are X7R: their capacitance changes with the voltage, and next to a
 loudspeaker they work as microphones. In the signal path that is worth $6.14.
 
 **Economic PCBA** has limits that this board keeps: 2 to 50 pieces, 2, 4 or 6 layers, 0.8 to 1.6 mm thick, parts on one side only, standard stack-ups.

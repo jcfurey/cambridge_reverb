@@ -84,7 +84,7 @@ Remove the qualifier.
 
 ## Issue 8 — Part 1 §6 described MRB with a panel rotary switch
 > → changed by #27 (the pedal switches the filter), #53 (the line-reverse switch carried
-> mains) and #63 (the filter makes the amplifier quieter, not louder).
+> mains), #63 (the filter makes the amplifier quieter, not louder) and #67 (a boost now).
 
 Implies a new panel control. Default is hardwired 600 Hz; any selector is
 internal-only (inside chassis or repurposing the line-reverse switch).
@@ -466,8 +466,8 @@ a dead short across the secondary, limited by the mains fuse.
 
 ## Issue 27 — The footswitch switched nothing, and the MRB band-pass was permanently in the signal path (2026-11-11) — HIGH
 > → changed by #48 (without a pedal DEPTH at zero left some tremolo), #55 (an RF filter
-> against the pedal cable) and #63 (the filter fed as in the amplifier: −32 dB at 100 Hz,
-> −15 dB at 1 kHz, `spice/results/ac_mrb.txt`).
+> against the pedal cable), #63 (the filter fed as in the amplifier: −32 dB at 100 Hz,
+> −15 dB at 1 kHz) and #67 (no filter any more: the button boosts the middle).
 
 `FS_REV` / `FS_TREM` / `FS_MRB` left the DIN connector and each ended on a 100 k
 pull-down — "defined control lines so they aren't single-ended" (SCHEMATIC-BUILD). No
@@ -868,8 +868,8 @@ ground. Depth 14.1 → 13.8 dB.
 
 ## Issue 39 — Three nodes with no DC path (2026-11-12) — MEDIUM
 > → changed by #50 (there was a fourth such node, the loudspeaker side of `C_out`), #57
-> (`R_jb` and `R_g1` are 2.2 MΩ) and #63: both boards carry `R_jb`, `R_midb` and `R_mrb_b`.
-> Nothing is soldered to a jack or a switch.
+> (`R_jb` and `R_g1` are 2.2 MΩ), #63 (both boards carry `R_jb` and `R_midb`, nothing is
+> soldered to a jack or a switch) and #67 (the node `MRB_OUT` is gone, and `R_mrb_b` with it).
 
 New `kicad/gen/offset_audit.py` walks the netlist for nets that reach a defined DC level
 only through capacitors. Such a node drifts, and the first switch, plug or meter probe
@@ -1099,7 +1099,7 @@ simulations until then had looked at the outputs only.
 4 in IC3-D (it was 2 in IC3-B), 22 in the tank driver, `R_mixfb` 180 k in the summer.
 `C_drvin` is gone. With 1 V peak from the guitar and everything full up the inputs stay
 between [4.25 V](../spice/results/full_amp.txt "range.lowest =") and
-[12.56 V](../spice/results/full_amp.txt "range.highest ="). The price is 0.7 dB more hiss.
+[12.30 V](../spice/results/full_amp.txt "range.highest ="). The price is 0.7 dB more hiss.
 With both `C_s1` and `C_s2` fitted IC3's input still comes down to
 [3.2 V](../spice/results/tran_preamp_headroom.txt "build=both_caps in=0.5 V pk ... down to"):
 inside the typical range, outside the guaranteed one.
@@ -1140,7 +1140,7 @@ are left, 0.9 dB at the slowest speed. `R_lfo_fb2` is 3.9 k: gain 3.56, and the 
 starts by itself and reaches 2.2 V peak (`spice/tran_tremolo_lfo.cir`).
 
 What to expect now: 0.58 to 10.2 Hz and about
-[15.9 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") of
+[16 dB](../spice/results/tran_tremolo_depth.txt "settled speed=0.85 depth_pot=1 ... DEPTH=") of
 depth at medium speed, 11 to 21 dB from one vactrol to the next. Too shallow: make `R_e`
 smaller (330 or 220 Ω). `LED_rate` is no indicator: with 14 µA on average nobody sees it
 blink. Look at test point `LFO` with a meter: it wanders between about 5.6 and 11.4 V. With one
@@ -1222,8 +1222,8 @@ straight on a reference capacitor (`C_vbr`). With +17 V shorted, that capacitor 
 0.2 to 2 A through an input made for 10 mA. Now it is 8 mA (simulated).
 
 **Not cured:** a shorted `C_out` puts
-[11.4 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC on the
-loudspeaker, 20 W, and F1 is too slow for that. You hear a loud hum and see the cone stand
+[12.2 V](../spice/results/full_amp.txt "fault.C_out_short.120V.loudspeaker =") DC on the
+loudspeaker, 23 W, and F1 is too slow for that. You hear a loud hum and see the cone stand
 out: switch off at once. Only a relay module for loudspeaker protection would do it for you.
 If the LM317 loses its ADJ connection, +17 V rises to 25 to 32 V: that is why this rail is
 read before the op-amps go into their sockets.
@@ -1288,6 +1288,8 @@ constant load.
 **Severity:** MEDIUM — a dead +17 V rail and a burning `R_27V`, or a ground loop.
 
 ## Issue 55 — Radio and static on the lines that leave the board (2026-12-23) — LOW
+> → changed by #67: the MRB line of the pedal carries DC only, behind a filter of its own.
+
 Errata #24 put RF filters at the two antennas, the guitar cable and the tank cable. There is
 a third: with the MRB filter switched on, the footswitch cable hangs on the input of the
 output buffer IC2-B, through `C_mrb_out`. And two lines that people touch, the tip of the
@@ -1505,15 +1507,17 @@ without its heatsink. Its voltages and levels come from `spice/results/full_amp.
 one.
 
 ## Issue 63 — What the documents promised and the boards do not do (2026-12-23) — MEDIUM (text)
+> → changed by #67: the MRB is a boost now.
+
 Found by reading every document against the netlist, the board files and the results:
 
 | The documents said | What is true |
 |---|---|
-| the MRB switch boosts the mids | it is a band-pass at about 610 Hz. Nothing gets louder; the level of a chord changes by [−12.6 dB](../spice/results/ac_mrb.txt "smd ... closed - open: ... chord 1/n=") |
+| the MRB switch boosts the mids | it is a band-pass at about 610 Hz. Nothing gets louder; a chord gets 12.6 dB quieter |
 | IN3 is an internal effects loop | it is a tap behind the volume control, through 10 k. Nothing returns there. Leave it unwired, or use it as a line output into 100 k or more; a shorted plug in it costs 8 to 13 dB |
-| the board can be made 155 × 90 mm | the parts do not fit. `gen_pcb.py` refuses such a size and names the nearest ones that work: SMD from about 163 × 103 mm, THT never narrower than 190 mm (routing not tried) |
+| the board can be made 155 × 90 mm | the parts do not fit. `gen_pcb.py` refuses such a size and names the nearest ones that work: SMD from about 163 × 105 mm, THT never narrower than 190 mm (routing not tried) |
 | F1 opens at about 110 % of the transformer's rating | T1.6A holds 2.4 A for an hour, 163 % of it. F1 clears a short; it does not protect the transformer against an overload |
-| the THT board is full, so `R_jb` and `R_midb` go to the lugs of a jack and a switch | both boards carry `R_jb`, `R_midb`, `R_mrb_b` and `R_tg` |
+| the THT board is full, so `R_jb` and `R_midb` go to the lugs of a jack and a switch | both boards carry `R_jb`, `R_midb`, `R_mrb_b` (gone since #67) and `R_tg` |
 | every part has its name beside it | on the THT board 74 of 182 names stood nearer to another part, on the SMD board 5 of 191. Now each name belongs to the part nearest to it, and the gate checks it |
 
 Many figures in the documents were those of an older board or an older simulation.
@@ -1586,33 +1590,55 @@ supply, and that step went through `C_out` into the loudspeaker.
    rises or falls, both inputs move alike and there is no difference to multiply.
 2. **A mute that works without a supply.** `Q_mute` (J113, MMBFJ113 on the SMD board) conducts as
    long as its gate is not pulled down. It joins the + input to the foot of the feedback, and the
-   LM1875 gets no signal. `D_mute`, a zener diode of 6.8 V, holds the gate back while the bias rises
-   past it. After about 0.6 s the transistor is open and out of the way. It has no control line that
-   could be late.
+   LM1875 gets no signal. When the bias has risen to 9.5 V, a second transistor, `Q_unmute` (2N3904),
+   pulls the gate to ground. Its base hangs on the foot of the bias divider: no control line that could be late. After about
+   [1.8 s](../spice/results/full_amp.txt "switch.plays_after.typical =") the amplifier plays, and `Q_mute` is out of the way, however loud it is.
 3. **A detector that sees the mains go.** `D_det`, `R_det1`, `C_det` and `R_det2` take 22 V straight
    from the transformer. Without mains this voltage falls within some tenths of a second, `D_ref` pulls
    the bias down with it, and the amplifier is asleep before the reservoir is empty.
 
-The bias now comes from `VREG_IN`, which is filtered already, with `R_bias1` and `R_bias2` 100 k and
+The bias now comes from `VREG_IN`, which is filtered already, with `R_bias1` and `R_bias2` 180 k, `R_unmute` 10 k and
 `C_bref` 10 µF. `R_lp` is 10 k and `C_lp` 2.2 nF.
 
 | Highest voltage at the loudspeaker (simulated) | before | now |
 |---|---|---|
 | from cold | 2.9 V | [0.5 V](../spice/results/full_amp.txt "switch.typical.cold =") |
 | mains back after a cut of 0.05 to 30 s | 0.4 to 23 V | [0.7 V](../spice/results/full_amp.txt "switch.typical.cut =") at most |
-| the same with a loud note until the mains goes | not calculated | [1.7 V](../spice/results/full_amp.txt "switch.typical.note =") at most |
-| when the mains goes | not looked at | [1.7 V](../spice/results/full_amp.txt "switch.typical.off =") at most |
-| worst of all variants: mains, both ends of the data sheets, 4 Ω | 25 V | [3.8 V](../spice/results/full_amp.txt "switch.worst.off =") |
+| the same with a loud note until the mains goes | not calculated | [1.9 V](../spice/results/full_amp.txt "switch.typical.note =") at most |
+| when the mains goes | not looked at | [1.6 V](../spice/results/full_amp.txt "switch.typical.off =") at most |
+| worst of all variants: mains, both ends of the data sheets, 4 Ω | 25 V | [3.9 V](../spice/results/full_amp.txt "switch.worst.off =") |
 
-If one of the three is missing, 3 s without mains give 24 V (no mute), 11 V (foot on ground) or 3 V
-(no detector). The simulation runs these cases too, and the gate wants to see them fail: it shows that
+**Why a transistor.** The first version of this cure, marked REV E on the board (commit f0cc25a), had a zener diode of 6.8 V at the gate, `D_mute`,
+and 100 k for `R_bias1` and `R_bias2`. It cured the bang with typical parts. When the simulation was given parts that are at their worst together, two
+things came out:
+
+- **The mute could let go too early.** With a J113 that opens at 0.5 V, a zener diode that leaks and an LM1875 that wakes early, it was open while the
+  op-amps of the preamplifier still jump by several volts: 28 V at the loudspeaker.
+- **The gate stood only a few volts below the signal.** With a J113 that needs 3 V, the mute closed on the negative peaks of an overdriven amplifier:
+  8 W instead of 13.5 W into 4 Ω at 108 V mains.
+
+A higher zener voltage cures the first and makes the second worse. With the transistor the gate is at 0 V, and only one thing has to be right: how far
+the bias has risen when it conducts. `R_unmute` 10 k puts that at 9.5 V, 7.4 V at 60 °C and 11 V at 0 °C. The window is just as wide:
+
+- Below 7 V the inputs of the LM1875 have not settled. It can fall asleep once more, and a step of 3 V goes out.
+- Above 11 V the transistor lets go again when 4 Ω are overdriven at 108 V mains, because the bias sags with the supply. At 0 °C, with a J113 of 3 V,
+  that note has [12.3 W](../spice/results/full_amp.txt "power4.108V.loud_note_mute_late =") instead of [14.4 W](../spice/results/full_amp.txt "power4.108V.loud_note_without_mute ="). With typical parts nothing is lost.
+
+The amplifier plays [1.1](../spice/results/full_amp.txt "switch.plays_after.earliest =") to [3.0 s](../spice/results/full_amp.txt "switch.plays_after.latest =") after switching on. With a mute that lets go at once the bang is back: [28 V](../spice/results/full_amp.txt "switch.without_delay.cold.peak =").
+
+A board marked REV E works, with these two limits. Do not fit a higher zener diode there.
+
+If one of the three is missing, 3 s without mains give [23 V](../spice/results/full_amp.txt "switch.without_mute.cut3s.peak =") (no mute),
+[7 V](../spice/results/full_amp.txt "switch.without_foot.cut3s.peak =") (foot on ground) or [4 V](../spice/results/full_amp.txt "switch.without_detector.cut3s.peak =") (no detector); without the mute
+even switching on from cold gives [26 V](../spice/results/full_amp.txt "switch.without_mute.cold.peak ="). The simulation runs these cases too, and the gate wants to see them fail: it shows that
 the simulation can still find the bang.
 
 **Side effects.** Hum at idle falls from 0.05 to
 [0.013 mV](../spice/results/full_amp.txt "hum.idle ="). The low corner moves from 14 to 19 Hz; the
-lowest string of a guitar is at 82 Hz. The power stays the same within 5 %. The output of the LM1875
-rests at [16.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT ="), and that is no longer the
-voltage of `PA_B` (15.4 V). At JLCPCB the MMBFJ113 is one more type with a loading fee, about 3 dollars
+lowest string of a guitar is at 82 Hz. The output of the LM1875
+rests at [17.2 V](../spice/results/full_amp.txt "dc.120V.PA_OUT ="), 1.5 V above `PA_B`: the current of `R_mute` makes the
+difference at `R_fb`. So the upper half of the wave reaches the supply a little earlier: 9.0 W instead of 9.4 W for a held note,
+10 W instead of 11 W in its first moment. That is 0.5 dB at most. At JLCPCB the MMBFJ113 is one more type with a loading fee, about 3 dollars
 per order.
 
 **If the amplifier stays silent** although its supply is right, the mute is closed. Measure the + leg of
@@ -1624,3 +1650,50 @@ The resistor gets hot, the amplifier stays silent, nothing else happens (simulat
 
 **Not cured:** a shorted `C_out` (#51). That is a broken part, not a matter of switching on.
 **Severity:** HIGH for an old loudspeaker.
+
+## Issue 67 — The MRB took the sound away; now it is the boost of the original (2026-12-24) — MEDIUM
+MRB means "mid resonance boost". The recovered notes put the coil in series with the signal, and #27 let the pedal
+switch it. The result was a filter: with the button pressed, everything but a band around 610 Hz got quieter, a chord
+by 12.6 dB. #63 corrected the documents, not the circuit.
+
+**What the original did.** The [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf) (page 2, V1031) shows
+another circuit. The coil, 1 H, hangs through 68 nF on the line that feeds the tone controls, and the pedal's button, a push
+button, joins its other end to ground. From between the two, 6.8 nF lead to the top of the TREBLE control. That is a resonant
+step-up: the voltage at the coil is several times that of the line, and the 6.8 nF add it to the signal.
+`spice/ac_mrb_original.cir` simulates it with the values of that sheet.
+
+| Button pressed, against not pressed | 100 Hz | 400 Hz | at the peak | 1 kHz | 5 kHz |
+|---|---|---|---|---|---|
+| our board until now | −30 dB | −12 dB | −1.7 dB at 612 Hz | −13 dB | −30 dB |
+| the original, controls half way | [−0.1 dB](../spice/results/ac_mrb_original.txt "controls_half ... 100 Hz=") | [+3.3 dB](../spice/results/ac_mrb_original.txt "controls_half ... 400 Hz=") | [+14.4 dB](../spice/results/ac_mrb_original.txt "controls_half ... best=") at [597 Hz](../spice/results/ac_mrb_original.txt "controls_half ... dB at") | [+4 dB](../spice/results/ac_mrb_original.txt "controls_half ... 1 kHz=") | [+0.2 dB](../spice/results/ac_mrb_original.txt "controls_half ... 5 kHz=") |
+| our board now | [+0.2 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 100 Hz=") | [+5.3 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 400 Hz=") | [+13.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... best=") at [617 Hz](../spice/results/ac_mrb.txt "smd ... pressed - open: ... dB at") | [+4.9 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 1 kHz=") | [+0.4 dB](../spice/results/ac_mrb.txt "smd ... pressed - open: ... 5 kHz=") |
+
+**Resolution:** the coil stands in the feedback of the output buffer IC2-B.
+
+1. **The boost.** The gain is 1 + `R_mrb_f` / (`R_mrb_s` + `L1` + `C_mrb_600`). Coil and capacitor are in series and cancel
+   each other near 620 Hz. There 4.7 kΩ stand against 1 kΩ and the losses of the coil, everywhere else the coil or the capacitor
+   blocks and the gain stays 1. So the button can make nothing quieter, whatever the coil is like.
+2. **The switch.** `Q_mrb` (J113; SMD: MMBFJ113) shorts `R_mrb_f` as long as the button is not pressed: gain 1, up to 0.7 dB more
+   from part to part. The button pulls its gate 7 V below the channel, through `D_mrb`, `R_mrb_fs` and `C_mrb_ctl`.
+   Without a pedal, with a broken wire or with a dead diode the MRB is off.
+3. **Not a copy.** The original's circuit needs its own tone controls (10 kΩ) and a transistor that can drive 1.5 kΩ. Ours are
+   others, so its boost would come out differently here. The new one does not depend on any control: the original gives
+   [20 dB](../spice/results/ac_mrb_original.txt "treble_full ... best=") with TREBLE full up and nothing at all with TREBLE at zero.
+
+**What it changes besides**
+
+- The pedal's line carries DC only. It needs no screened cable, and a bad contact does not matter: 10 kΩ in series change
+  nothing (simulated). The click when the button is pressed is about [2.6 mV](../spice/results/full_amp.txt "mrb.click.typ.press =") at the loudspeaker.
+- The signal rises by five times behind the input of IC2-B, not in front of it: that input stays inside its range (#46).
+- With the button pressed the power amplifier reaches its limit at about a fifth of the guitar level, in the middle only. With VOLUME
+  far up a solo then distorts, as it must with any boost.
+- Hiss at the loudspeaker, VOLUME full: [0.55 mV](../spice/results/full_amp.txt "noise.VOLUME_full ="), with the button pressed
+  [0.68 mV](../spice/results/full_amp.txt "noise.VOLUME_full_MRB =").
+- Without the filter in the way everything behind the tremolo gets 0.7 dB more signal, pedal open.
+- Gone: `C_mrb_in`, `R_mrb_ser`, `C_mrb_out`, `R_mrb_b`, `R_fs_mrb`, `C_mrb_750`. New: `Q_mrb`, `D_mrb`, `R_mrb_f`, `R_mrb_s`, `R_mrb_g`,
+  `R_mrb_pu`, `R_mrb_fs`, `C_mrb_f`, `C_mrb_ctl`. The test point `MRB` shows the control line: 17 V, pressed 0.8 V. `C_mrb_450` takes
+  56 nF now, not 120: it is fitted beside the others.
+
+**Not known:** the resistance of the original coil (75 Ω taken; 40 to 150 Ω make 1.6 dB of difference), and how close the two come to
+the ear.
+**Severity:** MEDIUM — a button of the original did the opposite of its name.

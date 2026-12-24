@@ -10,8 +10,8 @@
   "B.Cu"
  ],
  "cell_mm": 0.25,
- "nodes": 715376,
- "ground_vias": 330,
+ "nodes": 728151,
+ "ground_vias": 346,
  "floating_copper_pieces": 0,
  "nets": [
   "GND",
@@ -66,7 +66,7 @@
    "snk": "T1.2",
    "mohm": 20.0,
    "uV_per_A": {
-    "std": 3e-05,
+    "std": 2.3e-05,
     "hot": 0.00011
    },
    "largest": [
@@ -82,7 +82,7 @@
    "snk": "JP_BR.2",
    "mohm": 25.0,
    "uV_per_A": {
-    "std": 3e-05,
+    "std": 2.3e-05,
     "hot": 0.00011
    },
    "largest": [
@@ -96,10 +96,10 @@
    "what": "ripple current of the 100 R / 2000 uF pre-filter",
    "src": "C_filt1.2",
    "snk": "C_main.2",
-   "mohm": 54.0,
+   "mohm": 32.0,
    "uV_per_A": {
-    "std": 20000.0,
-    "hot": 21000.0
+    "std": 19000.0,
+    "hot": 19000.0
    },
    "largest": [
     [
@@ -112,7 +112,7 @@
     ],
     [
      "C_rec_byp.2",
-     23000.0
+     22000.0
     ]
    ]
   },
@@ -120,31 +120,31 @@
    "what": "loudspeaker return, positive half-cycle (supply -> IC -> speaker -> reservoir)",
    "src": "LS1.2",
    "snk": "C_main.2",
-   "mohm": 56.0,
-   "series_mohm": 25.0
+   "mohm": 41.0,
+   "series_mohm": 30.0
   },
   "speaker-IC": {
    "what": "loudspeaker return, negative half-cycle (C_out -> IC ground pin -> speaker)",
    "src": "LS1.2",
    "snk": "IC_PA.3",
-   "mohm": 79.0,
-   "series_mohm": 25.0
+   "mohm": 65.0,
+   "series_mohm": 30.0
   }
  },
  "hum": {
   "std": {
-   "pulses_uV": 4.2e-06,
+   "pulses_uV": 3.2e-06,
    "link_uV": [
-    0.28,
-    10.0,
+    0.54,
+    9.5,
     25.0
    ],
-   "bias_uV": 1.0,
-   "regulator_uV": 0.86,
+   "bias_uV": 0.58,
+   "regulator_uV": 0.94,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    22.0,
+    23.0,
     30.0,
     45.0
    ],
@@ -157,16 +157,16 @@
   "hot": {
    "pulses_uV": 1.6e-05,
    "link_uV": [
-    0.98,
-    11.0,
-    26.0
+    0.76,
+    9.9,
+    25.0
    ],
-   "bias_uV": 1.0,
-   "regulator_uV": 5.2,
+   "bias_uV": 0.58,
+   "regulator_uV": 5.8,
    "chip_uV": 21.0,
    "chip_limit_uV": 3000.0,
    "total_uV": [
-    26.0,
+    27.0,
     26.0,
     41.0
    ],
@@ -179,16 +179,16 @@
  },
  "feedback": {
   "std": {
-   "planes_dB": -104.3,
+   "planes_dB": -106.9,
    "at_Hz": 20000.0,
-   "typical_dB": -95.5,
-   "limit_dB": -68.3
+   "typical_dB": -98.8,
+   "limit_dB": -71.9
   },
   "hot": {
-   "planes_dB": -104.3,
+   "planes_dB": -106.9,
    "at_Hz": 20000.0,
-   "typical_dB": -95.5,
-   "limit_dB": -68.3
+   "typical_dB": -98.8,
+   "limit_dB": -71.9
   }
  }
 }

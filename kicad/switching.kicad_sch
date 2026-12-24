@@ -1,7 +1,7 @@
 (kicad_sch (version 20230121) (generator cambridge_reverb_gen)
   (uuid 6dbdb159-d592-5a60-9741-457c94491550)
   (paper "A3")
-  (title_block (title "Vox Cambridge Reverb rebuild: Switching / I-O") (date "2026-12") (rev "E") (company "through-hole board (kicad/)")
+  (title_block (title "Vox Cambridge Reverb rebuild: Switching / I-O") (date "2026-12") (rev "F") (company "through-hole board (kicad/)")
     (comment 1 "Generated: change kicad/gen/gen_kicad.py, not this drawing.")
     (comment 2 "Voltages and levels are simulated. Nothing has been built or measured yet."))
   (lib_symbols
@@ -309,7 +309,7 @@
   (text "1  INPUT JACKS" (at 16.764 16.764 0) (effects (font (size 1.8 1.8) bold) (justify left top)) (uuid 6bdf85c8-991f-5afd-8eaa-c5f60a83c3e2))
   (text "Inputs 1 and 2 are in parallel: guitar. Input 3 is NOT a third input: it is a tap on the\nvolume control's wiper through 10 k. There is no effects loop: nothing returns here. Leave it\nunwired, or use it as a line output (errata #63)." (at 16.764 20.32 0) (effects (font (size 1.5 1.5)) (justify left top)) (uuid ab580274-c9b0-508a-81ef-906479eee497))
   (text "2  FOOTSWITCH (6-pin DIN)" (at 133.604 16.764 0) (effects (font (size 1.8 1.8) bold) (justify left top)) (uuid 32a7cb2f-c2e6-5310-9719-a4c659251dc3))
-  (text "Every pedal switch closes its line to ground (pins 4 to 6). FS_REV closed = reverb off. FS_TREM\nclosed = tremolo off. FS_MRB closed = MRB filter on. With no pedal: reverb and tremolo follow their\npanel pots, the filter is out of circuit (errata #27)." (at 133.604 20.32 0) (effects (font (size 1.5 1.5)) (justify left top)) (uuid 8d6d9b6d-89a9-5c41-a7f8-15246aa3fdc3))
+  (text "Every pedal switch closes its line to ground (pins 4 to 6). FS_REV closed = reverb off. FS_TREM\nclosed = tremolo off. FS_MRB closed = MRB on (a push button on the original pedal). With no\npedal: reverb and tremolo follow their panel pots, the MRB is off (errata #27)." (at 133.604 20.32 0) (effects (font (size 1.5 1.5)) (justify left top)) (uuid 8d6d9b6d-89a9-5c41-a7f8-15246aa3fdc3))
   (text "3  LOUDSPEAKER AND THE STAR POINT" (at 260.604 16.764 0) (effects (font (size 1.8 1.8) bold) (justify left top)) (uuid 23277d5d-529d-5c88-9473-8e083e32dc84))
   (text "The loudspeaker's minus terminal, SPK_N, is the only place where the grounds meet. R_spk_rtn takes the speaker's\ncurrent back to the reservoir on PGND; R_gnd hangs the signal ground on the same point, so the amplifier's output is\nmeasured from exactly where the speaker sits (errata #32)." (at 260.604 20.32 0) (effects (font (size 1.5 1.5)) (justify left top)) (uuid dcd1ba28-8b24-5eac-bb7f-0b7fb3a39e85))
   (rectangle (start 15.24 15.24) (end 127 127) (stroke (width 0) (type dash)) (fill (type none)) (uuid 65e74efa-eabc-501c-be0c-ebda7212bb79))

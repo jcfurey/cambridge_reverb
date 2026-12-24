@@ -32,12 +32,12 @@ mm = pcbnew.ToMM
 PROF = {"tht": os.path.join(ROOT, "kicad", "cambridge_reverb.kicad_pcb"), "smd": os.path.join(ROOT, "kicad", "smd", "cambridge_reverb_smd.kicad_pcb")}
 
 # ---- 3. DC conduction through each kind of part (ac_model.kind): groups of pins that are joined for DC. Not in the table, and so
-# joining nothing: capacitors, open switches and pedals, jacks with nothing plugged in, clamp, zener and ESD diodes (they only leak),
+# joining nothing: capacitors, open switches and pedals, jacks with nothing plugged in, clamp and ESD diodes (they only leak),
 # unfitted options, op-amp inputs, a JFET's gate, a transistor's base, a JFET that works as a switch (Q_mute: open while the amplifier plays).
 DC_GROUPS = {
     "R": ["12"], "coil": ["12"], "fuse": ["12"], "ground link": ["12"], "LED": ["12"], "pot": ["123"], "transformer": ["123"], "bridge": ["1234"],
     "JFET": ["12"],                 # channel, drain - source
-    "NPN": ["13"],                  # emitter - collector
+    "NPN": ["13"], "NPN on": ["13"],      # emitter - collector
     "vactrol": ["12", "34"],        # LED; LDR (50 Mohm when dark, but a path)
     "speaker": ["12"], "tank": ["12", "34"],
 }

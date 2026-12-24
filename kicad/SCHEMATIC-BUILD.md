@@ -11,7 +11,7 @@ checked by rules and in simulation; nothing has been built or measured yet.
 | KiCad's rule check (ERC, KiCad 8.0.9) | 0 messages | 0 messages |
 
 The present count stands in `reports/verify-smd.txt` and `reports/verify-tht.txt`. Not fitted, and crossed out on the
-sheets: `JP_BR`, `C_s1`, `C_s2`, `C_mrb_450`, `C_mrb_750`.
+sheets: `JP_BR`, `C_s1`, `C_s2`, `C_mrb_450`.
 
 ## Files
 
@@ -56,7 +56,7 @@ kicad-cli sch export pdf -o schematic.pdf kicad/smd/cambridge_reverb_smd.kicad_s
 | 4 Tone Stack | IC3 (TL074): input buffer, bass, treble, mid cut, make-up gain; volume; a mid-rail of its own, `VBIAS_3`; the tap for IN3 |
 | 5 Reverb | IC1 (TL072): tank driver and dry / wet summer; tank; recovery stage |
 | 6 Tremolo | IC2 (TL072): oscillator (LFO) and output buffer; depth, LED driver, vactrol |
-| 7 MRB | the band-pass that the pedal switches in |
+| 7 MRB | the feedback of the output buffer: gain 1, or a boost at 620 Hz while the pedal's button is pressed |
 | 8 Power Amp | LM1875; the mute that keeps the loudspeaker quiet at switch-on and switch-off, with its mains detector |
 | 9 Switching / I-O | input jacks, footswitch socket, loudspeaker, the point where the grounds meet |
 
@@ -124,7 +124,7 @@ If it says that two texts collide, move the part by a step or two.
 - **Dry / wet summer** in IC1-B: output = −(1.8 x dry + 6 x wet). Dry is always on, wet comes from the REVERB control.
   It rests at 8.5 V and clips at [1.5](../spice/results/tran_reverb_mixer.txt "dry=4 V pk at TONE_OUT | BLEND") and
   [15.5 V](../spice/results/tran_reverb_mixer.txt "dry=4 V pk at TONE_OUT | BLEND 1.5 .."), simulated.
-- **Output buffer** in IC2-B, between the MRB and the power amplifier.
+- **Output buffer** in IC2-B, between the tremolo and the power amplifier. Its feedback is the MRB (errata #67).
 - **Footswitch** (errata #27): each button closes its line to ground. `FS_REV` closed = reverb off, `FS_TREM` closed =
   tremolo off, `FS_MRB` closed = MRB **on**.
 - **Rectifier** (errata #26): the centre tap goes to `PGND`. The bridge's minus pin is on a net of its own, `BR_NEG`.
@@ -135,6 +135,7 @@ If it says that two texts collide, move the part by a step or two.
 - **IN3** is a tap behind the volume control, neither a guitar input nor an effects return (errata #63). Leave it
   unwired, or use it as a line output into 100 k or more.
 - **Order of the effects** (reverb, tremolo, MRB, power amplifier): an assumption where the recovered notes say
-  nothing.
+  nothing. In the original the MRB sits at the tone controls, in front of VOLUME. As long as nothing distorts, the order makes no
+  difference.
 - **Tone stack**: designed for this rebuild (errata #20). The values of the original module 25-5274-2 were never
   found.

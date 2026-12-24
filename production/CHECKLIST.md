@@ -51,8 +51,8 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
 - [ ] **Confirm Production File:** download it, open the Gerber files of its folder `ok` in a Gerber viewer, and compare them with the six pictures
       once more. Two or three more unplated holes of 1.15 mm near the corners, here or only on the finished boards, are right: JLCPCB's tooling
       holes for the assembly. None may sit on a track.
-- [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1`, `D2`, `D_ref`, `D_det` and `D_mute`: the "−" (cathode) at the `K`.
-      `Q1`, `Q2`, `Q_rec`, `Q_trem` and `Q_mute`: the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
+- [ ] **Confirm Parts Placement:** the boards are assembled from this picture. `D1`, `D2`, `D_ref`, `D_det` and `D_mrb`: the "−" (cathode) at the `K`.
+      `Q1`, `Q2`, `Q_rec`, `Q_trem`, `Q_mute`, `Q_unmute` and `Q_mrb`: the single pin on the single pad. The direction of `D_in` and `D_fst` does not matter. If one is wrong, choose "No, modification needed"
       and write what is right.
 
 ## When the parts arrive
