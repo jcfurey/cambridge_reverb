@@ -34,7 +34,7 @@ def P(sel, what, mfr, mpn, value=None, dk="", lcsc="", usd=None, group=G_BOARD, 
     """sel     references ("C_filt1 C_filt2"), or a list of (symbol, value) of the netlist
     value   what the part IS (rating included); compared with the netlist and with `mpn`
     body    ("can", D) round | ("box", L, W) L along pin 1 -> pin 2 | ("post", D) axial part standing on
-            pin 1 | ("lie", L, D) axial part lying | ("fab", g) the footprint's drawn outline plus g
+            pin 1 | ("lie", L, W) part lying between its leads | ("fab", g) the footprint's drawn outline plus g
     pins    lead positions seen from above, in pin order; tol = how far a lead may be bent
     lead    diameter, or (width, thickness)
     per     pieces per reference; board: "smd" / "tht" / None = both
@@ -62,18 +62,19 @@ PARTS = [
         "Buy one spare. Not in a socket. Tab = power ground: insulated from heatsink and chassis"),
  P("U1", "Adjustable regulator, TO-220", "STMicroelectronics", "LM317T", "LM317", dk="497-1575-5-ND", usd=1.19,
    body=("fab", 0.2), height=20.0, pins=line(3, 2.55), lead=(0.75, 0.59), alt="any LM317 in a plain TO-220 (adjust - output - input)",
-   note="stands free on the board, needs no heatsink (0.4 W). Tab = +17 V: it must touch nothing. If a lead binds in its hole (ST allows 0.88 x 0.70 mm), file two of its corners; do not drill, the hole is plated"),
+   note="stands free on the board, needs no heatsink (0.4 W). Tab = +17 V: it must touch nothing."),
  P("BR1", "Bridge rectifier 4 A 1000 V, KBP", "SMC Diode Solutions", "KBP410G", "KBP410G", dk="1655-KBP410G-ND", usd=0.85,
    body=("box", 14.75, 3.65), height=12.8, pins=line(4, 3.81), lead=(0.81, 0.45), alt="Diodes Inc. KBP410G (31-KBP410G-ND, last time buy)",
    note="lead pitch 3.81 mm. A KBU or KBL bridge does not fit"),
- P("VTL1", "Optocoupler LED + photocell", "Xvive", "VTL5C1", "VTL5C1", body=("box", 10.2, 15.0), height=8.2,
-   pins=[(0, 0), (0, 2.6), (15.24, -0.33), (15.24, 2.87)], tol=1.0, lead=0.45,
-   note="No distributor stock could be confirmed: order it first (dealers for pedal parts), buy two. "
-        "pad 1 (silk K) = LED cathode, pad 2 = anode. The Xvive part is marked LED+ at the ANODE: that lead goes to pad 2. Check with a diode tester (errata #56). "
-        "The body may be 15.0 mm long between holes 15.24 mm apart: measure yours before bending the leads. An NSL-32SR3 is no drop-in"),
+ P("VTL1", "Optocoupler LED + photocell", "Xvive", "VTL5C1", "VTL5C1", usd=9.75, body=("lie", 15.0, 10.2), height=8.2,
+   pins=[(0, 0), (0, 2.6), (17.78, -0.33), (17.78, 2.87)], tol=1.0, lead=0.45,
+   note="No large distributor has it: order it first, buy two. In stock on 2026-12-23: amplifiedparts.com (R-VTL5C1, $9.75), retroamplis.com (9.90 EUR). "
+        "The lead marked + goes to the + on the board (pad 2, anode); K is the cathode. Do NOT go by the bevelled corner of the case: some parts have it at +, others at -. "
+        "No mark, or only a coloured dot: find the anode with a diode tester before soldering (errata #56). "
+        "Hold each lead with pliers beside the body while you bend it. An NSL-32SR3 is no drop-in"),
  P("LED_lim LED_rate", "LED 3 mm, plain red", "Lite-On", "LTL-4221N", "3mm red", dk="160-1139-ND", lcsc="C125081", usd=0.19,
    body=("can", 3.8), height=6.0, pins=line(2, 2.54), lead=(0.45, 0.40),
-   note="must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"),
+   note="the shorter lead = cathode = the pad marked K; it may be only 1 mm shorter, and the case of this type is round, without a flat side: check with a diode tester. Must be an ordinary RED one: its 1.6 to 1.9 V set the size of the tremolo oscillation. No blue, white or high-brightness green"),
  P("D1 D2", "Diode 1 A 1000 V, DO-41", "Vishay", "1N4007-E3/54", "1N4007", dk="1N4007-E3/54GICT-ND", usd=0.56, board="tht",
    body=("lie", 5.2, 2.7), height=3.0, lead=0.8),
  P("Q1 Q2 Q_rec", "N-channel JFET, SOT-23", "onsemi", "MMBF5457", "MMBF5457", dk="MMBF5457CT-ND", usd=0.64, board="tht",
@@ -99,6 +100,8 @@ PARTS = [
  P([("CP", "100uF/25V")], "Electrolytic capacitor", "Rubycon", "35YXJ100M6.3X11", "100uF/35V", dk="1189-2260-ND", usd=0.32, **can(6.8, 12.5, 2.5, 0.5)),
  P([("CP", "47uF/25V"), ("CP", "47uF/50V")], "Electrolytic capacitor", "Cornell Dubilier", "476CKR050M", "47uF/50V", dk="1572-1478-ND", usd=0.48,
    **can(6.8, 12.5, 2.5, 0.5), alt="Rubycon 50YXJ47M6.3X11 (LCSC C88791; Digi-Key 1189-2325-ND from January 2027)", note="one type for every 47 uF position; C_byp2 needs the 50 V"),
+ P([("CP", "22uF/50V")], "Electrolytic capacitor", "Cornell Dubilier", "226CKR050M", "22uF/50V", dk="1572-1384-ND", usd=0.23, **can(5.5, 13.0, 2.0, 0.5),
+   alt="Rubycon 50YXJ22M5X11 (50YXJ22M5X11-ND, LCSC C432364)", note="aluminium, no tantalum bead (errata #51), and no larger value: the LM317 would then need a protection diode"),
  P([("CP", "10uF/50V")], "Electrolytic capacitor", "Rubycon", "50YXJ10M5X11", "10uF/50V", dk="1189-2322-ND", lcsc="C432355", usd=0.34, **can(5.5, 13.0, 2.0, 0.5),
    note="aluminium, no tantalum bead (errata #51)"),
  P([("CP", "2.2uF/50V")], "Electrolytic capacitor", "Cornell Dubilier", "225CKR050M", "2.2uF/50V", dk="225CKR050M-ND", usd=0.35, **can(5.5, 13.0, 2.0, 0.5)),
@@ -106,11 +109,11 @@ PARTS = [
 
  # ---- film and ceramic capacitors, 5 mm pitch -------------------------------------------------
  P("C_zobel", "Film capacitor (polyester)", "TDK", "B32529C1104K000", "100nF/100V", dk="495-2481-ND", usd=0.31, **box(7.3, 2.5, 6.5, 0.5),
-   alt="WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND)", note="C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"),
+   alt="just as good, take it if the first is out of stock: WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND)", note="C_zobel: film, not ceramic, and no wider than 2.5 mm: R_zobel stands beside it"),
  P("C_treble", "Ceramic capacitor C0G", "TDK", "FG28C0G1H471JNT06", "470pF/50V", dk="445-173500-1-ND", usd=0.25, **box(4.0, 2.5, 5.5, 0.5),
    alt="silver mica or any C0G, 5 mm pitch", note="the bright cap, to taste: 100 pF to 1 nF, or leave it out"),
  P([("C", "100nF/100V"), ("C", "100nF")], "Film capacitor (polyester)", "TDK", "B32529C1104K000", "100nF/100V", dk="495-2481-ND", usd=0.31, board="tht",
-   **box(7.3, 2.5, 6.5, 0.5), alt="WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND); a 100 V X7R disc with 5 mm pitch at the supply and bypass positions"),
+   **box(7.3, 2.5, 6.5, 0.5), alt="just as good, take it if the first is out of stock: WIMA MKS2D031001A00KA00 (1928-MKS2D031001A00KA00CT-ND); a 100 V X7R disc with 5 mm pitch at the supply and bypass positions"),
  P([("C", "1uF")], "Film capacitor (polyester)", "TDK", "B32529C0105K000", "1uF/63V", dk="495-2470-ND", usd=0.76, board="tht", **box(7.3, 4.5, 9.5, 0.5),
    alt="KEMET R82DC4100AA60J (399-5860-ND)"),
  P([("C", "2.2uF")], "Ceramic capacitor X7R", "TDK", "FG24X7R1H225KRT06", "2.2uF/50V", dk="445-173378-1-ND", lcsc="C1623182", usd=0.58, board="tht",
@@ -152,9 +155,10 @@ for _v, (_dk, _usd) in R_QUARTER.items():
 
 PARTS += [
  # ---- fuses ----------------------------------------------------------------------------------
- P("F1", "Fuse clip for 5 x 20 mm fuses, solder pins", "Eaton Bussmann", "BK/1A5601-01", dk="283-BK/1A5601-01-ND", lcsc="C3206715", usd=0.99, per=2, extra="CLIP_F1",
-   body=("box", 21.2, 7.2), height=9.0, pins=[(0, 0), (6.76, 0), (14.07, 0), (20.83, 0)], lead=(1.50, 0.40),
-   note="two clips make one holder. Solder them with a fuse inserted, so that they line up"),
+ P("F1", "Fuse clip for 5 x 20 mm fuses, solder pins", "Keystone", "3517", dk="36-3517-ND", usd=0.34, per=2, extra="CLIP_F1",
+   body=("box", 23.7, 7.2), height=9.0, pins=[(0, 0), (6.76, 0), (16.35, 0), (23.11, 0)], lead=(1.52, 0.51),      # its catalogue (datasheets/3517_Keystone_*): 0.910 inch over all for 5 x 20 mm
+   alt="Eaton BK/1A5601-01 (283-BK/1A5601-01-ND, $0.99): the same clip. Its data sheet gives another hole distance, which is wrong (errata #65)",
+   note="two clips make one holder. One end of each clip has a narrow strip that stops the fuse: this end points outwards. Solder the two with a fuse inserted, so that they line up"),
  P("F1", "Fuse 5 x 20 mm, 1.6 A slow, 250 V", "Littelfuse", "021801.6MXP", "T1.6A", dk="F1749-ND", usd=1.56,
    note="buy a few. Slow (T) is needed for the charging pulses; a 1 A fuse would run above its rating (errata #33)"),
  P("F2", "Resettable fuse 0.10 A / 0.20 A, 60 V", "Bourns", "MF-R010", "MF-R010", dk="MF-R010-ND", lcsc="C89660", usd=0.40,
@@ -172,12 +176,12 @@ PARTS += [
         "and is easier to set (Bourns PDB182-K420K-104C, 118-PDB182-K420K-104C-ND, $3.04)"),
  P("SW_MID", "Toggle switch on-on, solder lugs", "E-Switch", "100SP1T1B1M1QEH", "MID CUT", dk="EG2350-ND", usd=3.08, group=G_CTRL,
    alt="100SP1T1B1M1REH (EG2351-ND, $4.55): the same with gold contacts, made for small signals",
-   note="only two of its three lugs are used. Needs a 6.4 mm hole; read docs/03 before the line-reverse switch hole is reused (errata #53)"),
+   note="use the MIDDLE lug and one outer lug (A and B may be exchanged): the two outer lugs are never connected with each other. Needs a 6.4 mm hole; read docs/03 before the line-reverse switch hole is reused (errata #53)"),
 ]
 
 # ---- parts that are in the netlist but on no order: (refs, board, where it comes from, what to do) ----
 NOT_BOUGHT = [
- ("R_spk_rtn", None, "wire", "solder a link of bare copper wire, 1 mm thick: it carries the whole loudspeaker current"),
+ ("R_spk_rtn", None, "wire", "solder a link of copper wire, 1 mm thick, with an insulating sleeve over it: it carries the whole loudspeaker current and crosses other copper (errata #65)"),
  ("R_gnd", "tht", "wire", "solder a link of bare wire, a cut-off resistor lead will do. Without it the ground planes float and no rail comes up (errata #32)"),
  ("J_CHS", "smd", "wire", "two solder pads for one wire to the chassis"),
  ("JP_BR", None, "not fitted", ""), ("C_s1 C_s2 C_mrb_450 C_mrb_750", None, "not fitted", ""),
@@ -188,33 +192,42 @@ NOT_BOUGHT = [
 # ---- items that are not in the netlist, or only wanted under a condition ----
 # (name, group, qty, board, what, manufacturer, mpn, dk, lcsc, usd, note); *_NEW replaces the original part of that name
 MECH = [
- ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875", "Boyd", "530002B02500G", "HS380-ND", "", 4.03,
-  "an example: 42 x 25 mm, 64 mm tall, outside the board edge behind the tab. 2.6 K/W at 75 K rise, more at the 9 W of this amplifier. What is needed and what else will do: docs/05. Screw the IC to it first, solder afterwards"),
+ ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875: flat back, fins on one side only, 4 K/W or better at 10 W", "Wakefield-Vette", "641K", "345-1053-ND", "", 13.88,
+  "an example: 105 x 76 x 25 mm, 130 g, about 2.7 K/W at 10 W of heat, the most this amplifier makes. It stands outside the board edge, its flat back against the tab. "
+  "Needs 26 mm of depth beyond that edge. One 3.2 mm hole, in the smooth strip between the fins: put the IC loosely into its holes, hold the heatsink against the tab, mark through the hole of the tab, drill, deburr. The order: fasten the heatsink to the chassis (HS_FIX), screw the IC to it with the screw's head on the heatsink side, solder last. "
+  "NOT an H-shaped heatsink with fins on both sides (Boyd 530002 and the like): half of it would stand in the board. What else will do: docs/05"),
+ ("HS_FIX", G_HARD, 1, None, "Two small angle brackets with screws and nuts, to fasten that heatsink to the chassis", "", "", "", "", None,
+  "the five thin leads of the LM1875 must not carry the heatsink: board and loudspeaker stand in the same box, and shaking breaks leads or solder joints"),
  ("KIT_LM1875", G_HARD, 1, None, "Insulating kit TO-220: pad, shoulder washer, screw, nut", "Boyd", "4880SG", "4880SG-ND", "", 2.39,
-  "for the LM1875's tab (power ground): a silicone pad in place of the mica that is named on the board, without thermal grease. A second kit only if the LM317 is bolted to metal instead of standing free"),
+  "for the LM1875's tab (power ground): a silicone pad in place of the mica that is named on the board, without thermal grease"),
  ("STANDOFF", G_HARD, 4, None, "Standoff M3 x 10 mm, nylon, inside thread both ends", "Wurth Elektronik", "970100365", "732-12994-ND", "", 0.86, "for the four 3.2 mm holes of the board"),
  ("SCREW_M3", G_HARD, 8, None, "Screw M3 x 6 mm, nylon", "Wurth Elektronik", "97790603211", "732-13709-ND", "", 0.30, "two per standoff"),
- ("WIRE", G_HARD, 1, None, "Wire: 0.25 mm2 (24 AWG) for the controls, 0.75 mm2 (18 AWG) for transformer and loudspeaker, thin shielded cable for the input jacks, 1 mm bare copper for R_spk_rtn", "", "", "", "", None,
+ ("WIRE", G_HARD, 1, None, "Wire: 0.25 mm2 (24 AWG) for the controls, 0.75 mm2 (18 AWG) for transformer and loudspeaker, thin shielded cable for the input jacks, 1 mm copper and an insulating sleeve for R_spk_rtn", "", "", "", "", None,
   "the holes of the wiring pads are 1.2 and 1.5 mm. Where each wire goes: docs/03"),
  ("F_MAINS", G_MAINS, 1, None, "A and B: mains fuse 5 x 20 mm, 0.8 A slow, 250 V", "Littelfuse", "0218.800MXP", "F1744-ND", "", 1.65, "for 120 V mains; 0.4 A slow for 230 V"),
  ("MAINS_A", G_MAINS, 1, None, "Variant A: appliance inlet with fuse drawer", "Schurter", "6200.22", "486-1086-ND", "", 4.51, "panel cut-out 27.5 x 31.5 mm; takes a standard cord with protective earth"),
  ("MAINS_B", G_MAINS, 1, None, "Variant B: the original cord entry, and this panel fuse holder", "Schurter", "0031.1706", "486-1061-ND", "", 6.52, "5 x 20 mm, touch-proof, 12.7 mm thread. Needs a three-core cord with protective earth: an old two-core cord has to go (docs/03)"),
+ ("MAINS_SMALL", G_MAINS, 1, None, "A and B: small parts for the mains side and the chassis bond", "", "", "", "", None,
+  "mains cord (A: standard cord with IEC plug; B: three-core cord and a strain relief); half a metre of three-core cord or single wires, 0.75 mm2 (18 AWG), marked 300 V or more, for the wiring inside; ring terminals, toothed washers and an M4 screw with three nuts for the one earth stud (the transformer's screen and the wire from J_CHS go on it as well); "
+  "insulated push-on receptacles: 4.8 x 0.8 mm for the inlet (A), 4.8 x 0.5 mm for the fuse holder (B); two M3 countersunk screws with nuts (A); heat-shrink sleeve. What goes where: docs/03"),
  ("T1_NEW", G_ORIG, 1, None, "Mains transformer 2 x 24 V, 50 VA", "AnTek", "AS-0524", "", "", 20.00, "the original may stay if it has a centre tap and gives about 24 V AC per half, not more than 26 V without load at 120 V mains; $20 at antekinc.com"),
  ("REV1_NEW", G_ORIG, 1, None, "Reverb tank, input coil about 200 ohm DC (type F)", "Accutronics / Belton", "4FB2A1C", "", "", None,
-  "measure the original's input coil: about 200 ohm is right; anything from under 1 ohm to about 60 ohm is another type and gives next to no reverb"),
+  "in stock on 2026-12-23: tubeampdoctor.com (RA-4FB2A1C, 33 EUR). In the USA amplifiedparts.com has 4FB3A1A and 4FB3A1B: the same coils, a longer decay, another mounting position. First measure the original's input coil: about 200 ohm is right; anything from under 1 ohm to about 60 ohm is another type and gives next to no reverb"),
  ("L1_NEW", G_ORIG, 2, None, "Inductor 0.5 H (red Fasel)", "Dunlop", "FL-02R", "", "", 19.88,
   "two in series replace the 1 H of the original (together 1.13 H and 35 ohm: the MRB peak sits 6 % lower). Mount them beside the board and run two wires to L1; the board has no holes for them"),
  ("POT_REV_NEW", G_ORIG, 1, None, "Potentiometer 100k audio", "", "", "", "", None,
   "an original of 25k to 250k is fine. 10k costs 4 dB of reverb and some bass; with 500k or 1M nearly all the reverb sits in the last tenth of the travel"),
+ ("POT_TONE_NEW", G_ORIG, 2, None, "Potentiometer 250k linear, for POT_BASS and POT_TREB", "", "", "", "", None, "one each"),
+ ("POT_DPT_NEW", G_ORIG, 1, None, "Potentiometer 100k linear, for POT_DPT", "", "", "", "", None, ""),
  ("POT_VOL_NEW", G_ORIG, 1, None, "Potentiometer 250k audio", "", "", "", "", None,
   "an original of 50k to 250k is fine. 1M works almost only in its last tenth and sounds very bright below that"),
  ("R_s_3K3", G_OPT, 3, None, "Resistor 3.3k, 1/4 W 1 %, metal film", "Yageo", "MFR-25FBF52-3K3", "MFR-25FBF52-3K3-ND", "", 0.10,
   "for R_s1, R_s2 or R_rec2 if its drain reads below 8.5 V (test points Q1D, Q2D, QRD): a strong JFET. The first thing to try (errata #52)"),
  ("R_s_4K7", G_OPT, 3, None, "Resistor 4.7k, 1/4 W 1 %, metal film", "Yageo", "MFR-25FBF52-4K7", "MFR-25FBF52-4K7-ND", "", 0.10, "the same, if 3.3k is not enough"),
  ("R_e_TRIM", G_OPT, 1, "tht", "Resistors 330R and 220R, 1/4 W: more tremolo depth", "Yageo", "MFR-25FBF52-330R, -220R", "", "", None,
-  "fit one instead of the 470R at R_e if the tremolo is too shallow: about 15 dB at full depth are normal, 10 to 20 dB from one VTL5C1 to the next"),
+  "fit one instead of the 470R at R_e if the tremolo is too shallow: about 16 dB at full depth are normal, 11 to 21 dB from one VTL5C1 to the next"),
  ("R_e_TRIM", G_OPT, 1, "smd", "Resistors 1.1k and 430R, 1/4 W: more tremolo depth", "Yageo", "MFR-25FBF52-1K1, -430R", "", "", None,
-  "solder one across the 470R chip R_e (together 330R or 225R) if the tremolo is too shallow: about 15 dB at full depth are normal, 10 to 20 dB from one VTL5C1 to the next"),
+  "solder one across the 470R chip R_e (together 330R or 225R) if the tremolo is too shallow: about 16 dB at full depth are normal, 11 to 21 dB from one VTL5C1 to the next"),
  ("LOAD_8R", G_OPT, 1, None, "Load resistor 8 ohm, 50 W, in place of the loudspeaker for the first power-up", "Ohmite", "HS50 8R F", "HS508RF-ND", "", 8.00,
   "a fault can put 12 V DC on the output (18 W): better into this than into the old loudspeaker. Screw it to a piece of metal"),
  ("IC_PA_SPARE", G_OPT, 1, None, "Spare LM1875", "Texas Instruments", "LM1875T/NOPB", "LM1875T/NOPB-ND", "", 4.91, "one maker; an LM1875T of another make (LCSC C383068) is untried here"),

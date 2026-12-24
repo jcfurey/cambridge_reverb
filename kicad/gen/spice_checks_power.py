@@ -25,13 +25,13 @@ def each(values, lo, hi): return [(x, lo, hi) for x in values]
 def whole_amplifier(rep, ctx, text):
     row = rows(rep, "WHOLE AMP"); a = lambda name: num(text, rf"^{re.escape(name)} = ([-\d.]+)(?: |$)"); at = lambda key: [a(key.format(m)) for m in MAINS]
     # ---- is the file about this circuit?
-    said = {k: (re.search(rf"^{re.escape(k)} = (\S+)$", text, re.M) or ["", "missing"])[1] for k in ("netlist." + ctx.profile, "tool")}
+    said = {k: (re.search(rf"^{re.escape(k)} = (\S+)$", text, re.M) or ["", "missing"])[1] for k in ("netlist." + ctx.profile, "tool", "numbers")}
     try:
-        import full_amp; now = {"netlist." + ctx.profile: full_amp.circuit_id(ctx.pins, ctx.vals), "tool": full_amp.tool_id()}
+        import full_amp; now = {"netlist." + ctx.profile: full_amp.circuit_id(ctx.pins, ctx.vals), "tool": full_amp.tool_id(), "numbers": full_amp.numbers_id(text.splitlines())}
     except ImportError as e: now = {}; rep.add("WHOLE AMP", False, f"spice/full_amp.py cannot be loaded: {e}")
     old = [k for k in now if said[k] != now[k]]
-    rep.add("WHOLE AMP", bool(now) and not old, f"spice/results/full_amp.txt was calculated from this schematic ({said['netlist.' + ctx.profile]}) with this tool ({said['tool']})" if not old
-            else "spice/results/full_amp.txt is not of this " + " and ".join("full_amp.py or its models" if k == "tool" else "schematic" for k in old) + f" ({', '.join(f'{said[k]}, now {now[k]}' for k in old)}): run python3 spice/full_amp.py")
+    rep.add("WHOLE AMP", bool(now) and not old, f"spice/results/full_amp.txt was calculated from this schematic ({said['netlist.' + ctx.profile]}) with this tool ({said['tool']}), and no number in it was changed since" if not old
+            else "spice/results/full_amp.txt is not of this " + " and ".join({"tool": "full_amp.py or its models", "numbers": "run (numbers changed by hand)"}.get(k, "schematic") for k in old) + f" ({', '.join(f'{said[k]}, now {now[k]}' for k in old)}): run python3 spice/full_amp.py")
     # ---- supply, 108 / 120 / 132 V mains
     V = lambda net, m=120: a(f"dc.{m}V.{net}")
     row("+33V5 at 108 / 120 / 132 V mains", "V", *zip(at("dc.{}V.+33V5"), (28, 31.5, 35), (31.5, 35, 38.5)))
@@ -61,8 +61,8 @@ def whole_amplifier(rep, ctx, text):
     # ---- power
     row("output into 8 ohm at 1 % distortion, sustained", "W", *zip(at("power.{}V.sustained"), (6.3, 8.3, 10.3), (9, 11, 13.5)))
     row("... in the first 20 ms of a note", "W", *zip(at("power.{}V.first_20ms"), (7.5, 9.5, 12), (10.5, 12.5, 15.5)))
-    row("F1 with the amplifier overdriven (T1.6A)", "A rms", *each(at("power.{}V.F1_rms_overdriven"), 0.8, 1.6))
-    row("heat in the LM1875 at the worst sine level (the heatsink is chosen for 9.4 W)", "W", *each(at("power.{}V.LM1875_dissipation_worst"), 3, 9.4))
+    row("F1 with the amplifier overdriven into a loudspeaker (T1.6A carries 2.4 A for an hour)", "A rms", *each(at("power.{}V.F1_rms_overdriven_loudspeaker"), 0.8, 1.7))
+    row("heat in the LM1875 at the worst sine level, with a loudspeaker (the heatsink is chosen for 10 W)", "W", *each(at("power.{}V.LM1875_dissipation_worst_loudspeaker"), 3, 10.5))
     # ---- loudspeaker when switching (errata #50)
     row("switching on from cold: highest voltage at the loudspeaker, all variants", "V", (a("switch.cold.worst_peak"), 0.3, 6))
     row("after a mains cut of 1 to 30 s (a known weakness: wait half a minute before switching on again)", "V", (a("switch.after_cut.worst_peak"), 0.3, 28))
@@ -98,7 +98,7 @@ def decks(rep, result):
     t = result("sweep_pa_headroom.txt"); at = lambda v: num(t, rf"^rail={v} V \| clean output=([\d.]+)")
     row("clean output into 8 ohm with 26 / 30 / 33 V at the chip", "W", (at(26), 6, 8.5), (at(30), 8.5, 11.5), (at(33), 10.5, 14))
     # ---- heat: 150 C is the LM1875's limit (data sheet)
-    t = result("tran_thermal_lm1875.txt"); at = lambda sink, heat="9.4", tab="mica": [num(t, rf"^steady tab={tab} sink={sink} K/W heat={heat} W \|.*?=" + r"[\d.]+ / " * k + r"([\d.]+)") for k in range(3)]
+    t = result("tran_thermal_lm1875.txt"); at = lambda sink, heat="10", tab="mica": [num(t, rf"^steady tab={tab} sink={sink} K/W heat={heat} W \|.*?=" + r"[\d.]+ / " * k + r"([\d.]+)") for k in range(3)]
     row("LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet)", "C", *each(at("2.5"), 25, 130)); row("... with 4 K/W", "C", *each(at(4), 25, 140))
     row("... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do)", "C", (at(8)[2], 150, 200))
     row("... loud set from cold on 4 K/W: at the start / highest", "C", (num(t, r"^loud_set .*starts at=([\d.]+)"), 39.5, 41), (num(t, r"^loud_set .*highest=([\d.]+) C \|"), 95, 110)); row("... the same for ever", "C", (num(t, r"^continuous .*junction=([\d.]+)"), 105, 120))

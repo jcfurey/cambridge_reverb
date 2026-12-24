@@ -1,7 +1,7 @@
 # NOISE: guitar to loudspeaker, REVERB at zero, for the ways the preamp can be populated
-build=as_built volume=1 rail=quiet | loudspeaker=0.52 mV rms, 84.5 dB below full power | EIN=2.82 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
-build=as_built volume=0 rail=quiet | loudspeaker=0.21 mV rms, 92.4 dB below full power
-build=new_opamps volume=1 rail=quiet | loudspeaker=0.56 mV rms, 83.9 dB below full power | EIN=3.05 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
+build=as_built volume=1 rail=quiet | loudspeaker=0.52 mV rms, 84.5 dB below full power | EIN=2.83 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
+build=as_built volume=0 rail=quiet | loudspeaker=0.21 mV rms, 92.3 dB below full power
+build=new_opamps volume=1 rail=quiet | loudspeaker=0.56 mV rms, 83.8 dB below full power | EIN=3.06 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 168.06 / 152.52 / 104.78
 build=both_caps volume=1 rail=quiet | loudspeaker=6.09 mV rms, 63.2 dB below full power | EIN=2.1 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 1836.6 / 2025.41 / 1032.53
 build=rs_1k2 volume=1 rail=quiet | loudspeaker=9.14 mV rms, 59.7 dB below full power | EIN=2.09 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 2584.02 / 3030.01 / 1499.97
 build=as_built volume=1 rail=no_pre | loudspeaker=1.7 mV rms, 74.3 dB below full power | EIN=9.2 uV | Q2 drain, nV/rtHz at 100 Hz / 1 kHz / 10 kHz: 1130.84 / 1132.16 / 1112.08

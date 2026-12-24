@@ -23,12 +23,12 @@
 #
 # Needs: KiCad 8 (kicad-cli, the pcbnew Python module, the kicad-footprints libraries), python3 with numpy, scipy and
 # Pillow, ngspice, Java 17 or newer, freerouting-1.9.0.jar as kicad/gen/freerouting.jar or at $FREEROUTING_JAR (see
-# route_board.py), xvfb-run when there is no display. About a quarter of an hour, more than half of it the autorouter (on
-# one core), and ten minutes more for every attempt that is not good enough.
+# route_board.py), xvfb-run when there is no display. About ten minutes when the first attempt is good, more than half
+# of it the autorouter (on one core), and as much again for every attempt that is not: up to an hour.
 #
 # Freerouting is given one via cost after another until a board is complete AND keeps to the layout rules of the gate
 # (closed loops, loop areas, crosstalk ... depend on the way the router takes): 60, 50, 40, 70. VIA_COST="50" pins one,
-# "50 40" two. The same tree gives the same board, byte for byte.
+# "50 40" two. The same tree and the same version of KiCad and its footprint libraries give the same board, byte for byte.
 set -euo pipefail
 
 main() {        # (all of it is read before anything runs: the file may be edited meanwhile)
@@ -80,7 +80,7 @@ else
 fi
 TAIL=3 stage "crosstalk audit" python3 kicad/gen/crosstalk_audit.py --board "$PCB" --md "kicad/reports/crosstalk-$P.md"
 TAIL=3 stage "RF audit" python3 kicad/gen/rf_audit.py --board "$PCB" --md "kicad/reports/rf-$P.md"
-stage "order package" python3 kicad/gen/fab_jlcpcb.py --profile "$P"
+stage "order package" python3 kicad/gen/fab_jlcpcb.py --profile "$P"      # (it calls the zip ...-NOT-VERIFIED)
 rename_zip gerbers gerbers-NOT-VERIFIED
 stage "gate" python3 kicad/gen/verify.py "$P"
 rename_zip gerbers-NOT-VERIFIED gerbers
@@ -150,10 +150,10 @@ rename_zip() { local f; for f in production/"$P"/*-"$1".zip; do if [ -f "$f" ]; 
 
 # ---- autorouter, open links, ground vias, tidy; again with the next via cost when something is left
 route_board() {
-  local via score best="" complete=0 links left rules
+  local via score best="" ran links left rules
   cp "$PCB" "$TMP/placed"
   for via in $VIAS; do
-    cp "$TMP/placed" "$PCB"; score=0; left=""; rules=0
+    cp "$TMP/placed" "$PCB"; score=0; left=""; rules=0; ran=1
     stage "autoroute, via cost $via" python3 kicad/gen/route_board.py --in "$PCB" --via-cost "$via" --work "$TMP/routing-$via"
     if stage -l "close the open links" python3 kicad/gen/finish_routes.py --in "$PCB"; then
       stage -l "pull traces apart" python3 kicad/gen/pull_apart.py --in "$PCB" || true      # (what is left of it: the layout rules below decide)
@@ -162,7 +162,7 @@ route_board() {
     fi
     links=$(open_links) || { tail -n 5 "$TMP/log"; stop "DRC of the routed board"; }
     if [ "$links" = 0 ]; then
-      complete=$((complete + 1)); echo "== layout rules of the gate"
+      echo "== layout rules of the gate"
       python3 - "$P" > "$TMP/log" 2>&1 <<'PY' || true
 import contextlib, io, sys
 sys.path.insert(0, "kicad/gen"); P = sys.argv[1]
@@ -175,14 +175,14 @@ print(f"{len(rep.rows) - rep.fail} of {len(rep.rows)} met")
 PY
       quiet < "$TMP/log" | tail -n 30
       rules=$(grep -c '^  not met: ' "$TMP/log" || true)
-      if ! grep -qE '^[0-9]+ of [0-9]+ met$' "$TMP/log"; then complete=2; fi      # they did not run: no other routing helps, the gate will say why
+      if ! grep -qE '^[0-9]+ of [0-9]+ met$' "$TMP/log"; then ran=0; fi      # they did not run: no other routing helps, the gate will say why
     fi
     score=$((score + rules + 1000 * links))
     if [ -z "$best" ] || [ $score -lt "$best" ]; then
       best=$score; rm -rf "$TMP/attempt"; mkdir "$TMP/attempt"
       cp "${PCB%.kicad_pcb}".kicad_{pcb,pro,dru} "$TMP/attempt/"; cp "$TMP/routing-$via"/*.{dsn,ses,log} "$TMP/attempt/"
     fi
-    if [ $score = 0 ] || [ $complete = 2 ]; then break; fi      # (two complete boards that both miss a layout rule: not a matter of the way the router takes)
+    if [ $score = 0 ] || [ $ran = 0 ]; then break; fi
     echo "== via cost $via is not good enough: $links open connection(s) or DRC error(s)$left, $rules layout rule(s) not met"
   done
   cp "$TMP/attempt/$(basename "$PCB")" "$PCB"
@@ -194,7 +194,7 @@ open_links() {  # open connections + DRC errors of the board, as KiCad counts th
 
 # ---- back into the tree: the files this run has changed, and only those
 written() {     # "checksum  file" of everything below $1 that the chain can write
-  (cd "$1" && find bom kicad production spice -type f ! -path 'kicad/gen/*' ! -path 'kicad/routing/*' ! -name '*.kicad_prl' ! -name fp-info-cache ! -name '*.pyc' -exec sha256sum {} + | LC_ALL=C sort -k 2)
+  (cd "$1" && find bom kicad production spice -type f ! -path 'kicad/routing/*' ! -name '*.jar' ! -name '*.kicad_prl' ! -name fp-info-cache ! -name '*.pyc' -exec sha256sum {} + | LC_ALL=C sort -k 2)
 }
 publish() {     # publish [PREFIX]
   trap '' INT TERM HUP
@@ -214,6 +214,7 @@ if clash:       # somebody worked on them while the run was going on
     print("== NOT copied back, because these files have been changed here in the meantime:\n   " + "\n   ".join(clash))
     print(f"   The files of this run are in {os.path.relpath(new, root)}/")
     sys.exit(1)
+late = [f for f in before if f.startswith(("kicad/gen/", "spice/")) and f not in mine and now.get(f) != before[f]]
 if pcb in mine and pcb in now: shutil.copy2(os.path.join(root, pcb), os.path.join(scratch, "replaced.kicad_pcb"))
 parts = [(os.path.join(root, f) + ".part", os.path.join(root, f)) for f in mine if f in after]
 try:            # all of them beside their places first: when the disk is full nothing has changed yet
@@ -227,6 +228,7 @@ for f in mine:
     if f not in after and os.path.exists(os.path.join(root, f)): os.remove(os.path.join(root, f))
 print(f"== {prefix}{len(mine)} file(s) of this tree renewed" + (f"; the board that was there is kept as kicad/routing/{profile}/replaced.kicad_pcb" if pcb in mine and pcb in now else ""))
 for f in mine: print("   " + f + ("" if f in after else "   (deleted: it belonged to the board before)"))
+if late: print("== NOTE: changed here while the run was going on. The board is made and checked with what they were before; run build.sh again:\n   " + "\n   ".join(late))
 PY
 }
 

@@ -1,8 +1,8 @@
 * LM1875T power amplifier on transistor level. Pin order = pin numbers of the TO-220-5: 1 IN+  2 IN-  3 V-  4 OUT  5 V+
 *
 * Copied from the "Schematic Diagram" of the data sheet (TI SNAS524A, page 6): every
-*   resistor, capacitor and area ratio as printed. It is what the switch-on, clipping and output-short runs need,
-*   because the mute circuit (Q12-Q14, Z1), the output saturation and the current limit are in it.
+*   resistor, capacitor and area ratio as printed. It is what the runs of switching on and of clipping need, because
+*   the mute circuit (Q12-Q14, Z1) and the output saturation are in it.
 *   What is NOT in the drawing and was chosen here:
 *     - the junction parameters: generic for the process, not TI's;
 *     - two missing junction dots: Z2/Z3 meet at Q30's base line, Q10's emitter drives Q11's base;
@@ -15,6 +15,8 @@
 *       are run as variants, because the real threshold depends on junctions the sheet does not describe;
 *   and what was left out: the thermal-shutdown latch (Q15-Q20, Q31, Q40), so the junction is taken to be below
 *   the 170 C at which the real part switches itself off.
+*   Its CURRENT LIMIT IS TOO HIGH, 1.1 to 1.8 times figure 11 of the sheet (5.8 A instead of 4 A at 10 V below the supply):
+*   do not judge a shorted loudspeaker with it, F1 would seem to open sooner than it will.
 *   The run "model" of spice/full_amp.py compares it with the graphs of the data sheet (results/full_amp.txt, model.*).
 .subckt LM1875T INP INN VM OUT VP PARAMS: r8=1.7k r33=8 rx=0.45
 .model QN1 NPN(Is=2e-16 Bf=150 Vaf=120 Ikf=2m Rb=200 Rc=60 Re=2 Cje=0.6p Cjc=0.4p Tf=0.5n Tr=50n)

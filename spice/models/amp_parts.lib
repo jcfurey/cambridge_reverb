@@ -6,9 +6,10 @@
 .model D4007 D(Is=1e-9 N=1.8 Rs=0.05 Cjo=15p Bv=1000)
 * ESD suppressor of the input and the pedal line: two of these back to back, cathodes together, clamp near +-7 V.
 .model DESD D(Is=1e-15 N=1 Bv=6.5 Ibv=1m Cjo=40p Rs=0.5)
-* Red LED: 1.5 V at 1 mA, 1.7 V at 20 mA (vactrol sheet: 1.65 V typical at 20 mA); the same for the two 3 mm LEDs
-* that limit the tremolo oscillator.
+* The vactrol's LED: 1.5 V at 1 mA, 1.7 V at 20 mA (its sheet: 1.65 V typical at 20 mA).
 .model DLED D(Is=1e-18 N=1.7 Rs=3)
+* The two 3 mm LEDs that limit the tremolo oscillator: Lite-On LTL-4221N, 2.0 V at 20 mA (its sheet, figure 2).
+.model DLEDR D(Is=1.05e-17 N=2.01 Rs=8.5)
 * 2N3904, with the reverse breakdown of its base-emitter junction (rated 6 V, taken as 8 V) as a separate diode.
 .subckt Q2N3904 C B E
 .model QN NPN(Is=6.7f Bf=200 Vaf=74 Ikf=0.08 Rb=10 Rc=1 Cje=4.5p Cjc=3.5p Tf=400p)
@@ -31,7 +32,9 @@ Bc L1 L2 I = v(L1,L2)/max(100, v(r))
 *
 * Reverb tank 4FB2A1C: a coil in, a coil out (distributor's table: 1475 ohm and 2250 ohm at 1 kHz, 200 ohm DC each,
 * 2 mA nominal drive, about 6.5 mV out). No springs: the output follows the drive without delay or decay, which is
-* right for levels and wrong for sound. Both commons are joined at the tank's chassis (type "A").
+* right for levels and wrong for sound. Both commons are joined at the tank's chassis (type "A"). C2 (winding and cable)
+* is assumed: it makes the coil resonate at 15 kHz. The noise hardly depends on it: 0.75 to 0.88 mV at the loudspeaker for
+* 100 to 1000 pF or a lossy core.
 .subckt TANK_4FB2A1C INH ING OUTH OUTG
 V1 INH a 0
 R1 a b 200

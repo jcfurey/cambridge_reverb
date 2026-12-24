@@ -2,11 +2,11 @@
 """Quick tests of the layout tools and of the build chain -- of the places where a mistake would not
 show by itself: a link through foreign copper, a ring that stays, a chain that reports success.
 
-    python3 kicad/gen/selftest.py                # all of them, about 1 1/2 minutes
+    python3 kicad/gen/selftest.py                # all of them, about 3 minutes
     python3 kicad/gen/selftest.py rings necks    # only these;  --list shows the names
 
 One line per test; exit code 1 when one fails. Run it after a change to one of the tools, before the
-quarter of an hour that build.sh takes. No autorouter, no window, and nothing in the tree is touched:
+ten minutes to an hour that build.sh takes. No autorouter, no window, and nothing in the tree is touched:
 the tools work on small boards made here (four layers, the rules of the SMD board next to them) and on a
 freshly generated board in the temporary folder, the shell scripts on a tree of stand-ins.
 Not tested here: the circuit and the finished boards (verify.py), and the checks of verify.py
@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); KICAD = os.path.dirname(HERE); sys.path.insert(0, HERE)
 import pcbnew
 import route_board, finish_routes as fr, stitch, tidy_tracks as tidy
+from track_graph import closest
 
 F, IN1, IN2, B = pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu
 MM, mm = pcbnew.FromMM, pcbnew.ToMM
@@ -136,6 +137,20 @@ def edge():
             else: assert line is None, f"{b.GetLayerName(layer)}: laid {40 - low:.2f} mm from the edge"
     return ", ".join(out) + "; none where there is less room"
 
+@test
+def room():
+    """a link with amperes keeps its distance to signal copper, and may be necked down only where nothing but signal current can flow"""
+    m = Mini("room"); m.part("BR1", ("VRAW", 10, 20), drill=1.5, size=3.0); m.part("C_main", ("VRAW", 40, 20), drill=1.5, size=3.0); m.part("X3", ("QE", 25, 5)); m.track("QE", F, (25, 5), (25, 18.7)); m.track("QE", IN2, (25, 5), (25, 18.7)); m.via("QE", 25, 6)
+    pcb = m.save(); left = fr.finish(pcb); assert left == (0, 0), f"left {left}"      # (straight on it would be 0.3 mm from the signal: enough for the net classes, not for the rule hc_to_signal)
+    near = min(closest((x, y), (x2, y2), (25, 5), (25, 18.7))[0] for what, _, x, y, x2, y2 in copper(pcb, "VRAW") if what == "PCB_TRACK") - 0.75 - 0.25; out = []
+    for end in ("C_main", "TP_VRAW"):              # a gate 1.55 mm wide: with 0.4 mm on both sides room for 0.5 mm, not for 0.8 or 1.5
+        m = Mini("gate_" + end); m.no_vias(1, 1, 49, 39); m.part("BR1", ("VRAW", 10, 20), drill=1.5, size=3.0); m.part(end, ("VRAW", 40, 20)); m.part("X3", ("QE", 25, 3), ("QE", 25, 37), drill=0.8, size=1.6, inner=True)
+        for layer in (F, IN2): m.track("QE", layer, (25, 3), (25, 20 - 0.775 - 0.25)); m.track("QE", layer, (25, 20 + 0.775 + 0.25), (25, 37))
+        m.track("QE", F, (25, 3), (46, 3), (46, 37), (25, 37)); pcb = m.save(); was = copper(pcb, "VRAW"); left = fr.finish(pcb); w = min((mm(t.GetWidth()) for t in pcbnew.LoadBoard(pcb).GetTracks() if t.GetNetname() == "VRAW"), default=0)
+        if end == "C_main": assert left == (1, 0) and copper(pcb, "VRAW") == was, f"{end}: left {left}, {w} mm wide"
+        else: assert left == (0, 0) and w == 0.5, f"{end}: left {left}, {w} mm wide"
+    return f"{near:.2f} mm from the signal; through a gap for 0.5 mm: a test point gets its link, the reservoir capacitor does not"
+
 # ---- the star of the power ground, and everything after the router in one go ---------------
 def star_board(name):
     m = Mini(name, 60, 40)
@@ -156,6 +171,7 @@ def star():
         out = [p.communicate()[0] for p in P]; assert [p.returncode for p in P] == [0, 0], f"{tool}: exit {[p.returncode for p in P]}: {out[0][-400:]}"
         assert open(boards[0], "rb").read() == open(boards[1], "rb").read(), f"{tool}: two runs, two results"
     b = pcbnew.LoadBoard(pcb); assert drc(pcb) == (0, [], 0) and b.FindNet("PGND_CT") is None, f"DRC {drc(pcb)}"
+    unused = [f"{fp.GetReference()}.{p.GetNumber()}" for fp in b.GetFootprints() for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and not p.GetRemoveUnconnected()]; assert not unused, f"unused copper on the inner layers: {unused}"
     ct, rest = ("C103.2", "C104.2", "JP_BR.2"), ("C_main.2", "J_SPK.1", "J_SPK.2"); assert len(joined(b, "T1.2", *ct, *rest)) == 6
     run = [t for t in b.GetTracks() if t.GetNetname() == "PGND" and t.IsLocked()]; wide = [mm(t.GetWidth()) for t in run]; hub = pad(b, "C_main.2").GetPosition()
     last, = [t for t in run if hub in (t.GetStart(), t.GetEnd())]; b.Delete(last)      # without the last stretch the two sides must have nothing in common
@@ -164,6 +180,29 @@ def star():
     solid = [(mm(q.x), mm(q.y)) for t in b.GetTracks() if t.GetNetname() != "GND" for q in (t.GetStart(), t.GetEnd(), (t.GetStart() + t.GetEnd()) / 2)] + [(mm(p.GetPosition().x), mm(p.GetPosition().y)) for fp in b.GetFootprints() for p in fp.Pads()]
     far = max(min(math.dist((x, y), v) for v in G) for x in range(28, 57) for y in range(4, 37) if min(math.dist((x, y), s) for s in solid) > 4); assert far <= 6.1 and any(math.dist((18.75, 27.5), v) < 1 for v in G), f"free copper {far:.1f} mm from the next ground via, or a gap in the grid not filled"
     return f"run {got[1]:g} mm, {min(wide):g} mm wide, the only copper the two sides share; {len(G)} ground vias, none further than {far:.1f} mm; two runs identical"
+
+# ---- traces that disturb each other -----------------------------------------------------
+@test
+def apart():
+    """two nets that disturb each other are pulled apart, from track to track and from track to pad; where there is no other way nothing changes"""
+    ask = f"""import sys; sys.path.insert(0, {HERE!r}); import math, pull_apart as p, pcbnew
+def audit(pcb):      # stand-in for the circuit: the pair counts by its capacitance alone, the goal is MOST pF
+    c = sum(p.xt.coupling(pcbnew.LoadBoard(pcb)).get(("QA", "QB"), {{}}).values()); dB = dict(dB=p.GOAL + 20 * math.log10(max(c, 1e-6) / MOST)); return dict(rows=[dict(a="QA", b="QB", pF=c, std=dB, hot=dB)])
+p.xt.audit = audit; MOST = float(sys.argv.pop(1)); p.main()"""
+    def pF(pcb): import crosstalk_audit; return sum(crosstalk_audit.coupling(pcbnew.LoadBoard(pcb)).get(("QA", "QB"), {}).values())
+    def run(name, build, share, want):
+        m = Mini(name); build(m); pcb = m.save(); assert drc(pcb) == (0, [], 0), f"{name}: DRC {drc(pcb)} to begin with"
+        was, old = pF(pcb), open(pcb, "rb").read(); r = subprocess.run([sys.executable, "-B", "-c", ask, str(was * share), "--in", pcb], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); now = pF(pcb)
+        assert r.returncode == want and drc(pcb) == (0, [], 0), f"{name}: exit {r.returncode}, {was:.4f} -> {now:.4f} pF, DRC {drc(pcb)}: {r.stdout[-300:]}"
+        if want: assert open(pcb, "rb").read() == old and "left: QA - QB" in r.stdout, f"{name}: the board has changed"
+        else: assert now <= was * share, f"{name}: {was:.4f} -> {now:.4f} pF"
+        return f"{was:.4f} -> {now:.4f} pF"
+    def beside(m): m.part("X1", ("QA", 5, 20), ("QA", 45, 20)); m.part("X2", ("QB", 5, 25), ("QB", 45, 25)); m.track("QA", F, (5, 20), (45, 20)); m.track("QB", F, (5, 25), (9.2, 20.8), (40.8, 20.8), (45, 25))
+    def round_a_pad(m): m.part("X1", ("QA", 5, 20), ("QA", 45, 20)); m.part("X2", ("QB", 25, 17.5), drill=1.0, size=2.0); m.track("QA", F, (5, 20), (45, 20))      # (no track of QB at all)
+    def corridor(m):
+        m.no_vias(1, 1, 49, 39); m.part("X1", ("QA", 5, 20), ("QA", 45, 20)); m.part("X2", ("QB", 5, 21.2), ("QB", 45, 21.2)); m.track("QA", F, (5, 20), (45, 20)); m.track("QB", F, (5, 21.2), (8, 20.8), (42, 20.8), (45, 21.2))
+        m.part("X3", ("QC", 3, 18.7), ("QC", 47, 22.5)); m.track("QC", F, (3, 18.7), (47, 18.7), (47, 22.5), (3, 22.5), (3, 18.7))
+    return f"side by side {run('apart1', beside, 0.3, 0)}, round a pad {run('apart2', round_a_pad, 0.6, 0)}; in a corridor: reported, the file untouched ({run('apart3', corridor, 0.3, 3).split()[0]} pF)"
 
 # ---- clearing up -------------------------------------------------------------------
 @test
@@ -232,7 +271,9 @@ def answer():
     def run(*cmd):          # each in a process of its own, as in build.sh: KiCad draws other identifiers when it has loaded a board before
         open(pcb, "wb").write(placed); r = subprocess.run([sys.executable, "-B", *cmd, "--in", pcb, "--work", os.path.join(TMP, "answer", "work")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         assert r.returncode == 0, r.stdout[-400:]; return open(pcb, "rb").read()
-    first = run("-c", stand_in); got = copper(pcb, "GUITAR_IN"); assert drc(pcb) == (0, [], 0) and [t[0] for t in got] == ["PCB_TRACK"] * 3 + ["PCB_VIA"] * 2, f"DRC {drc(pcb)}, {got}"
+    told = lambda: re.findall(r"\(via_costs (\d+)\)", open(os.path.join(TMP, "answer", "work", "board.dsn")).read())
+    run("-c", stand_in, "--via-cost", "40"); assert set(told()) == {"40"}, f"--via-cost 40: the router is told {told()}"
+    first = run("-c", stand_in); assert set(told()) == {"60"}, told(); got = copper(pcb, "GUITAR_IN"); assert drc(pcb) == (0, [], 0) and [t[0] for t in got] == ["PCB_TRACK"] * 3 + ["PCB_VIA"] * 2, f"DRC {drc(pcb)}, {got}"
     assert all(t.GetViaType() == pcbnew.VIATYPE_THROUGH for t in pcbnew.LoadBoard(pcb).GetTracks() if t.GetClass() == "PCB_VIA"), "a blind via is left"
     assert run(os.path.join(HERE, "route_board.py"), "--ses", ses) == first, "the same session read with --ses: another file"
     return "3 tracks, 2 through vias, DRC clean; twice the same file"
@@ -240,10 +281,11 @@ def answer():
 # ---- the generated board -----------------------------------------------------------------
 @functools.cache
 def generated():
-    """The SMD schematic and placed board, made twice at the same time from the sources alone; returns the two kicad folders."""
+    """The SMD schematic and placed board, made twice at the same time from the sources alone, the second time with a file more in the footprint library; returns the two kicad folders."""
     dirs = [os.path.join(TMP, n, "kicad") for n in ("made", "made a 2nd time")]; P = []
     for k, d in enumerate(dirs):
         shutil.copytree(KICAD, d, ignore=shutil.ignore_patterns("*.kicad_pcb", "*.kicad_sch", "*.kicad_prl", "reports", "routing", "gerbers", "golden", "*.jar", "__pycache__", "fp-info-cache"))
+        if k: lib = os.path.join(d, "footprints", "cambridge_reverb.pretty"); shutil.copy(os.path.join(lib, "VTL5C1.kicad_mod"), os.path.join(lib, "A_file_that_nobody_uses.kicad_mod"))
         cmd = " && ".join(f'"{sys.executable}" -B gen/{t}.py --profile smd' for t in ("gen_kicad", "gen_pcb"))
         P.append(subprocess.Popen(cmd, shell=True, cwd=d, env=dict(os.environ, PYTHONHASHSEED=str(k + 1)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
     out = [p.communicate()[0] for p in P]; assert [p.returncode for p in P] == [0, 0], "the generators failed:\n" + "\n".join(o[-600:] for o in out)
@@ -251,9 +293,9 @@ def generated():
 
 @test
 def twice():
-    """the generators write the same bytes every time, wherever the tree lies"""
+    """the generators write the same bytes every time, wherever the tree lies and whatever else is in the footprint library"""
     def files(d): return {os.path.relpath(os.path.join(r, f), d): open(os.path.join(r, f), "rb").read() for r, _, fs in os.walk(d) for f in fs if not r.startswith(os.path.join(d, "gen"))}
-    a, b = map(files, generated()); differ = sorted(f for f in a.keys() | b.keys() if a.get(f) != b.get(f)); assert not differ, f"not the same: {', '.join(differ)}"
+    a, b = map(files, generated()); differ = sorted(f for f in a.keys() | b.keys() if a.get(f) != b.get(f) and "nobody_uses" not in f); assert not differ, f"not the same: {', '.join(differ)}"
     assert "smd/cambridge_reverb_smd.kicad_pcb" in a; return f"{len(a)} files, {sum(map(len, a.values())) / 1e6:.1f} MB"
 
 @test
@@ -351,7 +393,7 @@ def chain():
     files = {G + "build.sh": open(os.path.join(HERE, "build.sh")).read(), G + "check.sh": 'echo "new" > kicad/reports/smd-drc.json; [ "${FAIL:-}" != "check${2:-}" ]\n', "bin/kicad-cli": KICAD_CLI, "bin/ngspice": "#!/bin/sh\n", "tmp/x": "", "spice/x.cir": "", "README.md": "",
              "fake/numpy.py": "", "fake/scipy/__init__.py": "", "fake/scipy/ndimage.py": "", "fake/PIL/__init__.py": "", "fake/PIL/ImageFont.py": "", "fake/pcbnew.py": "def GetBuildVersion(): return '8.0.9'\n",
              pcb: "old\n", pcb[:-3] + "pro": "old\n", pcb[:-3] + "dru": "old\n", "bom/bom-smd.csv": "old\n", ZIP: "old\n", **{R + f: "old\n" for f in ("smd-erc.rpt", "smd-drc.json", "crosstalk-smd.md", "rf-smd.md", "verify-smd.txt")}}
-    for t in ("gen_kicad", "gen_pcb", "gen_bom", "route_board", "finish_routes", "pull_apart", "stitch", "tidy_tracks", "crosstalk_audit", "rf_audit", "fab_jlcpcb", "verify", "gate", "layout_checks"): files[G + t + ".py"] = STAND_IN
+    for t in {"gate", "layout_checks", *re.findall(r"kicad/gen/(\w+)\.py", files[G + "build.sh"])}: files[G + t + ".py"] = STAND_IN
     def state(d): return {f: open(os.path.join(d, f)).read() for f in (os.path.relpath(os.path.join(r, f), d) for r, _, fs in os.walk(d) for f in fs) if not f.startswith(("kicad/routing", "tmp", "fake"))}
     def case(want, words, *args, **env):
         d = tree("chain", files); was = state(d); rc, said = shell(d, G + "build.sh", "smd", *args, **env); now = state(d); what = " ".join((*args, *(f"{k}={v}" for k, v in env.items()))) or "no fault"
@@ -359,11 +401,12 @@ def chain():
         assert os.listdir(os.path.join(d, "tmp")) == ["x"], f"{what}: left in the temporary folder"
         return was, now, what
     was, now, _ = case(0, ("ROUTED", "built and verified", "zip: x-gerbers-NOT-VERIFIED.zip")); assert now[pcb] == "new\nnew\n" and now[ZIP] == "new\n" and NOT not in now and "old\n" not in [now.get(R + f) for f in ("smd-drc.json", "verify-smd.txt")], now
-    early = [("schematics", "gen_kicad"), ("placement", "gen_pcb"), ("parts lists", "gen_bom"), ("rules, before routing", "check--placed"), ("autoroute", "route_board"), ("close the open links", "finish_routes"), ("pull traces apart", "pull_apart"), ("stitch the grounds", "stitch"), ("tidy the tracks", "tidy_tracks")]
+    early = [("schematics", "gen_kicad"), ("Class-A sheet", "gen_classa"), ("placement", "gen_pcb"), ("parts lists", "gen_bom"), ("rules, before routing", "check--placed"), ("autoroute", "route_board"), ("close the open links", "finish_routes"), ("pull traces apart", "pull_apart"), ("stitch the grounds", "stitch"), ("tidy the tracks", "tidy_tracks")]
     for stage, tool in early:
         was, now, what = case(1, ("STOPPED at: " + stage, "Nothing in this tree has changed"), FAIL=tool); assert now == was, f"{what}: changed {[f for f in now if now[f] != was.get(f)]}"
     was, now, what = case(1, ("STOPPED at: routing: 2 open", "via cost 70 is not good enough"), FAIL="finish_routes", CODE="3", LINKS="2"); assert now == was, what
     late = [("part names", "names"), ("rules, finished board", "check"), ("crosstalk audit", "crosstalk_audit"), ("RF audit", "rf_audit"), ("order package", "fab_jlcpcb"), ("gate", "verify")]
+    new = [n for n in re.findall(r'\bstage (?:-l )?"([^"]+)"', files[G + "build.sh"]) if not n.startswith((*(n for n, _ in early + late), "rules, the board as it is"))]; assert not new, f"build.sh has stages that this test lets nothing go wrong in: {new}"
     for stage, tool in late:
         was, now, what = case(1, ("ROUTED", "STOPPED at: " + stage, "not verified"), FAIL=tool); assert now[pcb].startswith("new") and ZIP not in now and (NOT in now) == (tool in ("fab_jlcpcb", "verify")), f"{what}: {[f for f in now if f.startswith('production')]}"
         assert not [f for f, t in now.items() if f.startswith(R) and t == "old\n" and f != R + "smd-erc.rpt"], f"{what}: a report of the old board is left"
@@ -371,8 +414,21 @@ def chain():
     was, now, what = case(1, ("STOPPED at: rules, the board as it is",), "--no-route", FAIL="check"); assert now == was, what
     return f"{len(early) + len(late) + 3} faults, each named; before the board is complete nothing changes, after it only a NOT-VERIFIED Gerber file"
 
+@test
+def decks():
+    """spice/run_all.sh: exit 0 and a results file only for a deck without an error; every other deck is named, with what ngspice said"""
+    deck = "* a divider\nV1 a 0 DC 10\nR1 a b 1k\nR2 b 0 1k\n.control\nop\n{0}\nlet out = v(b)\nprint out\nquit\n.endc\n.end\n"; run_all = open(os.path.join(HERE, "..", "..", "spice", "run_all.sh")).read(); out = []
+    for name, line, want, words in (("good", "", 0, "1 decks run"), ("measure", "tran 1u 1m\nmeas tran x when v(b)=99", 1, "failed"), ("vector", "let y = v(nothing)", 1, "not available"), ("silent", "quit", 1, "the deck printed no result")):
+        d = tree("decks", {"spice/run_all.sh": run_all, f"spice/{name}.cir": deck.format(line)}); r = subprocess.run(["bash", "spice/run_all.sh", "--decks"], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        t = open(os.path.join(d, "spice", "results", name + ".txt")).read(); assert r.returncode == want and words in r.stdout and (f"FAILED: {name}" in r.stdout) == ("!!" in t) == bool(want), f"{name}: exit {r.returncode}\n{r.stdout}\n--- {name}.txt\n{t}"
+        if name == "good": assert "out = 5.0" in t, t
+        out.append(f"{name} -> {r.returncode}")
+    d = tree("decks", {"spice/run_all.sh": run_all, "spice/good.cir": deck.format(""), "spice/results/gone.txt": "a result of a deck that is no longer there\n"}); r = subprocess.run(["bash", "spice/run_all.sh", "--decks"], cwd=d, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    assert r.returncode == 1 and "without a deck, delete them: gone.txt" in r.stdout, r.stdout; return ", ".join(out) + ", a result without a deck -> 1"
+
 def main():
     global TMP
+    if not __debug__: sys.exit("selftest.py tests with assert: run it without -O and without PYTHONOPTIMIZE")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0]); ap.add_argument("names", nargs="*", metavar="NAME", help="only these tests"); ap.add_argument("--list", action="store_true", help="show the names and end")
     a = ap.parse_args(); unknown = set(a.names) - {n for n, _ in TESTS}
     if unknown: sys.exit(f"no such test: {', '.join(sorted(unknown))}")

@@ -106,12 +106,13 @@ J_IN3       1 T FX_RET, 2 S GND
 
 # ---- reverb ------------------------------------------------------------------------------------
 # TL072, TI SLOS080W p.5: 1 OUT1, 2 IN1-, 3 IN1+, 4 V-, 5 IN2+, 6 IN2-, 7 OUT2, 8 V+
-IC1         1 OUT1 R_DRVO, 2 IN1- R_INV, 3 IN1+ DRVP, 4 V- GND, 5 IN2+ VBIAS_R, 6 IN2- SUMJ, 7 OUT2 BLEND, 8 V+ +17V   # tank driver (not inverting), summing amplifier (inverting)
+IC1         1 OUT1 R_DRVO, 2 IN1- R_INV, 3 IN1+ DRVP, 4 V- GND, 5 IN2+ MIXP, 6 IN2- SUMJ, 7 OUT2 BLEND, 8 V+ +17V   # tank driver (not inverting), summing amplifier (inverting)
 C_drymix    TONE_OUT -- DRMX
 R_drymix    DRMX -- SUMJ
 R_drvser    DRMX -- DRVP                            # 2:1 with R_drvbias (errata #46)
 R_drvbias   DRVP -- VBIAS_R
 R_drv1      R_DRVO -- R_INV
+R_mixp      VBIAS_R -- MIXP                         # no op-amp input straight on a 47 uF capacitor (errata #51)
 R_drv2      R_INV -- VBIAS_R
 C_rev1      1 + R_DRVO, 2 - TKDRV                   # + at the op-amp (half the rail), - at the tank (0 V)
 R_drv3      TKDRV -- TANK_IN

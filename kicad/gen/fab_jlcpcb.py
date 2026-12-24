@@ -4,7 +4,9 @@
     python3 kicad/gen/fab_jlcpcb.py                  # production/smd: the board JLCPCB assembles
     python3 kicad/gen/fab_jlcpcb.py --profile tht    # production/tht: bare board, all parts by hand
 
-    NAME-gerbers.zip         Gerbers (4 copper layers, mask, paste, silk, outline) + Excellon drill files
+    NAME-gerbers.zip         Gerbers (4 copper layers, mask, paste, silk, outline) + Excellon drill files. As long as the
+                             gate has not passed this board it is called NAME-gerbers-NOT-VERIFIED.zip; build.sh PROFILE
+                             --no-route makes the package, runs the gate and gives it its name
     NAME-cpl.csv             smd only: pick-and-place file in JLCPCB's format
     NAME-assembly.pdf        drawing of the parts YOU solder, with values; parts not to be fitted crossed out
     NAME-assembly-smd.pdf    smd only: the same for the parts JLCPCB places (for measuring and fault finding)
@@ -36,8 +38,7 @@ BRING_UP = "production/BRING-UP.md"        # the first tests and their order: wh
 #   SMA      C95872 M7                             K (-2.2, 0)  A (+2.2, 0): as in KiCad
 #   0805     C17414, C28233                        1 (-1.0, 0)  2 (+1.0, 0): as in KiCad
 #   1206     C1848, C50254, C170182, C7500389      1 (-1.6, 0)  2 (+1.6, 0): as in KiCad
-#   SOD-523  C20615818 H5VND5B: drawing NOT read (the library refused the request). The part works in both
-#            directions, so only lying across its pads would be wrong; the placement preview shows that.
+#   SOD-523  C20615818 H5VND5B                     pads as KiCad's at the same angle, 0.00 mm off. The part works in both directions
 # order_checks.py puts these pins on the board's pads with the finished file: a second, separate look.
 ROTATION_FIX = [(r"^SOT-23", 180), (r"^D_SMA$", 0), (r"^(R|C)_(0805|1206)_", 0), (r"^D_SOD-523$", 0)]
 
@@ -165,6 +166,10 @@ def drawing(pcb, out_pdf, title, legend, label, crossed, chips=()):
         bb = [s.GetBoundingBox() for s in shapes] + ([q.GetBoundingBox() for q in fp.Pads()] if ref in chips or not shapes else [])
         x0, x1 = min(mm(q.GetLeft()) for q in bb), max(mm(q.GetRight()) for q in bb)
         y0, y1 = min(mm(q.GetTop()) for q in bb), max(mm(q.GetBottom()) for q in bb)
+        body = [mm(q.GetCenter().x) for s, q in zip(shapes, bb) if s.GetShape() == pcbnew.SHAPE_T_CIRCLE]
+        if body and fp.GetFPIDAsString().endswith("_Vertical") and x1 - x0 > 1.5 * (y1 - y0):      # a standing resistor: the texts stand beside its body, over and
+            r = (y1 - y0) / 2; left = body[0] < (x0 + x1) / 2                                       # under the free lead, not across the circle (2.2k read like .2k)
+            x0, x1, y0, y1 = (body[0] + r, x1 + 0.9, y0 - 0.35, y1 + 0.35) if left else (x0 - 0.9, body[0] - r, y0 - 0.35, y1 + 0.35)
         cx, cy, W, H = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 0.3, y1 - y0 - 0.2
         lines = [label[ref]] if ref in chips else [ref, label[ref]]
         up = H > 1.3 * W                                      # a narrow upright part: turn the text
@@ -242,18 +247,20 @@ def table(head, rows):
     return "\n".join("| " + " | ".join(r) + " |" for r in [head, ["---"] * len(head)] + rows) + "\n"
 
 def order_options(f, assembly):
-    """(option, choice); (*) = only visible after a Gerber file is uploaded."""
-    o = [("Base Material / Layers / Dimensions", f"FR-4 / 4 / {f['w']:.0f} × {f['h']:.0f} mm"), ("PCB Qty", "5"), ("PCB Thickness", "1.6 mm"), ("PCB Color", "Green"),
-         ("Surface Finish", "LeadFree HASL (ENIG works too and costs more)"), ("Outer Copper Weight", "1 oz"), ("Inner Copper Weight (\\*)", "0.5 oz, the default"),
-         ("Layer Stackup (\\*)", "**JLC04161H-7628**, the default for 1.6 mm. The ground rules are made for its 0.21 mm prepreg: no other stack-up"),
-         ("Layer Sequence (\\*)", "L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu`"), ("Via Covering (\\*)", "Tented"),
+    """(option, choice), in the order of the page. All names stand in the public texts of the quote page (read on QUOTE_READ)."""
+    o = [("Base Material / Layers / Dimensions", f"FR-4 / 4 / {f['w']:.0f} × {f['h']:.0f} mm"), ("PCB Qty", "5"), ("Different Design / Delivery Format", "1 / Single PCB"), ("PCB Thickness", "1.6 mm"), ("PCB Color", "Green"),
+         ("Surface Finish", "LeadFree HASL (ENIG works too and costs more)"), ("Outer Copper Weight", "1 oz"), ("Inner Copper Weight", "0.5 oz, the default"),
+         ("Layer Stackup", "**JLC04161H-7628**, the default for 1.6 mm. The ground rules are made for its 0.21 mm prepreg: no other stack-up"),
+         ("Layer Sequence", "L1 = `F_Cu`, L2 = `In1_Cu`, L3 = `In2_Cu`, L4 = `B_Cu`"), ("Via Covering", "Tented"),
          ("Min via hole size/diameter", f"the class with 0.3 mm / 0.4 mm or larger, no extra charge (smallest here: {f['min_via_drill']:g} mm / {f['min_via_dia']:g} mm)"),
          ("Mark on PCB", "**Remove Mark**. (The text JLCJLCJLCJLC as a place for the order number ended in May 2026; there is none on this board)"),
          ("Electrical Test", "Flying Probe Fully Test"), ("Gold Fingers / Castellated Holes", "No / No"),
-         ("Confirm Production file", "Yes: you see their finished files first. Answer within 48 hours, after that they start on their own")]
+         ("Confirm Production file", "**Yes**, and also **\"Do not confirm automatically\"**: else they go on by themselves after 48 hours"),
+         ("Product Description", "for the customs: whatever comes nearest to an audio amplifier")]
     if assembly:
-        o += [("PCB Assembly", "on"), ("PCBA Type (\\*)", "Economic"), ("Assembly Side (\\*)", "Top Side"), ("PCBA Qty (\\*)", "2 or 5: see \"What it costs\""), ("Tooling holes (\\*)", "Added by JLCPCB"),
-              ("Confirm Parts Placement", "**Yes** ($0.45): they wait until you have approved the placement picture")]
+        o += [("PCB Assembly", "on"), ("PCBA Type", "Economic"), ("Assembly Side", "Top Side"), ("PCBA Qty", "2: nobody has tested this design yet (5 only if you want to use them all: see \"What it costs\")"), ("Tooling holes", "Added by JLCPCB"),
+              ("Parts Selection", "By Customer: the files name every part. (By JLCPCB costs a fee, and they choose)"),
+              ("Confirm Parts Placement", "**Yes** ($0.45), and also **\"Do not confirm automatically\"**: else they go on by themselves after 72 hours")]
     return table(["Option", "Choose"], [[a, b] for a, b in o])
 
 def hand_table(got):
@@ -272,7 +279,7 @@ def readme(profile, f, comps, got, bom, name):
     t = f"# Order package: {'mixed SMD/THT' if smd else 'hand-soldered (THT)'} board (`{k}`, {f['w']:.0f} × {f['h']:.0f} mm, {f['layers']} layers)\n\n"
     t += (f"Every file here, this one too, is written by {'`kicad/gen/fab_jlcpcb.py` and `gen_bom.py`' if smd else '`kicad/gen/fab_jlcpcb.py --profile tht`'}: do not edit them.\n"
           f"`python3 kicad/gen/verify.py {profile}` makes them once more and fails if one is not what the board gives now.\n"
-          f"Rebuild everything with `kicad/gen/build.sh {profile}`. A zip whose name ends in `-NOT-VERIFIED` is left by a build that failed its last check: do not order from it.\n\n")
+          f"Rebuild everything with `kicad/gen/build.sh {profile}`. A zip whose name ends in `-NOT-VERIFIED` has not passed the last check, or nobody has run it yet: do not order from it.\n\n")
     t += (f"**No board of this design has been built or measured yet.** Finish and test one (`{BRING_UP}`) before you fit parts to the others.\n\n" if smd else
           "**This is not the board that is meant to be ordered** (that is `production/smd/`): it is the same circuit on a larger board for anyone who\n"
           "wants to solder everything by hand. Nothing of it has been built or measured either.\n\n")
@@ -285,46 +292,65 @@ def readme(profile, f, comps, got, bom, name):
     files += [[f"`{name}-view-*.svg`", "`top`, `bottom` (seen from below), and each copper layer (seen from above)", "compare with JLCPCB's Gerber viewer"],
               [f"`{name}-fab-summary.json`", "Sizes, counts, KiCad version, checksums", "used by `verify.py`"]]
     t += table(["File", "What it is", "Where it goes"], files) + "\n"
-    t += (f"## Order options\n\nNames as on the public page cart.jlcpcb.com/quote on {QUOTE_READ}. (\\*) = shown only after a Gerber file is uploaded, so the wording there could\n"
-          "not be checked: go by the meaning.\n\n" + order_options(f, smd) + "\n")
+    steps = [f"Open cart.jlcpcb.com/quote and add `{name}-gerbers.zip`.", "Set the options of the table below."]
+    if smd: steps += ["Switch on \"PCB Assembly\", set its options, go on.", "Add `bom-jlcpcb.csv` and the placement file.",
+                      "List of parts: every line must be found and in stock. Leave none out.",
+                      "Placement preview: see that all parts lie on the board, nothing more. **Do not change the placement file because a part looks turned here**: JLCPCB calls this picture \"for reference only\"."]
+    steps += ["Pay. Then wait for " + ("their two e-mails" if smd else "their e-mail") + ": see \"After you have paid\"."]
+    t += "## Step by step\n\n" + "".join(f"{i}. {x}\n" for i, x in enumerate(steps, 1)) + "\n"
+    t += f"## Order options\n\nNames as on JLCPCB's page on {QUOTE_READ}; some are shown only after the zip is uploaded.\n\n" + order_options(f, smd) + "\n"
     t += (f"Holes: {f['pth']} plated pads + {f['vias']} vias, {f['npth']} unplated. Smallest track {f['min_track']:g} mm, copper 0.5 mm away from the outline: nothing that costs extra. No impedance\n"
           "control, no blind or buried vias, no via in a pad, no edge plating.\n\n")
     if smd:
         m, two = jlc_cost.model(5), jlc_cost.model(2); low = min(bom, key=lambda r: jlc_parts.SNAP[r["LCSC Part #"]]["stock"]); part = {p["lcsc"]: p for p in jlc_parts.PARTS.values()}
         n_low = jlc_cost.billed(low["LCSC Part #"], 5 * len(low["Designator"].split(",")))[0]
         alts = [f"{p['comment']}: `{p['alt'][0]}` ({p['alt'][1]})" for r in bom for p in [part[r["LCSC Part #"]]] if p["alt"]]
-        t += ("## Before you pay: three things only you can check\n\n"
-              "1. **The placement picture.** JLCPCB shows every part with its pin-1 or cathode mark.\n"
-              "   - `D1`, `D2`: cathode bar at the `K` of the silkscreen (`D1`'s cathode is on +33V5, `D2`'s on the amplifier's output). Turned round they short the supply.\n"
-              "   - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the side of the single pad.\n"
-              "   - `D_in`, `D_fst`: along their two pads; the direction does not matter.\n\n"
-              "   The angles in the placement file were worked out from JLCPCB's own library drawings (2026-12-23), except for `D_in` and `D_fst`, whose drawing\n"
-              "   could not be read. JLCPCB's engineers may ask about an angle: answer from this list.\n"
-              f"2. **Stock.** `python3 kicad/gen/jlc_parts.py --check` asks JLCPCB again. On {jlc_parts.SNAPSHOT} every line was in stock; the lowest was {low['Comment']}\n"
+        t += (f"## Before you pay: two things only you can check\n\n"
+              f"1. **Stock and part numbers.** `python3 kicad/gen/jlc_parts.py --check` asks JLCPCB again, for each line: is it the right part, is it in stock?\n   On {jlc_parts.SNAPSHOT} every line was in stock; the lowest was {low['Comment']}\n"
               f"   (`{low['LCSC Part #']}`) with {jlc_parts.SNAP[low['LCSC Part #']]['stock']} pieces, five boards need {n_low}. Replacements of the same value, size and voltage, in stock on that day:\n"
               + "".join(f"   - {a}\n" for a in alts) +
-              f"3. **The chassis.** {f['w']:.0f} × {f['h']:.0f} mm is smaller than the 190 × 115 mm of the original board, but nobody has measured the actual chassis yet (errata #9).\n\n")
+              f"2. **The chassis.** The board needs {f['w']:.0f} × {f['h']:.0f} mm, 54 mm of height with 10 mm standoffs, and behind the edge with `IC_PA` a strip of 26 × 105 mm for the heatsink,\n   which is 76 mm tall. Nobody has measured the chassis or the original board yet: `docs/07-chassis-measurement.md`.\n\n")
         t += (f"## What it costs\n\nAssembly and its parts: about **${m['total']:.0f} for five boards** at the prices of {jlc_parts.SNAPSHOT} (fees ${m['fees']:.2f}, parts ${m['parts_cost']:.2f} with JLCPCB's minimum\n"
               f"quantities and losses; `python3 kicad/gen/jlc_cost.py`). **Not included:** {jlc_cost.NOT_IN}.\n"
-              f"JLCPCB makes at least five boards but assembles as few as two of them: then about ${two['total']:.0f}. For a design that nobody has tested yet two are enough to begin with.\n"
+              f"The bare boards are about {jlc_cost.BARE} (an estimate, no quote). For an address in the USA JLCPCB also collects the import fees in advance.\n"
+              f"JLCPCB makes at least five boards but assembles as few as two of them: then about ${two['total']:.0f}. For a design that nobody has tested yet two are enough to begin with;\n"
+              f"the other three may come back with tin on their pads (they can go through the same oven), so order five if you want to use them all.\n"
               f"{len(m['by']['extended'])} of the {m['lines']} lines are \"extended\" parts (${jlc_cost.EXT_FEE} loading fee each per order): {', '.join(c for c, _, _ in m['by']['extended'])}.\n\n")
+    t += ("## After you have paid\n\nBoth files are in \"Order History\" when JLCPCB's engineers have made them. An order whose production has begun cannot be cancelled.\n\n" if smd else
+          "## After you have paid\n\nThe file is in \"Order History\" when JLCPCB's engineers have made it.\n\n")
+    t += (f"- **\"Confirm Production File\".** Download it: the pictures on the page are for reference only. The folder `ok` in it holds their Gerber files, which are what gets made.\n"
+          f"  Open them in a Gerber viewer and compare them with `{name}-view-*.svg`: outline, all four copper layers, holes, printed words.\n")
+    if smd:
+        t += ("- **\"Confirm Parts Placement\".** This, not the preview, is what the boards are assembled from. Look at each of these parts, not only at the first of a kind:\n"
+              "  - `D1`, `D2`: \"−\" (the cathode) at the `K` of the silkscreen. `D1`'s cathode is on +33V5, `D2`'s on the amplifier's output: turned round they short the supply.\n"
+              "  - `Q1`, `Q2`, `Q_rec`, `Q_trem`: the single pin on the single pad.\n"
+              "  - `D_in`, `D_fst`: along their two pads; the direction does not matter.\n\n"
+              "  If one is wrong choose \"No, modification needed\" and write what is right, for example: D1, cathode at the K. The angles in the placement file were worked out from\n"
+              "  JLCPCB's own library drawings (2026-12-23). Where file and silkscreen disagree JLCPCB follows the silkscreen, and here both say the same.\n")
+    t += "\n"
     placed = f"- **JLCPCB places {f['placements']} parts**, all on the top side: every 0805 and 1206 resistor and capacitor, the diodes `D1`, `D2`, `D_in`, `D_fst` and the transistors `Q1`, `Q2`, `Q_rec`, `Q_trem`.\n" if smd else ""
     t += ("## What JLCPCB places, and what you solder\n\n" if smd else "## What you solder\n\n") + placed
     t += (f"- **Never fitted unless you know why:** {', '.join(f'`{r}`' for r in dnp)}. The capacitors are voicing options (`kicad/PCB-NOTES.md`).\n"
           "  `JP_BR` stays **open** with a centre-tapped transformer (the original has one): fitted, it shorts half the winding (errata #26).\n"
           f"- **You solder {len(got)} parts** and the wire link{'s' if len(links) > 1 else ''} {' and '.join(f'`{r}`' for r in links)}, then the wires to the labelled pads (controls, jacks, transformer, tank,\n"
-          f"  footswitch, loudspeaker). Shopping list: `bom/bom{suffix}-grouped.csv`; one row per part with remarks: `bom/bom{suffix}.csv`.\n"
+          f"  footswitch, loudspeaker, and the inductor `L1`, which is mounted beside the board). Shopping list: `bom/bom{suffix}-grouped.csv`; one row per part with remarks: `bom/bom{suffix}.csv`.\n"
           f"  The {tps} test points take a header pin or a loop of wire if you want one.\n\n" + hand_table(got) + "\n")
     t += "Mistakes that would cost parts:\n\n"
-    t += ("- `VTL1`: pad 1 (silkscreen `K`) = LED cathode, pad 2 = anode. The Xvive part is marked LED+ at the **anode**: that lead goes to pad 2. Check with a diode tester (errata #56).\n"
-          "- `IC_PA`: tab = power ground. Insulate it from heatsink and chassis (pad **and** shoulder washer), then check with a meter.\n"
+    t += ("- `VTL1`: the lead marked `+` goes to the `+` of the silkscreen (pad 2, anode); `K` is the cathode. **Do not go by the bevelled corner of the case**: some\n"
+          "  parts have it at +, others at −. No mark, or only a coloured dot: find the anode with a diode tester first (errata #56).\n"
+          "- `LED_lim`, `LED_rate`: the shorter lead = cathode = `K`. It may be only 1 mm shorter, and the type on the list has no flat side: check with a diode tester.\n"
+          "- `F1`: one end of each clip has a narrow strip that stops the fuse. This end points outwards. Solder both clips with a fuse inserted (errata #65).\n"
+          "- `IC_PA`: tab = power ground. Insulate it from heatsink and chassis (pad **and** shoulder washer), then check with a meter. The heatsink is fastened to the chassis\n"
+          "  before the IC is soldered: the leads must not carry it.\n"
           "- `U1`: tab = +17 V. It stands free on the board and must touch nothing.\n"
-          + ("- `R_spk_rtn` is a wire link (1 mm): without it no supply rail comes up although `C_main` is charged.\n" if smd else
-             "- `R_spk_rtn` (1 mm) and `R_gnd` (0.6 mm) are wire links, one behind the other: if either is missing, no supply rail comes up although `C_main` is charged.\n")
+          + ("- `R_spk_rtn` is a wire link (1 mm copper, with an insulating sleeve: it crosses other tracks, errata #65). Without it no supply rail comes up although `C_main` is charged.\n" if smd else
+             "- `R_spk_rtn` (1 mm, with an insulating sleeve, errata #65) and `R_gnd` (0.6 mm) are wire links, one behind the other: if either is missing, no supply rail comes up although `C_main` is charged.\n")
           + "  Before the first power-up there must be 0 ohm between a `GND` test point and the `CT` pad of `T1`. Never add another ground link (errata #32).\n"
           + "- `R_27V` belongs 5 to 10 mm above the board (it gets hot if something behind it is shorted); `C_reg_in` and `C_reg_out1` are aluminium capacitors, not tantalum (errata #51).\n"
           + ("" if smd else "- `Q1`, `Q2`, `Q_rec` exist in SOT-23 only: solder them to small adapter boards first; pads 1-2-3 = drain - source - gate.\n")
           + f"- Wiring, chassis bond, mains side: `docs/03`. Heatsink: `docs/05`. The first tests, in their order: `{BRING_UP}`.\n")
+    gone = [d for d in (BRING_UP, "kicad/PCB-NOTES.md", f"bom/bom{suffix}.csv", f"bom/bom{suffix}-grouped.csv") if not os.path.exists(os.path.join(ROOT, d))]
+    if gone: raise SystemExit(f"fab_jlcpcb: the README sends the builder to {', '.join(gone)}: not there")
     return t
 
 # ---- the package ---------------------------------------------------------------------------
@@ -388,8 +414,8 @@ def main():
         print(f"NOT copied to production/{a.profile}/ -- see {out}"); sys.exit(1)
     if not a.allow_dirty:
         os.makedirs(final, exist_ok=True)
-        for n in os.listdir(out): shutil.move(os.path.join(out, n), os.path.join(final, n))
-        os.rmdir(out); print(f"package consistent -> production/{a.profile}/")
+        for n in os.listdir(out): shutil.move(os.path.join(out, n), os.path.join(final, n.replace("-gerbers.zip", "-gerbers-NOT-VERIFIED.zip")))
+        os.rmdir(out); print(f"package consistent -> production/{a.profile}/ (the zip is NOT-VERIFIED until the gate has passed: kicad/gen/build.sh {a.profile} --no-route)")
 
 if __name__ == "__main__":
     main()

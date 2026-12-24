@@ -44,8 +44,8 @@ CLASS_CLEARANCE_UM = {"tht": {"HighCurrent": 600, "HiZ": 300, "TankDrive": 800},
                       "smd": {"HighCurrent": 400, "HiZ": 250, "TankDrive": 600}}
 
 def profile_of(pcb):
-    """"smd" or "tht", from the folder the board lies in."""
-    return "smd" if os.sep + "smd" + os.sep in os.path.abspath(pcb) else "tht"
+    """"smd" or "tht", from the board's name or the folder it lies in (not from a folder further up, which is the user's)."""
+    folder, name = os.path.split(os.path.abspath(pcb)); return "smd" if os.path.basename(folder) == "smd" or "_smd." in name else "tht"
 
 def seed_ids(tool, pcb=None):
     """Make the identifiers (UUIDs) this process gives to new items repeatable: KiCad draws

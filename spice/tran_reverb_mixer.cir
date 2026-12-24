@@ -20,7 +20,8 @@ C_wetmix WET WMX 1u
 R_wetmix WMX SUMJ 30k
 R_mixfb SUMJ BLEND 180k
 C_mixfb SUMJ BLEND 33p
-XIC1B VBIAS_R SUMJ BLEND P17 0 OPAMP_RAIL
+R_mixp VBIAS_R MIXP 1k
+XIC1B MIXP SUMJ BLEND P17 0 OPAMP_RAIL
 R_trem1 BLEND TREM_OUT 10k
 R_load TREM_OUT 0 153k                                ; what follows the tremolo node
 .options noinit

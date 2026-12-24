@@ -8,8 +8,8 @@ kicad/gen/golden/ holds two references of different kinds, and verify.py uses bo
 
   <profile>.json   the accepted state, complete: every terminal's net, every value, footprint and
                    "not fitted" mark, the pads of every footprint, outline, holes, layers, copper
-                   zones, the words beside the wiring pads, net classes, design rules, severities.
-                   It notices ANY change; it cannot know whether the state it was made from is right.
+                   zones, the words beside the wiring pads, net classes, design rules, severities,
+                   the shops' numbers of the parts bought by hand. It notices ANY change; it cannot know whether the state it was made from is right.
   by_hand.txt      nets and terminals typed from the data sheets and from the purpose of each part.
                    It knows what is right; it does not know values, pads or rules.
 
@@ -18,7 +18,7 @@ reference. Not in the JSON, because they may change without changing the board's
 positions, reference texts, tracks, sheets, UUIDs, symbol graphics and electrical pin types.
 """
 import collections, json, math, os, re, sys
-from gate import HERE, Context, sexpr, child, children, write_atomic
+from gate import HERE, Context, sexpr, write_atomic
 
 DIR = os.path.join(HERE, "golden")
 def path(profile): return os.path.join(DIR, profile + ".json")
@@ -60,6 +60,7 @@ def natural(s): return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)",
 def mm(v):
     """Nanometres -> a short text in millimetres, never "-0"."""
     t = f"{v / 1e6:.3f}".rstrip("0").rstrip("."); return "0" if t in ("-0", "") else t
+JOIN = {-1: "as set elsewhere", 0: "not joined", 1: "thermal", 2: "solid", 3: "thermal if drilled"}      # pcbnew.ZONE_CONNECTION
 def lines(d): return {k: d[k] for k in sorted(d, key=natural)}
 
 def layers(pcbnew, ls):
@@ -156,9 +157,10 @@ def board_state(ctx):
     ds = b.GetDesignSettings(); zones = collections.Counter()
     for z in b.Zones():
         if not z.GetIsRuleArea():
-            for l in z.GetLayerSet().Seq(): zones[f"{z.GetNetname()} on {pcbnew.BOARD.GetStandardLayerName(l)}"] += 1
+            for l in z.GetLayerSet().Seq(): zones[f"{z.GetNetname()} on {pcbnew.BOARD.GetStandardLayerName(l)}, pads {JOIN.get(z.GetPadConnection(), '?')}, spokes {mm(z.GetThermalReliefSpokeWidth())} gap {mm(z.GetThermalReliefGap())}, clearance {mm(z.GetLocalClearance() or 0)}, no copper narrower than {mm(z.GetMinThickness())}"] += 1
     mech = {"outline": edge, "thickness": mm(ds.GetBoardThickness()), "copper layers": str(b.GetCopperLayerCount()),
-            "copper zones": sorted(k + (f" ({n} pieces)" if n > 1 else "") for k, n in zones.items())}
+            "copper zones": sorted(k + (f" ({n} pieces)" if n > 1 else "") for k, n in zones.items()),
+            "pads that join them in their own way": " ".join(sorted((f"{fp.GetReference()}.{p.GetNumber()} {JOIN.get(p.GetZoneConnection(), '?')}," for fp in b.GetFootprints() for p in fp.Pads() if p.GetZoneConnection() != -1), key=natural))}
     mech.update(lines({fp.GetReference(): f"{fp.GetFPIDAsString().split(':')[-1]} at {mm(fp.GetPosition().x)}, {mm(fp.GetPosition().y)}" for fp in b.GetFootprints() if bare(fp)}))
     said = {fp.GetReference(): sorted(t for t, _ in words(pcbnew, fp)) for fp in b.GetFootprints()}
     said["the board"] = sorted(d.GetText() for d in b.GetDrawings() if d.GetClass() == "PCB_TEXT" and d.GetLayer() == pcbnew.F_SilkS)
@@ -188,10 +190,22 @@ def project_state(ctx):
             "ERC pin conflict rows": [" ".join(map(str, r)) for r in pro["erc"].get("pin_map", [])],
             "exclusion lists": {"DRC": [str(x) for x in ds.get("drc_exclusions", [])], "ERC": [str(x) for x in pro["erc"].get("erc_exclusions", [])]}}
 
+def order_state(ctx):
+    """The shops' numbers of the parts bought by hand, beside the maker's number (hand_parts.py). They were read on the page
+    of exactly that part; no script can ask a shop whether they are right, but one that changes later, or gets onto the line
+    of another part, is noticed (TL072 and TL074 exchanged: errata #58)."""
+    import hand_parts
+    rows = [(p["mfr"], p["mpn"], p["dk"], p["lcsc"], p["alt"] + " " + p["note"]) for p in hand_parts.sheets(ctx.profile)]
+    rows += [(m[5], m[6], m[7], m[8], m[10]) for m in hand_parts.mech(ctx.profile)]; out = collections.defaultdict(list)
+    for mfr, mpn, dk, lcsc, text in rows:
+        other = re.findall(r"[\w./-]+-ND\b|\bC\d{4,}\b", text); t = f"Digi-Key {dk or '-'} | LCSC {lcsc or '-'}" + (f" | in the remarks: {', '.join(other)}" if other else "")
+        if (mpn or dk or lcsc or other) and t not in out[f"{mfr} {mpn}".strip()]: out[f"{mfr} {mpn}".strip()].append(t)
+    return {"order numbers": lines({k: " and ".join(v) for k, v in out.items()})}
+
 def state(ctx):
-    """The reference as it would be written now: what the schematic says, plus what only the board and the project have."""
+    """The reference as it would be written now: what the schematic says, plus what only the board and the project have, plus the order numbers."""
     s, b = schematic_state(ctx), board_state(ctx)
-    return {**s, **{k: v for k, v in b.items() if k not in s}, **project_state(ctx)}
+    return {**s, **{k: v for k, v in b.items() if k not in s}, **project_state(ctx), **order_state(ctx)}
 
 # ------------------------------------------------------------------------------- comparison
 def differences(want, got, sections=None):

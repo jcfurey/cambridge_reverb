@@ -150,7 +150,7 @@ def live_class(c):
 
 def snap_of(c):
     """What the snapshot keeps of a library record."""
-    return dict(stock=c.get("stockCount", 0), min=c.get("leastPatchNumber") or 1, loss=c.get("lossNumber") or 0,
+    return dict(mpn=str(c.get("componentModelEn")), package=str(c.get("componentSpecificationEn")), stock=c.get("stockCount", 0), min=c.get("leastPatchNumber") or 1, loss=c.get("lossNumber") or 0,
                 price=[[t["startNumber"], t["productPrice"]] for t in sorted(c.get("componentPrices") or [], key=lambda t: t["startNumber"])])
 
 def main():
@@ -188,7 +188,9 @@ def main():
     print(f"{len(PARTS)} lines: {n['basic']} basic, {n['preferred']} preferred-extended (no fee), {n['extended']} extended")
     if a.check:
         print("live check:", "all parts in stock, classes unchanged" if not bad else f"{bad} line(s) need attention")
-    if a.save:
+    gone = sorted({n for p in PARTS.values() for n in (p["lcsc"], *(p["alt"] or ())[:1])} - set(new)) if a.save else []
+    if gone: print(f"NOT saved: JLCPCB's library has no part {', '.join(gone)}. Name another one in PARTS first; the snapshot is as it was")
+    elif a.save:
         with open(SNAPFILE, "w") as f:                 # one part per line: readable, and a small diff next time
             f.write('{"date": "%s",\n "parts": {\n' % time.strftime("%Y-%m-%d", time.gmtime()))
             f.write(",\n".join(f'  "{k}": {json.dumps(new[k])}' for k in sorted(new, key=lambda k: int(k[1:]))) + "\n}}\n")

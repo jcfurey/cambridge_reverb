@@ -6,7 +6,7 @@ POWER AMP, frequency response: LM1875 stage from PA_IN to the loudspeaker
 * loudspeaker (9 Hz at 8 ohm). The last one is outside the feedback and outside PA_OUT, so the corner at PA_OUT is not the
 * corner at the loudspeaker; both are printed.
 *   load     speaker  10 inch model of amp_parts.lib      8ohm, 4ohm  a resistor
-*            aged     8 ohm, all electrolytics 20 % low (their tolerance; C_in_pa is a film capacitor)
+*            aged     8 ohm, all electrolytics 20 % low (their tolerance; C_in_pa is film or X7R, 10 %)
 * LM1875 as a one-pole amplifier with the data sheet's 90 dB and 5.5 MHz (models/opamp1p.sub).
 
 .include models/opamp1p.sub

@@ -94,7 +94,7 @@ def listed(bad, n=4): return "; ".join(str(b) for b in bad[:n]) + (f" ... ({len(
 
 # ---- 1. the lists against the schematic -----------------------------------------------------
 def check_lists(rep, ctx):
-    import gen_bom, jlc_parts
+    import gen_bom, golden, jlc_parts
     G, (one, many) = "parts lists", bom_paths(ctx.profile)
     have = {r["ref"]: r for r in rows(one, "ref", "value", "footprint", "source", "mpn")}; net = {r: v for r, v in ctx.vals.items() if not r.startswith("#")}
     fp = {r: f.split(":")[-1] for r, f in ctx.fps.items()}
@@ -118,12 +118,15 @@ def check_lists(rep, ctx):
     need = {}
     for r, mpn in buy.items(): need[mpn] = need.get(mpn, 0) + 1
     need = {m: k // (decode(m) or {}).get("gangs", 1) for m, k in need.items()}                                          # a dual pot is one part
-    need.update({"110-93-308-41-001000": sum(net[r] == "TL072CP" for r in net), "110-93-314-41-001000": sum(net[r] == "TL074CN" for r in net), "BK/1A5601-01": 2})
+    need.update({"110-93-308-41-001000": sum(net[r] == "TL072CP" for r in net), "110-93-314-41-001000": sum(net[r] == "TL074CN" for r in net), "3517": 2})
     got = {r["mpn"]: float(r["qty"]) for r in shop}
     bad = [f"{m}: {got.get(m, 0):g} on the list, {need.get(m, 0)} needed" for m in sorted(set(got) | set(need)) if got.get(m, 0) != need.get(m, 0)]
     bad += [f"{r['mpn']}: serves {x}, which is not bought" for r in shop for x in r["refs"].split() if x not in buy]
     bad += sorted({f"alternative for {x}: {why}" for r in shop for x in r["refs"].split() if x in net for w in re.findall(r"[\w./-]+", r["alternatives"]) if decode(w) for why in [disagree(w, net[x], opens=MUST_OPEN.get(x))] if why})
     rep.add(G, not bad, f"{many}: {len(shop)} lines for the board and the controls, {sum(got.values()):g} pieces = what the schematic needs; two clips for F1, one dual pot, a socket per op-amp" if not bad else f"{many}: {listed(bad)}")
+    want, shops, name = golden.load(ctx.profile), golden.order_state(ctx), f"golden/{ctx.profile}.json"; bad = golden.differences(want, shops, list(shops))
+    rep.add(G, not bad, f"order numbers of {len(shops['order numbers'])} parts bought by hand = {name}, as read on the shops' pages (whether they are right no script can ask)" if not bad
+            else f"order numbers changed: {listed(bad)} -- if the new ones were read on the shop's page of exactly that part: golden.py --accept {ctx.profile}")
     now, _ = gen_bom.lists(ctx.profile, ctx.profile == "smd")
     old = [p for p, t in now.items() if not os.path.exists(os.path.join(ROOT, p)) or open(os.path.join(ROOT, p), newline="").read() != t]
     rep.add(G, not old, f"{', '.join(now)}: exactly what gen_bom.py writes now" if not old else f"older than the schematic or edited by hand: {old} -- run gen_bom.py --profile {ctx.profile}{' --jlc' if ctx.profile == 'smd' else ''}")
@@ -172,10 +175,14 @@ def drawn(fp, pcbnew):
         b = p.GetBoundingBox(); pads += [(x / 1e6, y / 1e6) for x in (b.GetLeft(), b.GetRight()) for y in (b.GetTop(), b.GetBottom())]
     return hull(P), hull(pads)
 
+def ends(pads):
+    """Where the leads of a lying part go into the board: its two pads, or the middle of the pads at either end (optocoupler)."""
+    n = len(pads) // 2; return [tuple(sum(v) / n for v in zip(*(q[1:3] for q in half))) for half in (pads[:n], pads[n:])]
+
 def real(p, fp, pcbnew):
     """Outlines of the part that is really bought, at its place on the board (see hand_parts.P)."""
     pads = pad_list(fp); kind, *dim = p["body"]; cx, cy = sum(q[1] for q in pads) / len(pads), sum(q[2] for q in pads) / len(pads)
-    a, b = pads[0][1:3], pads[1][1:3]; d = math.dist(a, b); ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    a, b = ends(pads) if kind == "lie" else (pads[0][1:3], pads[1][1:3]); d = math.dist(a, b); ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
     def rect(x, y, L, W): return hull([(round(x + s * L / 2 * ux - t * W / 2 * uy, 4), round(y + s * L / 2 * uy + t * W / 2 * ux, 4)) for s in (-1, 1) for t in (-1, 1)])
     if kind == "can": return [circle(cx, cy, dim[0] / 2)]
     if kind == "box": return [rect(cx, cy, *dim)]
@@ -218,7 +225,7 @@ def check_fit(rep, ctx):
                 spare = min(q[3] for q in pads) - w; holes.append((spare - (FLAT if flat else ROUND), spare, FLAT if flat else ROUND, ref, w))
             if p["body"]:
                 body[ref] = body.get(ref, []) + real(p, fp, pcbnew)
-                if p["body"][0] == "lie": lying.append(((math.dist(pads[0][1:3], pads[1][1:3]) - p["body"][1]) / 2, ref))
+                if p["body"][0] == "lie": lying.append(((math.dist(*ends(pads)) - p["body"][1]) / 2, ref))
     worst, short = max(pins), min(lying)
     bad = [f"{r} {m}: {d:.2f} mm beside the pad (allowed {t:g})" for q, d, t, r, m in sorted(pins, reverse=True) if q > 1] + [f"{r}: {d:.2f} mm between body and bend (needed {BEND})" for d, r in sorted(lying) if d < BEND]
     rep.add(G, not bad, f"leads of {len(pins)} parts on their pads, the worst is {worst[3]}: {worst[1]:.2f} mm to bend (allowed {worst[2]:g}); {len(lying)} lying parts, {short[1]} keeps {short[0]:.2f} mm of straight lead (needed {BEND})"
@@ -249,7 +256,7 @@ LIBRARY_PINS = {"MMBF5457": {"D": (1.0, -0.95), "S": (1.0, 0.95), "G": (-1.0, 0.
 def check_jlc(rep, ctx):
     import jlc_parts
     pcbnew, G = ctx.pcbnew, "order package"; out = os.path.join("production", "smd")
-    bom, cpl = rows(os.path.join(out, "bom-jlcpcb.csv"), "Designator", "Footprint", "LCSC Part #", "MPN"), rows(os.path.join(out, "cambridge_reverb_smd-cpl.csv"), "Designator", "Mid X", "Mid Y", "Layer", "Rotation")
+    bom, cpl = rows(os.path.join(out, "bom-jlcpcb.csv"), "Comment", "Designator", "Footprint", "LCSC Part #", "MPN"), rows(os.path.join(out, "cambridge_reverb_smd-cpl.csv"), "Designator", "Mid X", "Mid Y", "Layer", "Rotation")
     refs = [r for row in bom for r in row["Designator"].split(",")]; line = {r: row for row in bom for r in row["Designator"].split(",")}
     placed = {fp.GetReference(): fp for fp in ctx.board.GetFootprints()
               if any(p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD for p in fp.Pads()) and not fp.GetReference().startswith("FID") and not fp.IsDNP()}
@@ -267,11 +274,15 @@ def check_jlc(rep, ctx):
         p = jlc_parts.PARTS.get((kind[r], jlc_parts.base_value(ctx.vals[r])))
         if not p or (row["LCSC Part #"], row["MPN"]) not in ((p["lcsc"], p["mpn"]), p["alt"]): bad.append(f"{r}: {row['LCSC Part #']} {row['MPN']} is not the number of jlc_parts.py for {ctx.vals[r]}")
         elif row["Footprint"] != jlc_parts.PKG[kind[r]]: bad.append(f"{r}: footprint {row['Footprint']}")
+        elif name[0] in "RC" and row["Comment"].split()[0] != ctx.vals[r].split("/")[0]: bad.append(f"{r}: the line says {row['Comment']!r}, the part is {ctx.vals[r]}")
+        # JLCPCB fits what the NUMBER stands for and does not look at the MPN: so what its catalogue answered for this number has to be that MPN
+        elif row["MPN"].lower() not in (said := jlc_parts.SNAP.get(row["LCSC Part #"], {})).get("mpn", "").lower() or row["Footprint"] not in said.get("package", ""):
+            bad.append(f"{r}: {row['LCSC Part #']} is {said.get('mpn', 'not in jlc_snapshot.json')} {said.get('package', '')} in JLCPCB's catalogue, not {row['MPN']} {row['Footprint']}")
     for (k, v), p in jlc_parts.PARTS.items():                 # what README.md offers in case a line is out of stock
         if p["alt"]:
             why = disagree(p["alt"][1], v, jlc_parts.PKG[k] if k[:3] in ("R08", "R12", "C0G", "X7R") else None, k[:3] if k[:3] in ("C0G", "X7R") else None)
             if why: bad.append("replacement: " + why)
-    rep.add(G, bool(bom) and not bad, f"each of the {len(refs)} parts: its part number, decoded, is the value, size, voltage and dielectric of the schematic, and the LCSC number is the one looked up for it" if not bad else f"wrong part in the BOM: {listed(bad)}")
+    rep.add(G, bool(bom) and not bad, f"each of the {len(refs)} parts: its part number, decoded, is the value, size, voltage and dielectric of the schematic, and JLCPCB's catalogue has that part under the LCSC number" if not bad else f"wrong part in the BOM: {listed(bad)}")
     # placement file: same parts, top side, centre of the solder-paste pads, pins on their pads
     names = [r["Designator"] for r in cpl]
     ok = sorted(names) == sorted(placed) and {r["Layer"] for r in cpl} == {"Top"}
@@ -324,7 +335,7 @@ def plain(name, data):
 def check_package(rep, ctx):
     import fab_jlcpcb
     pcbnew, G = ctx.pcbnew, "order package"; p = ctx.profile; folder = os.path.join(ROOT, "production", p); name = fab_jlcpcb.BOARDS[p][1]
-    here = sorted(os.listdir(folder)) if os.path.isdir(folder) else []; zips = [n for n in here if n.endswith(".zip")]; redo = f"run fab_jlcpcb.py --profile {p}"
+    here = sorted(os.listdir(folder)) if os.path.isdir(folder) else []; zips = [n for n in here if n.endswith(".zip")]; redo = f"run build.sh {p} --no-route"
     if len(zips) != 1 or not zips[0].startswith(name + "-gerbers"):           # (build.sh calls it ...-NOT-VERIFIED.zip until this script has passed)
         rep.add(G, False, f"production/{p}/ must hold exactly one zip, {name}-gerbers.zip; there is {zips or 'none'} -- {redo}"); return
     zf = zipfile.ZipFile(os.path.join(folder, zips[0])); have = {n: zf.read(n) for n in zf.namelist()}
@@ -381,6 +392,92 @@ def check_package(rep, ctx):
         rep.add(G, bool(rest) and not old and not extra, f"the other {len(rest)} files of production/{p}/ (drawings, pictures, README, summary{', placement file' if p == 'smd' else ''}) are of this board too" if rest and not old and not extra
                 else f"production/{p}/: older than the board, edited or missing: {old}; does not belong there: {extra} -- {redo}")
 
+def check_copper(rep, ctx):
+    """The zip on its own, as the board house's electrical test sees it: copper drawn from the Gerber files, joined by the holes of
+    PTH.drl, against the nets of the schematic. check_package compares with a second export by the SAME script: what that script
+    does wrong (a layer in the other one's file, no part names, a plot option) is in both. Here nothing of it is used."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
+    pcbnew, b = ctx.pcbnew, ctx.board; folder = os.path.join(ROOT, "production", ctx.profile); PX, M = 0.04, 2.0      # mm per pixel; margin
+    zips = [n for n in sorted(os.listdir(folder)) if n.endswith(".zip")] if os.path.isdir(folder) else []
+    if len(zips) != 1: rep.add("order package", False, "the copper of the Gerber files was not looked at: there is not exactly one zip, see above"); return
+    zf = zipfile.ZipFile(os.path.join(folder, zips[0])); names = zf.namelist()
+    ends = ("F_Cu.gtl", "In1_Cu.g2", "In2_Cu.g3", "B_Cu.gbl"); text = lambda e: "".join(zf.read(n).decode() for n in names if n.endswith("-" + e))
+    box = b.GetBoardEdgesBoundingBox(); size = [int((v / 1e6 + 2 * M) / PX) for v in (box.GetWidth(), box.GetHeight())]; P = lambda x, y: ((x + M) / PX - 0.5, (y + M) / PX - 0.5)
+    double = sorted({n for n in names if names.count(n) > 1} | {n for n in names if sum(m.endswith(n[n.rfind("-"):]) for m in names) > 1})
+    def draw(t):
+        """Copper of one file as a picture, and the points it names. Only what fab_jlcpcb.py writes is understood; anything else stops the check."""
+        im = Image.new("1", size); d = ImageDraw.Draw(im); pts = set(); x = y = 0.0; now, area, kind = None, None, 1
+        if "%FSLAX46Y46*%" not in t or "%MOMM*%" not in t or re.search(r"%LPC|^G0[23]", t, re.M): raise ValueError("a Gerber command this check does not know")
+        tools = {n: (k, [float(v) for v in a.split("X")]) for n, k, a in re.findall(r"%ADD(\d+)([A-Za-z]+),([^*]*)\*%", t)}
+        def line(x0, y0, x1, y1, r):
+            for u, v in ((x0, y0), (x1, y1)): (u, v), q = P(u, v), r / PX; d.ellipse([u - q, v - q, u + q, v + q], fill=1)
+            l = math.dist((x0, y0), (x1, y1))
+            if l: u, v = (y0 - y1) / l * r, (x1 - x0) / l * r; d.polygon([P(x0 + u, y0 + v), P(x1 + u, y1 + v), P(x1 - u, y1 - v), P(x0 - u, y0 - v)], fill=1)
+        def flash(x, y, k, v):
+            if k == "C": return line(x, y, x, y, v[0] / 2)
+            if k == "O": r = min(v[:2]) / 2; return line(x - v[0] / 2 + r, y - v[1] / 2 + r, x + v[0] / 2 - r, y + v[1] / 2 - r, r)
+            if k not in ("R", "RoundRect"): raise ValueError(f"a Gerber aperture this check does not know: {k}")
+            r, c = (v[0], [(v[i], -v[i + 1]) for i in (1, 3, 5, 7)]) if k == "RoundRect" else (0.0, [(i * v[0] / 2, j * v[1] / 2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            d.polygon([P(x + i, y + j) for i, j in c], fill=1); [line(x + i, y + j, x + e, y + f, r) for (i, j), (e, f) in zip(c, c[1:] + c[:1]) if r]
+        for w in re.findall(r"^(G36|G37|D\d\d+|(?:G01)?(?:X-?\d+)?(?:Y-?\d+)?(?:D0[123])?)\*", t, re.M):
+            if w == "G36": area = []
+            elif w == "G37": [d.polygon([P(*q) for q in c], fill=1) for c in area if len(c) > 2]; area = None
+            elif re.fullmatch(r"D\d\d+", w) and int(w[1:]) > 9: now = tools[w[1:]]
+            else:
+                u, v, k = re.fullmatch(r"(?:G01)?(?:X(-?\d+))?(?:Y(-?\d+))?(?:D0([123]))?", w).groups()
+                if not (u or v or k): continue
+                x0, y0 = x, y; x = int(u) / 1e6 if u else x; y = -int(v) / 1e6 if v else y; kind = int(k) if k else kind; pts.add((round(x, 2), round(y, 2)))
+                if area is not None: area.append([(x, y)]) if kind == 2 else area[-1].append((x, y))
+                elif kind == 3: flash(x, y, *now)
+                elif kind == 1 and now[0] == "C": line(x0, y0, x, y, now[1][0] / 2)
+                elif kind == 1: raise ValueError(f"a track drawn with a Gerber aperture {now[0]}")
+        return np.array(im), pts
+    # a. what hangs together. Pieces of copper of all layers are numbered through; a hole joins those it goes through
+    link, first, label, points = [], [], [], []
+    for e in ends: im, pts = draw(text(e)); l, n = ndimage.label(im); first.append(len(link)); link += range(len(link), len(link) + n + 1); label.append(l); points.append(pts)
+    def root(i):
+        while link[i] != i: i = link[i]
+        return i
+    at = lambda x, y: tuple(int(round(v)) for v in P(x, y)); around = lambda x, y: [(round(x + i / 100, 2), round(y + j / 100, 2)) for i in (0, -1, 1) for j in (0, -1, 1)]; hole = {}
+    for x, y, dia in holes_of(text("PTH.drl")):
+        i, j = at(x, y); q = int(dia / 2 / PX) + 4; dy, dx = np.mgrid[-q:q + 1, -q:q + 1]; ring = np.abs(np.hypot(dy, dx) - dia / 2 / PX - 1.2) < 0.8
+        met = [first[k] + int(s) for k, l in enumerate(label) for s in np.unique(l[j + dy[ring], i + dx[ring]]) if s]
+        for m in met[1:]: link[root(m)] = root(met[0])
+        if met: hole[round(x, 2), round(y, 2)] = met[0]
+    nets, piece, bad, n = ctx.net.pins, {}, [], 0
+    for fp in b.GetFootprints():
+        for q in fp.Pads():
+            net = nets.get((fp.GetReference(), q.GetNumber()))
+            if net is None or q.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH: continue
+            x, y = q.GetPosition().x / 1e6, q.GetPosition().y / 1e6; i, j = at(x, y); s = label[0][j, i]
+            k = next((hole[h] for h in around(x, y) if h in hole), None) if q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH else first[0] + int(s) if s else None; n += 1
+            if k is None: bad.append(f"{fp.GetReference()}.{q.GetNumber()} has no copper"); continue
+            piece.setdefault(net, {}).setdefault(root(k), []).append(f"{fp.GetReference()}.{q.GetNumber()}")
+    whose = {}
+    for net, parts in piece.items():
+        if len(parts) > 1: bad.append(f"{net} is open at {min(parts.values(), key=len)[:3]}")
+        for r in parts: whose.setdefault(r, []).append(net)
+    bad += [" and ".join(v) + " are one piece of copper" for v in whose.values() if len(v) > 1]
+    rep.add("order package", n > 300 and not bad, f"the Gerber copper by itself, joined by the holes of PTH.drl: {n} pads hang together in {len(whose)} nets as the schematic has them, no open connection, no short" if n > 300 and not bad
+            else f"the Gerber copper is not the schematic: {listed(bad, 6)}")
+    # b. each layer in its own file, and the part names printed
+    near = lambda S, x, y: any(q in S for q in around(x, y)); lost, n = [f"twice in the zip: {d}" for d in double], 0
+    for l, S in zip((pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu), points):
+        q = [v for t in b.GetTracks() if t.GetClass() == "PCB_TRACK" and t.GetLayer() == l for v in (t.GetStart(), t.GetEnd())]
+        for z in b.Zones():
+            if not z.GetIsRuleArea() and z.IsOnLayer(l): f = z.GetFilledPolysList(l); q += [f.Outline(i).CPoint(j) for i in range(f.OutlineCount()) for j in range(f.Outline(i).PointCount())]
+        off = sum(not near(S, v.x / 1e6, v.y / 1e6) for v in q); n += len(q)
+        if off or not q: lost.append(f"{off} of {len(q)} track ends and corners of {b.GetLayerName(l)} are not in its file")
+    ink = [(int(x) / 1e6, -int(y) / 1e6) for x, y in re.findall(r"^X(-?\d+)Y(-?\d+)D0[12]\*", text("F_Silkscreen.gto"), re.M)]; said = 0
+    for fp in b.GetFootprints():
+        t = fp.Value() if fp.GetReference().startswith("TP_") else fp.Reference()
+        if not t.IsVisible(): continue
+        r = t.GetBoundingBox(); said += 1
+        if sum(r.GetLeft() <= x * 1e6 <= r.GetRight() and r.GetTop() <= y * 1e6 <= r.GetBottom() for x, y in ink) < 2 * len(t.GetText()): lost.append(f"{fp.GetReference()}: no name on the silkscreen")
+    rep.add("order package", said > 100 and not lost, f"each layer is in its own Gerber file ({n} track ends and corners of copper areas), {said} part names are printed" if said > 100 and not lost else f"Gerber files: {listed(lost, 6)}")
+
 def check_classa(rep, ctx):
     """The Class-A sheet is a study: nobody may buy or build from it (its parts would end up on the real board)."""
     d = os.path.dirname(ctx.sch); sheet = os.path.join(ROOT, "kicad", "power_amp_classa.kicad_sch")
@@ -394,4 +491,4 @@ def check_classa(rep, ctx):
 def run(rep, ctx):
     check_lists(rep, ctx); check_classa(rep, ctx); check_fit(rep, ctx)
     if ctx.profile == "smd": check_jlc(rep, ctx)
-    check_package(rep, ctx)
+    check_package(rep, ctx); check_copper(rep, ctx)

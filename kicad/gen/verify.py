@@ -20,7 +20,8 @@ mistake made there. Until errata #58 the gate said "90 of 90" to 4 in 10 of such
                    second tables in order_checks.py
   not independent  golden/<profile>.json was accepted from a generated state: it finds every CHANGE,
                    not a mistake that was there when it was accepted
-gate_selftest.py plants faults and shows which of them these checks find.
+gate_selftest.py plants faults and shows which of them these checks find. Not seen here: a change in gen_pcb.py (a part
+moved, say) after which the board has not been built again; the board is then still the one before it, checked as it is.
 
   ERC           KiCad's rule check of both schematics (this board and the Class-A sheet): 0 violations;
                 no name stands for two nets; the generator's own list of flaws in the drawing is empty
@@ -45,7 +46,15 @@ gate_selftest.py plants faults and shows which of them these checks find.
                 takes minutes, so it is not made again here) and is inside its limits
 """
 import argparse, collections, glob, hashlib, json, math, os, re, shutil, sys, tempfile
-from gate import HERE, ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic
+def options():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("profile", nargs="?", default="smd", choices=("smd", "tht"))
+    ap.add_argument("--no-spice", action="store_true", help="skip the simulations; the report file stays as it is")
+    ap.add_argument("--accept-rows", action="store_true", help="make this run's number of rows per group the expected one")
+    return ap.parse_args()
+if __name__ == "__main__" and not options().no_spice:      # before a module that does not load can end this run: the old report says "all passed"
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "reports", f"verify-{options().profile}.txt"), "w") as f: f.write("verify.py was started\nINCOMPLETE: it stopped before the first check.\n")
+from gate import ROOT, REPORTS, Report, Context, sh, sha256, quantity, result, write_atomic
 import golden, layout_checks, order_checks, spice_checks
 
 ROWS = os.path.join(golden.DIR, "rows.json")
@@ -72,16 +81,16 @@ PACKAGES = {
     # tab's back face, 2 and 4 at 4.47 +/-0.23, 1.70 mm from lead to lead; 1.02 x 0.63 mm at most (errata #44)
     "TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875": P({"1": ("IN+", 0, 0), "2": ("IN-", 1.7, -4.0), "3": ("V-", 3.4, 0), "4": ("OUT", 5.1, -4.0), "5": ("V+", 6.8, 0)},
                                                         0.1, (1.02, 0.63), ("line", 3.4, -7.2)),
-    # TI SLVS044Z p.42, KCS0003B, seen with the tab behind: 1 left; 0.90 x 0.47 mm at most
-    "TO-220-3_Vertical":       P(inline(("ADJ", "OUT", "IN"), 2.54), 0.1, (0.90, 0.47), ("line", 2.54, -3.27)),
+    # ST DS0433 Rev 22 p.2 (pins, seen with the tab behind: 1 left) and table 7: 0.88 x 0.70 mm at most (TI KCS0003B: 0.90 x 0.47)
+    "TO-220-3_Vertical_D1.3mm": P(inline(("ADJ", "OUT", "IN"), 2.54), 0.1, (0.88, 0.70), ("line", 2.54, -3.27)),
     # Diodes DS39310 p.4: + ~ ~ - from the chamfered end, 3.56-4.06 mm pitch, 0.86 x 0.55 mm at most
     "Bridge_KBP_P3.81mm":      P(inline("+~~-", 3.81), 0.1, (0.86, 0.55), ("plus", "1")),
     # TI SLOS080W p.5 and p.8 (pins), 4040082 / 4040049 (0.53 x 0.25 mm)
     "DIP-8_W7.62mm":           P(dip("OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+".split()), 0.1, (0.53, 0.25), ("arc", 3.81, -0.33)),
     "DIP-14_W7.62mm":          P(dip("OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4".split()), 0.1, (0.53, 0.25), ("arc", 3.81, -0.33)),
-    # PerkinElmer p.43: LED leads at one end, 1 = cathode (where the case has its chamfered corner; Xvive's part has a mark at the
-    # ANODE instead, "LED+": errata #56), cell leads 5.08 mm apart at the other end; 0.64 mm square at most
-    "VTL5C1":                  P({"1": ("LED_K", 0, -1.27), "2": ("LED_A", 0, 1.27), "3": ("LDR_1", 15.24, -2.54), "4": ("LDR_2", 15.24, 2.54)}, 0.1, (0.64, 0.64), ("word", "K", "1")),
+    # PerkinElmer p.43: LED leads at one end, 1 = cathode. (Its case has the chamfered corner there, Xvive's at the ANODE, beside the
+    # printed LED+: the board shows no corner, only K and +, errata #56.) Cell leads 5.08 mm apart at the other end; 0.64 mm square at most
+    "VTL5C1":                  P({"1": ("LED_K", 0, -1.27), "2": ("LED_A", 0, 1.27), "3": ("LDR_1", 17.78, -2.54), "4": ("LDR_2", 17.78, 2.54)}, 0.1, (0.64, 0.64), ("word", "K", "1")),
     # onsemi MMBF5457, case 318 style 10: 1 drain, 2 source, 3 gate
     "SOT-23":                  P(sot23((("1", "D"), ("2", "S"), ("3", "G"))), 0.35, None, None),
     # onsemi MMBT3904, case 318 style 6: 1 base, 2 emitter, 3 collector. The pads carry the numbers of the TO-92 part's symbol
@@ -143,19 +152,22 @@ JLC_LIMITS = [
     ("min_text_height", 1.0, "legend height 1.0"), ("min_text_thickness", 0.15, "legend stroke 0.15"),
 ]
 # ---- words that must stand on the board beside a part, because the mistake they prevent is dangerous or expensive
-WARNINGS = {"F1": ("T1.6A",), "IC_PA": ("TAB = PGND", "MICA"), "U1": ("TAB = +17V",), "JP_BR": ("ONLY WITHOUT", "CENTRE TAP"), "D1": ("K",), "D2": ("K",)}
+WARNINGS = {"F1": ("T1.6A",), "IC_PA": ("TAB = PGND", "MICA"), "U1": ("TAB = +17V",), "JP_BR": ("ONLY WITHOUT", "CENTRE TAP"), "D1": ("K",), "D2": ("K",),
+            "LED_lim": ("K",), "LED_rate": ("K",)}
 
 # ================================================================= checks
 def some(items, n=6):
     """The first few items of a list, and how many more there are."""
     items = [str(x) for x in items]; return "; ".join(items[:n]) + (f"; and {len(items) - n} more" if len(items) > n else "")
 
-def erc(sch):
+def erc(sch, kept=None):
+    """(no violation, what to say, [the report in kicad/reports/ `kept`, when it is not what KiCad says now])"""
     with tempfile.TemporaryDirectory() as d:
         r = sh(["kicad-cli", "sch", "erc", "--severity-all", "--exit-code-violations", "-o", os.path.join(d, "erc.rpt"), sch])
         text = open(os.path.join(d, "erc.rpt")).read()
-    kinds = collections.Counter(re.findall(r"^\[(\w+)\]", text, re.M))
-    return r.returncode == 0 and not kinds, f"{sum(kinds.values())} violations" + (f" {dict(kinds)}" if kinds else "")
+    kinds = collections.Counter(re.findall(r"^\[(\w+)\]", text, re.M)); body = lambda t: t.split("\n", 1)[-1]      # (the first line has the date)
+    old = [] if kept is None or os.path.exists(kept) and body(open(kept, encoding="utf-8").read()) == body(text) else [os.path.basename(kept)]
+    return r.returncode == 0 and not kinds, f"{sum(kinds.values())} violations" + (f" {dict(kinds)}" if kinds else ""), old
 
 def drc(pcb, *options):
     with tempfile.TemporaryDirectory() as d:
@@ -164,8 +176,9 @@ def drc(pcb, *options):
         return json.load(open(os.path.join(d, "drc.json")))
 
 def check_erc(rep, ctx):
-    ok, text = erc(ctx.sch); rep.add("ERC", ok, f"this board's schematic: {text}")
-    ok, text = erc(os.path.join(ROOT, "kicad", "power_amp_classa.kicad_sch")); rep.add("ERC", ok, f"Class-A sheet (exploration only): {text}")
+    report = os.path.join(REPORTS, f"{ctx.profile}-erc.rpt"); ok, text, old = erc(ctx.sch, report)
+    rep.add("ERC", ok and not old, f"this board's schematic: {text}, as {os.path.basename(report)} says" if not old else f"this board's schematic: {text}; kicad/reports/{old[0]} says something else -- run check.sh {ctx.profile}")
+    ok, text, _ = erc(os.path.join(ROOT, "kicad", "power_amp_classa.kicad_sch")); rep.add("ERC", ok, f"Class-A sheet (exploration only): {text}")
     n = ctx.net; twice = sorted({r for r, _ in n.twice})
     rep.add("ERC", n.pins and not twice, f"{len(n.fps)} references, none of them used twice" if not twice else f"used by two symbols: {some(twice)}")
     # A net's last name part is what the board knows it by. "/Preamp/Q2D" (a label that stays on its sheet) and "Q2D" (one that
@@ -193,7 +206,10 @@ def check_drc(rep, ctx):
     c = collections.Counter((v["type"], v["severity"]) for v in d.get("violations", []))
     errs = {k[0]: n for k, n in c.items() if k[1] == "error"}; warns = {k[0]: n for k, n in c.items() if k[1] != "error"}
     un = len(d.get("unconnected_items", []))
-    rep.add("DRC", un == 0, f"{un} unconnected")
+    f = f"{ctx.profile}-drc.json"; read = lambda x: [x.get(k) for k in ("source", "violations", "unconnected_items")]      # (the kept report is made by check.sh)
+    try: same = read(json.load(open(os.path.join(REPORTS, f)))) == read(d)
+    except (OSError, ValueError): same = False
+    rep.add("DRC", un == 0 and same, f"{un} unconnected" + (f"; kicad/reports/{f} says what KiCad says now" if same else f"; kicad/reports/{f} is missing or says something else -- run check.sh {ctx.profile}"))
     rep.add("DRC", not errs, f"{sum(errs.values())} errors {errs or ''}".strip())
     silk = {k: n for k, n in warns.items() if k.startswith("silk") or "text" in k}
     rep.add("DRC", not silk, f"{sum(silk.values())} silkscreen / text warnings {silk or ''}".strip())
@@ -247,7 +263,7 @@ def check_left_out(rep, ctx):
             for p in fp.Pads():
                 if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH: p.SetRemoveUnconnected(False)
         pcbnew.SaveBoard(c.pcb, b, True); found = [v for v in drc(c.pcb)["violations"] if v["type"] in n["DRC"]]
-        own = [v for v in found if v["type"] != "lib_footprint_mismatch" or "'cambridge_reverb'" in v["description"]]
+        own = [v for v in found if v["type"] != "lib_footprint_mismatch" or "cambridge_reverb" in v["description"]]
         text = erc(c.sch)[1]; hidden = list(dict.fromkeys(f"{v['type']}: {v['description']}" for v in own)) + [f"ERC: {t}" for t in n["ERC"] if f"'{t}'" in text]
         rep.add("DRC", not hidden, f"the {sum(map(len, n.values()))} tests that the project leaves out find nothing when switched on in a copy" + (" (KiCad 8 has only the first of them)" if pcbnew.GetMajorMinorVersion() == "8.0" else "")
                 + "; every footprint equals its library's" + (f" except {len(found)} stock ones (another version of KiCad?)" if found else "") if not hidden else f"hidden by tests that are left out: {some(hidden)}")
@@ -294,6 +310,15 @@ def check_parity(rep, ctx):
     links = [r for r in both if on[r].GetPath().AsString() != n.path[r]]
     rep.add("parity", not links, "every footprint is linked to its schematic symbol (\"Update PCB from Schematic\" keeps it)" if not links
             else f"{len(links)} footprints not linked to their schematic symbol: {some(links)}")
+
+def check_source(rep, ctx):
+    """The next build starts from gen_kicad.py. A change made there and not built yet, or made in KiCad and not there, shows here and not on the next board."""
+    import gen_kicad as g
+    g.set_profile(ctx.profile); g.COMPONENTS.clear(); g.build(); C = {c["ref"]: c for c in g.COMPONENTS if not c["ref"].startswith("#")}; n = ctx.net
+    want = {(r, str(p)): net for r, c in C.items() for p, net in c["nets"].items()}
+    bad = [f"{r}.{p}: sheet {n.pins.get((r, p), 'nothing')}, gen_kicad.py {want.get((r, p), 'nothing')}" for r, p in sorted(set(want) | set(n.pins)) if want.get((r, p)) != n.pins.get((r, p))]
+    bad += [f"{r}: sheet {n.vals.get(r)} {n.fps.get(r)}, gen_kicad.py {c['value']} {c['fp']}" for r, c in sorted(C.items()) if (n.vals.get(r), n.fps.get(r)) != (c["value"], c["fp"])]
+    rep.add("parity", want and not bad, f"gen_kicad.py draws these sheets today: the same {len(want)} terminals, {len(C)} values and footprints" if want and not bad else f"the sheets are not what gen_kicad.py draws today: {some(bad)} -- run build.sh")
 
 def fit(want, got):
     """Shift and turn (no mirror image) that brings the points `want` best onto `got`: (that mapping, the largest miss)."""
@@ -371,7 +396,10 @@ def check_openings(rep, ctx):
                 tht += 1
                 if not on(pcbnew.F_Mask, pcbnew.B_Mask): bad.append(f"{at}: solder mask over the pad")
                 if not on(pcbnew.F_Cu, pcbnew.B_Cu): bad.append(f"{at}: no copper on one side")
-            if (p.GetLocalSolderMaskMargin() or 0) < 0: bad.append(f"{at}: mask opening smaller than the pad")
+            if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH: continue
+            m, s = p.GetSolderMaskExpansion(), p.GetSolderPasteMargin()          # what KiCad plots with: margins of the pad, the footprint AND the board
+            if m < 0 or (m > pcbnew.FromMM(0.05) and not golden.bare(fp)): bad.append(f"{at}: mask opening {mm(m):+g} mm on every side of the pad")
+            if p.IsOnLayer(pcbnew.F_Paste) and (s.x or s.y): bad.append(f"{at}: solder paste {mm(s.x):+g} / {mm(s.y):+g} mm on every side of the pad")
     A(smd + tht and not bad, f"all parts on the component side; {tht} plated holes open in the mask on both sides" + (f", {smd} surface pads open in mask" + " and (fiducials apart) paste" if smd else "") if not bad else some(bad))
     # the outline is a plain rectangle and an M3 hole stands 5.0 mm in from each corner: standoffs and lid are drilled to that
     e = [d for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]; pts = [(mm(q.x), mm(q.y)) for d in e for q in (d.GetStart(), d.GetEnd())]
@@ -447,7 +475,7 @@ def check_jlc(rep, ctx):
     gap = re.search(r"silk_clearance \(min ([\d.]+)mm\)", golden.custom_rules(os.path.splitext(ctx.pcb)[0] + ".kicad_dru").get("silk_to_pad", ""))
     rep.add("JLCPCB limits", gap and float(gap[1]) >= 0.15, f"silkscreen text at least {gap[1] if gap else 'no'} mm off every pad (rule silk_to_pad; JLCPCB 0.15)")
 
-CHECKS = (("ERC", check_erc), ("ERC", check_drawings), ("DRC", check_drc), ("DRC", check_rules), ("DRC", check_left_out), ("golden", check_golden), ("by hand", check_by_hand), ("parity", check_parity),
+CHECKS = (("ERC", check_erc), ("ERC", check_drawings), ("DRC", check_drc), ("DRC", check_rules), ("DRC", check_left_out), ("golden", check_golden), ("by hand", check_by_hand), ("parity", check_parity), ("parity", check_source),
           ("packages", check_packages), ("packages", check_openings), ("values", check_values), ("values", check_electrolytics), ("values", check_voltages), ("silkscreen", check_silk), ("silkscreen", check_labels), ("JLCPCB limits", check_jlc))
 MODULES = (("layout", layout_checks), ("order package", order_checks), ("SPICE", spice_checks))
 
@@ -487,11 +515,7 @@ def check_rows(rep, ctx, accept):
     return diff
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("profile", nargs="?", default="smd", choices=("smd", "tht"))
-    ap.add_argument("--no-spice", action="store_true", help="skip the simulations; the report file stays as it is")
-    ap.add_argument("--accept-rows", action="store_true", help="make this run's number of rows per group the expected one")
-    a = ap.parse_args(); ctx = Context(a.profile, spice=not a.no_spice)
+    a = options(); ctx = Context(a.profile, spice=not a.no_spice)
     head = [f"verify [{a.profile}]  (kicad/gen/verify.py)", *files(ctx), tools(ctx)]
     # a run without the simulations is not a complete one: it must not replace the committed report
     rep = Report(None if a.no_spice else os.path.join(REPORTS, f"verify-{a.profile}.txt"), head); rep.ctx = ctx

@@ -567,7 +567,10 @@ FOOTPRINTS = {
  "L":   "cambridge_reverb:Inductor_MRB_1H_Toroid",
  "D":   "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal",
  "LED": "LED_THT:LED_D3.0mm",
- "FUSE":"Fuse:Fuseholder_Clip-5x20mm_Eaton_1A5601-01_Inline_P20.80x6.76mm_D1.70mm_Horizontal",
+ # The holes for Keystone's clip, 23.11 mm over all. KiCad's footprint for the same clip from Eaton (1A5601-01) has 20.80 mm,
+ # after a table in Eaton's sheet that contradicts its own drawing: only 18.2 mm would be left between the two end stops, and
+ # the fuse is 20 mm long (errata #65). Both clips fit these holes.
+ "FUSE":"Fuse:Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal",
  # Off-board parts (panel pots, jacks, DIN, tank, speaker, transformer) are wired
  # to solder pads on the board's wiring edge, sized per Part 4: signal pads 2.0 mm
  # / 1.2 mm drill on 2.54 mm pitch, power pads (speaker, transformer) 3.0 mm /
@@ -576,8 +579,8 @@ FOOTPRINTS = {
  "NJFET":"cambridge_reverb:TO-92_Inline_Wide_D1.0mm",   # 2.54 mm pitch, 1.0 mm holes: takes the pins of a SOT-23 adapter (0.64 mm square)
  "NPN":  "cambridge_reverb:TO-92_Inline_Wide_D1.0mm",
  "ESD":  "Diode_SMD:D_SOD-523",                         # SMD board only
- "BRIDGE":"cambridge_reverb:Bridge_KBP_P3.81mm",            # KBP410G, datasheet-derived (PCB-AUDIT s1)
- "LM317":"Package_TO_SOT_THT:TO-220-3_Vertical",
+ "BRIDGE":"cambridge_reverb:Bridge_KBP_P3.81mm",            # KBP410G, drawn after its data sheet (kicad/README.md)
+ "LM317":"cambridge_reverb:TO-220-3_Vertical_D1.3mm",                # KiCad's 1.1 mm holes are too tight for ST's largest lead
  "LM1875":"cambridge_reverb:TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875",  # formed leads in two rows, as TI ships it (errata #44)
  "OPAMP8":"Package_DIP:DIP-8_W7.62mm",
  "OPAMP14":"Package_DIP:DIP-14_W7.62mm",
@@ -620,11 +623,6 @@ SMD_R_1206 = {"R_spk_bl"}                          # across the loudspeaker: 0.1
 # capacitor values that are JLCPCB BASIC parts in 0805 (and not in 1206): C0G 33 pF / 100 pF /
 # 2.2 nF, and the 100 nF 100 V X7R -- see jlc_parts.py. Everything else stays 1206.
 SMD_C_0805 = {"33pF", "100pF", "2.2nF", "100nF/100V"}
-SMD_C_1210 = set()                                 # (1210 no longer used: every SMD C is 1206, JLC basic library)
-def _nf(value):
-    m = re.match(r'(\d+(?:\.\d+)?)\s*(pF|nF|uF)', value)
-    if not m: return None
-    return float(m.group(1)) * {"pF": 1e-3, "nF": 1.0, "uF": 1e3}[m.group(2)]
 def footprint_smd(libsym, ref, value):
     if ref in SMD_KEEP_THT or ref in FP_BY_REF: return None
     if libsym == "R":
@@ -783,8 +781,8 @@ def build():
     s.comp("BRIDGE","BR1","KBP410G",32,24,{"1":"VRAW","2":"AC1","3":"AC2","4":"BR_NEG"},t="br")  # KBP pin order + ~ ~ -
     s.node("VRAW",32,20)
     s.comp("LINK","JP_BR","no-CT link (opt)",32,31,{"1":"BR_NEG","2":"PGND"},270)   # OPEN for a centre-tapped T1 (default); fit for a single 24 V winding and leave the CT pad empty
-    # F1 carries the charging PULSES, not the average: 1.1 A rms at full sine power and 1.35 A rms
-    # overdriven, 1.2 and 1.5 A with 132 V mains (spice/results/full_amp.txt) -- a T1A fuse sat
+    # F1 carries the charging PULSES, not the average: 1.1 A rms at full sine power and 1.4 A rms
+    # overdriven into a loudspeaker, 1.2 and 1.6 A with 132 V mains (spice/results/full_amp.txt) -- a T1A fuse sat
     # above its rating there, T1.6A carries it. It clears a hard short at once, but it is no overload
     # protection: it holds 1.5 x its rating = 2.4 A for an hour (163 % of the winding's rating) and is
     # only sure to open at 2.1 x = 3.36 A (228 %; Littelfuse 218 data sheet) -- errata #33.
@@ -830,11 +828,12 @@ def build():
     else:
         s.comp("R","R_reg2","3k",36,60,{"1":"ADJ17","2":"GND"},270)
     # aluminium, not the tantalum beads specified until 2026-12: a bead at two thirds of its rated
-    # voltage behind 2000 uF is the likeliest part on the board to fail SHORT (errata #51). The
-    # LM317 sheet takes 25 uF of aluminium for 1 uF of tantalum at the output, hence 47 uF.
+    # voltage behind 2000 uF is the likeliest part on the board to fail SHORT (errata #51). For 1 uF
+    # of tantalum at the output the LM317 sheet takes 25 uF of aluminium; above 25 uF it wants a diode
+    # from output to input, or a short on VREG_IN discharges the capacitor through the chip. 22 uF does both.
     s.comp("CP","C_reg_in","10uF/50V",15,56,{"1":"VREG_IN","2":"GND"},270)
     s.node("VREG_IN",13,54,"l")
-    s.comp("CP","C_reg_out1","47uF/25V",44,56,{"1":"+17V","2":"GND"},270)
+    s.comp("CP","C_reg_out1","22uF/50V",44,56,{"1":"+17V","2":"GND"},270)
     s.comp("CP","C_adj","10uF/50V",26,60,{"1":"ADJ17","2":"GND"},270)        # ripple rejection 65 -> 80 dB, output noise /10 (noise_frontend.cir)
     s.comp("R","R_pre","100R",63,54,{"1":"+17V","2":"+17V_PRE"})
     s.comp("CP","C_pre","220uF/25V",68,56,{"1":"+17V_PRE","2":"GND"},270)
@@ -1005,10 +1004,10 @@ def build():
         "Driver: half the dry signal (R_drvser / R_drvbias) times 22 = 11 times; halved, it stays inside the op-amp's input range (errata #46). The tank's input is a COIL, 200 ohm + 0.23 H (1475 ohm is its impedance at 1 kHz only); "
         "R_drv3 feeds it a current and keeps it from resonating with C_rev1 (errata #47). R_tg opens the hum loop that the shields of the two tank cables would otherwise close.\n"
         "Recovery: the pedal's reverb switch shorts FS_REV to ground = reverb off; open or no pedal = reverb on, set by POT_REV.\n"
-        "Summer: BLEND = -(1.8 x dry + 6 x wet) about VBIAS_R. C_mixfb keeps the stage from peaking at some hundred kHz (errata #31). C_byp4 sits at pin 8 of IC1 (errata #49).")
+        "Summer: BLEND = -(1.8 x dry + 6 x wet) about VBIAS_R. C_mixfb keeps the stage from peaking at some hundred kHz (errata #31). R_mixp protects pin 5 when +17V is shorted (errata #51). C_byp4 sits at pin 8 of IC1 (errata #49).")
     # IC1-A = tank driver (pins 1,2,3) ; IC1-B = wet/dry summing mixer (pins 5,6,7)
     s.comp("OPAMP8","IC1","TL072CP",58,32,{"3":"DRVP","2":"R_INV","1":"R_DRVO",
-            "8":"+17V","4":"GND","5":"VBIAS_R","6":"SUMJ","7":"BLEND"})
+            "8":"+17V","4":"GND","5":"MIXP","6":"SUMJ","7":"BLEND"})
     # Tank driver: half the dry signal (R_drvser / R_drvbias), then x22 = 11x as before. Fed directly,
     # its + input followed the volume pot down to 0.9 V with a hot guitar and everything up, where an
     # older-die TL072 turns its output over (input range V- + 4 V); halved it stays above 4.6 V
@@ -1018,6 +1017,11 @@ def build():
     s.comp("R","R_drv1","100k",58,22,{"1":"R_INV","2":"R_DRVO"})
     s.node("R_INV",51,28); s.node("R_INV",51,22); s.node("R_DRVO",66,22); s.node("R_DRVO",66,29)
     s.comp("R","R_drv2","4.7k",46,28,{"1":"R_INV","2":"VBIAS_R"},180)    # AC gnd via VBIAS_R
+    # The one op-amp input that would hang straight on a reference capacitor (C_vbr, 47 uF at 8.5 V): with
+    # +17V shorted by a slipping probe it discharged through the input's clamp, 0.2 to 2 A where the data
+    # sheet allows 10 mA. 1 k makes that 8 mA (errata #51). The JFET input draws no current: no DC error.
+    s.comp("R","R_mixp","1k",46,34,{"1":"VBIAS_R","2":"MIXP"})
+    s.node("MIXP",50,34)
     s.comp("C","C_byp4","100nF/100V",74,20,{"1":"+17V","2":"GND"},270)    # at IC1 pin 8
     s.comp("CP","C_rev1","1uF/50V",74,29,{"1":"R_DRVO","2":"TKDRV"})
     # The tank's input is a COIL, 200 ohm + 0.23 H; "1475 ohm" is its impedance at 1 kHz. With the
@@ -1093,7 +1097,7 @@ def build():
     s.comp("C","C_rf3","100pF",101,71,{"1":"OBUF_P","2":"GND"},270)
     # The output buffer is in the AUDIO path: it is biased from the reverb / mixer reference
     # VBIAS_R, not from the tremolo's VBIAS_T. The LFO moves VBIAS_T at its own frequency, by 0.2
-    # to 0.9 V pp, most at the slowest speed (R_lfo_fb2 and the Wien shunt arm); through this resistor
+    # to 1.0 V pp, most at the slowest speed (R_lfo_fb2 and the Wien shunt arm); through this resistor
     # that used to be 0.35 V pp of sub-audio at the loudspeaker with the depth at zero, and a 2.5 V
     # thump when the footswitch dumped C_drv into the rail (errata #37, tran_tremolo_thump.cir).
     s.comp("R","R_obuf_b","100k",109,71,{"1":"OBUF_P","2":"VBIAS_R"},270)
@@ -1105,7 +1109,7 @@ def build():
     # single-arm pot (10k+500k vs a fixed 33k) only oscillates for ~5 % of the pot
     # travel, at 45-80 Hz (spice/sweep_lfo_speed_recovered.cir). With one gang in
     # each arm the attenuation stays 1/3 at every setting: f = 1/(2*pi*(15k+pot)*1u)
-    # = 10.6 Hz (pot 0) .. 0.60 Hz (pot 250k); 10.2 and 0.57 Hz in spice/sweep_lfo_speed.cir.
+    # = 10.6 Hz (pot 0) .. 0.60 Hz (pot 250k); 10.2 and 0.58 Hz in spice/sweep_lfo_speed.cir.
     s.node("LFO_OUT",15,58,"l")
     s.comp("R","R_lfo_ser","15k",19,58,{"1":"LFO_OUT","2":"SPD_A"})   # series arm min-R floor
     s.comp("POT","POT_SPD_A","250k lin dual",29,58,{"3":"SPD_A","2":"WN1","1":"WN1"},180,t="b")  # SPEED gang A (rheostat), series arm
@@ -1125,16 +1129,16 @@ def build():
     s.comp("LED","LED_rate","3mm red",38,24,{"2":"LFO_OUT","1":"LFO_N"},180)   # limiter, positive half-cycle (13 uA average: too little to see it blink)
     s.comp("LED","LED_lim","3mm red",38,19,{"2":"LFO_N","1":"LFO_OUT"})   # limiter, negative half-cycle
     # The cold end of the DEPTH pot rests on a capacitor of its own, not on VBIAS_T: the LFO's own
-    # currents move VBIAS_T (0.5 V pp at 2.9 Hz, 0.9 V pp at 0.6 Hz), so with DEPTH at zero the
-    # level still wobbled by 2 dB, 4 dB at the slow end; now it is 0.1 and 0.8 dB. C_dpt charges to
+    # currents move VBIAS_T (0.5 V pp at 2.9 Hz, 1.0 V pp at 0.6 Hz), so with DEPTH at zero the
+    # level still wobbled by 2 dB, 4 dB at the slow end; now it is 0.1 and 0.9 dB. C_dpt charges to
     # the LFO's mean through the pot and holds still. Do not tie pin 1 to GND itself (8.5 V DC across
     # the pot: every turn of it jerks the LED driver) or to VBIAS_R (the LFO's current back in the
     # audio path, errata #37) -- errata #48.
     s.frame(64, 6, 158, 56, "2  DEPTH, LED DRIVER, VACTROL",
-        "Q_trem drives the vactrol's LED with up to 5 mA. It is biased ON: 0.5 mA with the depth at zero (base 0.88 V). The depth pot's cold end rests on a capacitor of its own, C_dpt, so that the level hardly moves there: 0.1 dB, 0.8 dB at the slowest speed (errata #48). "
+        "Q_trem drives the vactrol's LED with up to 6 mA. It is biased ON: 0.5 mA with the depth at zero (base 0.88 V). The depth pot's cold end rests on a capacitor of its own, C_dpt, so that the level hardly moves there: 0.1 dB, 0.9 dB at the slowest speed (errata #48). "
         "The pedal's tremolo switch shorts FS_TREM, the base, to ground: LED dark, full level, the LFO keeps running. Open or no pedal = tremolo on.\n"
-        "R_trem1 and the vactrol's light-dependent resistor are a voltage divider: light = quiet. At full depth the level swings by about 15 dB in the model, a little more at the slowest speed and less at the fastest "
-        "(spice/results/tran_tremolo_depth.txt); with the scatter of real vactrols 10 to 20 dB. R_tb keeps TREM_S at 0 V while the cell is dark (errata #38).")
+        "R_trem1 and the vactrol's light-dependent resistor are a voltage divider: light = quiet. At full depth the level swings by about 16 dB in the model, a little more at the slowest speed and less at the fastest "
+        "(spice/results/tran_tremolo_depth.txt); with the scatter of real vactrols 11 to 21 dB. R_tb keeps TREM_S at 0 V while the cell is dark (errata #38).")
     s.node("LFO_OUT",72,32,"l")
     s.comp("POT","POT_DPT","100k lin",76,36,{"3":"LFO_OUT","2":"DPT_W","1":"DPT_B"},90,t="l")  # DEPTH: scales LFO into the LED
     s.node("LFO_OUT",76,32)
@@ -1285,7 +1289,7 @@ def output_stage(s):
     s.node("SPK_P",120,36,"r")
     s.comp("D","D1","1N4007",79,34,{"2":"PA_OUT","1":"+33V5"},90)   # anode (2) on the output, cathode (1) on the rail
     s.comp("D","D2","1N4007",79,38,{"2":"PGND","1":"PA_OUT"},90)    # anode (2) on power ground, cathode (1) on the output
-    s.comp("C","C_byp1","100nF/100V",138,38,{"1":"+33V5","2":"PGND"},270)   # pin 5 to pin 3, at the IC (gen_pcb CLOSE)
+    s.comp("C","C_byp1","100nF/100V",138,38,{"1":"+33V5","2":"PGND"},270)   # pin 5 to pin 3, at the IC (its place: gen_pcb.py)
     s.comp("CP","C_byp2","47uF/50V",146,38,{"1":"+33V5","2":"PGND"},270)
 
 def speaker_and_star(s, x, y):

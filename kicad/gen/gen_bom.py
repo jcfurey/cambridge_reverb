@@ -54,7 +54,7 @@ DESC = {
  "R_fx_pad":"Series resistor of the IN3 tap",
  # reverb
  "IC1":"Dual op-amp: reverb tank driver (x22) and wet/dry summer","C_byp4":"Supply bypass at IC1","R_drvser":"2:1 divider in front of the tank driver, upper",
- "R_drvbias":"2:1 divider in front of the tank driver, lower, and its bias","R_drv1":"Tank driver feedback","R_drv2":"Tank driver gain (x22 with R_drv1)","R_drv3":"Tank drive series resistor","C_rev1":"Tank drive coupling",
+ "R_drvbias":"2:1 divider in front of the tank driver, lower, and its bias","R_drv1":"Tank driver feedback","R_drv2":"Tank driver gain (x22 with R_drv1)","R_drv3":"Tank drive series resistor","R_mixp":"Protects pin 5 of IC1","C_rev1":"Tank drive coupling",
  "REV1":"Reverb tank (four wires to the cabinet)","R_tg":"Return of the tank's input shield (ground-loop breaker: the tank joins both shields)","C_rev2":"Tank return coupling",
  "R_rf2":"RF stopper, tank return (with C_rf2)","C_rf2":"RF stopper, tank return","Q_rec":"Reverb recovery JFET","R_rec_bias":"Q_rec gate resistor","R_rec1":"Q_rec drain resistor",
  "R_rec2":"Q_rec source resistor (sets its drain voltage)","C_rec_byp":"Q_rec source bypass","C_rev4":"Coupling to the reverb pot","POT_REV":"Reverb level",
@@ -100,6 +100,7 @@ NOTES = {
  "Q1":"pads 1-2-3 = drain - source - gate (errata #18)","Q2":"see Q1","Q_rec":"see Q1",
  "R_s1":"2.2k is right for nearly every device: the drain (test point Q1D) reads 8.5 to 14 V. Below 8.5 V fit 3.3k, if that is not enough 4.7k. Above 15 V change the JFET, not the resistor: a smaller one raises gain and distortion (errata #52)","R_s2":"see R_s1; test point Q2D","R_rec2":"see R_s1; test point QRD",
  "C_s1":"NOT FITTED. Without C_s1 and C_s2 the preamp has 21 dB and stays clean to 0.3 V peak; with C_s1 33 dB, breaking up above 0.1 V; with both 45 dB (errata #28). If wanted: the 10 uF type used elsewhere","C_s2":"NOT FITTED, see C_s1",
+ "R_mixp":"without it C_vbr would discharge through the op-amp's input when a probe shorts +17V (errata #51)",
  "R_ina":"keeps the signal inside the op-amp's input range; the x4 stage makes up for it (errata #46)","R_inb":"see R_ina","R_mk1":"1 + 30k/10k","R_drvser":"see R_ina","R_rf3":"see R_ina; also the RF stopper for the pedal cable (errata #55)",
  "POT_BASS":"the network is made for 250k linear. If the original measures differently, scale R_j1, R_j2, R_j3 with it and C_j1, C_j2 against it","POT_TREB":"250k linear; if it differs scale C_j3, C_j4 against it","POT_VOL":"250k audio; 1M works almost only in its last tenth",
  "POT_REV":"100k audio; an original of 25k to 250k is fine","POT_DPT":"100k linear","SW_MID":"switches a point that rests at mid-rail: no click",
@@ -107,7 +108,7 @@ NOTES = {
  "R_tg":"without it the two cable shields and the board form the largest hum loop of the amplifier",
  "REV1":"measure the input coil: about 200 ohm DC is right",
  "R_lfo_fb2":"gain 3.6 where the oscillator needs 3 (errata #48)","C_dpt":"keeps the level still with the depth at zero (errata #48)",
- "R_e":"the trim for the tremolo depth: about 15 dB with a photocell like the data sheet's, 10 to 20 dB from one to the next, less in a hot chassis (errata #48). Too shallow: 330R or 220R",
+ "R_e":"the trim for the tremolo depth: about 16 dB with a photocell like the data sheet's, 11 to 21 dB from one to the next, less in a hot chassis (errata #48). Too shallow: 330R or 220R",
  "LED_rate":"a part of the oscillator, not an indicator: it gets 0.07 mA at most and hardly lights (errata #48)","C_dc_blk":"ceramic, not an electrolytic: leakage would thump at every start (errata #38)","R_tb":"holds the node at 0 V while the LED is dark (errata #38)",
  "VTL1":"axial part lying flat: LED leads at the K end, photocell leads at the other end",
  "C_mrb_450":"NOT FITTED (option)","C_mrb_750":"NOT FITTED (option)","L1":"two solder pads for the wires of an inductor mounted beside the board",
@@ -135,8 +136,8 @@ def supply(profile, comps):
     jlc = {c["ref"]: jlc_parts.part_for(c) for c in comps} if profile == "smd" else {}
     hand = {c["ref"]: (c["libsym"], c["value"]) for c in comps if c["libsym"] != "TP" and not jlc.get(c["ref"])}
     got, missing, idle = hand_parts.assign(profile, hand)
-    assert not missing, f"no part in hand_parts.py for {missing} ({profile} board)"
-    assert not idle, f"rows of hand_parts.py that serve nothing on the {profile} board: {[(p['mpn'], p['sel']) for p in idle]}"
+    if missing: sys.exit(f"no part in hand_parts.py for {missing} ({profile} board)")
+    if idle: sys.exit(f"rows of hand_parts.py that serve nothing on the {profile} board: {[(p['mpn'], p['sel']) for p in idle]}")
     out = {}
     for c in comps:
         r = c["ref"]
@@ -182,7 +183,7 @@ def lists(profile, jlc):
     suffix, files, say = "" if profile == "tht" else "-" + profile, {}, []
     comps = components(profile)
     blank = [c["ref"] for c in comps if c["libsym"] != "TP" and c["ref"] not in DESC]
-    assert not blank, f"gen_bom.py DESC has no text for {blank}"
+    if blank: sys.exit(f"gen_bom.py DESC has no text for {blank}")
     src, got = supply(profile, comps)
     got_first = {}                                   # mpn -> the first reference it serves
     for r in sorted(got): got_first.setdefault(got[r][0]["mpn"], r)

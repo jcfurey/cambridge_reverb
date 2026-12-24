@@ -43,8 +43,10 @@ NOT_A_PART = re.compile(r"(J|TP|FS|LS|H|MH|JP|FID|SW)(\d|_)")
 # A model's pin name -> what else that pin can be called in the schematic; # is the number of the amplifier in its package.
 PINS = {"INP": ["IN#+"], "INN": ["IN#-"], "OUT": ["OUT#", "OUT_HOT"], "VCC": ["V+"], "VP": ["V+"], "VEE": ["V-"], "VM": ["V-"], "IN": ["IN_HOT"], "G": ["IN_GND"], "OG": ["OUT_GND"],
         "A": ["LED_A", "1"], "K": ["LED_K"], "B": ["2"], "R1": ["LDR_1"], "R2": ["LDR_2"]}
-# A model -> what the value of the part must contain.
-MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "OPAMP_RAIL": "TL07", "TL072SS": "TL07"}
+# A model -> what the value of the part must contain. A name that is missing here fits no part, so a new model has to be entered.
+MODEL = {"2N5457": "5457", "Q2N3904": "2N3904", "DLED": "red", "DLEDR": "red", "D4007": "1N4007", "VTL5C1": "VTL5C1", "TANK4FB": "4FB", "PTC": "MF-R010",
+         "OPAMP_RAIL": "TL07", "TL072SS": "TL07", "OPAMP_N": "TL07|LM1875", "OPAMP1P": "TL07|LM1875", "OPAMP3P": "LM1875",
+         "LM1875T": "LM1875", "LM1875B": "LM1875", "LM1875_PSR": "LM1875", "LM317X": "LM317"}
 
 def number(text):
     """A SPICE number in basic units ("2.2meg" -> 2200000.0); NaN if it is none."""
@@ -135,7 +137,7 @@ def check_decks(rep, ctx):
                 if value[0] == "{": value = param.get(value[1:-1].strip().upper(), value)
                 seen.add(ref); is_, want = number(value), quantity(sch.vals[ref])
                 if not abs(is_ - want) <= 0.011 * want and not excused(deck, "value", ref): wrong.append(f"{deck}: {ref} = {value}, schematic {sch.vals[ref]}")
-            elif MODEL.get(model, "") not in sch.vals[ref]: wrong.append(f"{deck}: {ref} is a {model}, schematic {sch.vals[ref]}")
+            elif not re.search(MODEL.get(model, "(?!)"), sch.vals[ref]): wrong.append(f"{deck}: {ref} is a {model}, schematic {sch.vals[ref]}")
         same = {}
         for k in EXCEPT:
             if k[:2] == (deck, "same net"):
@@ -192,7 +194,8 @@ def check_quotes(rep):
             for q in re.findall(r"(?<![\w.])[-+]?\d+(?:\.\d+)?", text.replace("\u2212", "-")):
                 n += 1
                 if not any(abs(float(x) - float(q)) <= 0.5001 * 10.0 ** -len(q.partition(".")[2]) for x in there): bad.append(f"{os.path.relpath(md, ROOT)}: {q}, {f} has {' '.join(there[:3]) or 'nothing'}{' after ' + repr(lead) if lead else ''}")
-    rep.add("SPICE", not bad, f"{n} numbers in the documents are linked to spice/results/ and stand there" if not bad else f"{len(bad)} of {n} numbers linked to spice/results/ do not stand there: " + "; ".join(bad[:4]))
+    rep.add("SPICE", not bad and n >= 100, f"{n} numbers in the documents are linked to spice/results/ (at least 100) and stand there" if not bad
+            else f"{len(bad)} of {n} numbers linked to spice/results/ do not stand there: " + "; ".join(bad[:4]))
 
 def check_run(rep):
     """run_all.sh into a temporary folder: without an error, and with the results the repository holds. Returns the names of the results."""
@@ -263,23 +266,23 @@ def limits(rep, result):
     row("... clips at both rails alike: lowest / highest output", "V", (at(4, r"BLEND ([\d.]+)"), 1.3, 1.7), (at(4, r"\.\. ([\d.]+)"), 15.3, 15.7))
     # ---- tremolo
     t = result("tran_tremolo_lfo.txt"); speeds = ("1", "0.85", "0"); at = lambda bad, s: num(t, rf"^nudge worst_case={bad} speed={s} .*then ([\d.]+) V pk")
-    row("tremolo LFO, what 1 mV of noise grows to, fast / medium / slow", "V peak", *each([at(0, s) for s in speeds], 2, 2.4))
-    row("... with 20 % between the capacitors, 10 % between the gangs and tan delta 0.03", "V peak", *each([at(1, s) for s in speeds], 1.7, 2.4))
+    row("tremolo LFO, what 1 mV of noise grows to, fast / medium / slow", "V peak", *each([at(0, s) for s in speeds], 2.2, 2.7))
+    row("... with 20 % between the capacitors, 10 % between the gangs and tan delta 0.03", "V peak", *each([at(1, s) for s in speeds], 1.9, 2.7))
     row("... the same with the 4.7k of before (why R_lfo_fb2 is 3.9k)", "V peak", (num(t, r"^with_4k7 .* ([\d.]+) V pk after 11 s"), 0, 0.1))
     t = result("sweep_lfo_speed.txt"); at = lambda r, what: num(t, rf"^250k_lin rotation={r} \| {what} \| runs$"); turn = ("0", "0.25", "0.5", "0.625", "0.75", "0.85", "0.9", "0.95", "1")
     row("... rate with the SPEED pot down / up", "Hz", (at(0, r"rate=([\d.]+) Hz .*"), 0.5, 0.65), (at(1, r"rate=([\d.]+) Hz .*"), 9.5, 10.8))
-    row("... at the test point LFO against ground, down / up", "V pp", (at(0, r".*LFO=([\d.]+) V pp.*"), 4.8, 5.8), (at(1, r".*LFO=([\d.]+) V pp.*"), 4, 5))
-    row("... amplitude over the pot's travel", "V peak", *each([at(r, r".*then ([\d.]+) V pk") for r in turn], 2, 2.4))
+    row("... at the test point LFO against ground, down / up", "V pp", (at(0, r".*LFO=([\d.]+) V pp.*"), 5.2, 6.4), (at(1, r".*LFO=([\d.]+) V pp.*"), 4.4, 5.4))
+    row("... amplitude over the pot's travel", "V peak", *each([at(r, r".*then ([\d.]+) V pk") for r in turn], 2.2, 2.7))
     t = result("sweep_lfo_speed_recovered.txt"); dead = re.findall(r"^recovered pot=(?:35k|50k|100k|250k|500k) .*NO-OSCILLATION$", t, re.M)
     row("... the recovered network (why it was changed) does not run at", "of 5 settings", (len(dead), 5, 5))
     t = result("tran_tremolo_depth.txt"); slow = ("0", "0.85", "1"); at = lambda s, d, what: num(t, rf"^settled speed={s} depth_pot={d} \|.*?{what}")
     row("DEPTH pot at zero, slow / medium / fast: what is left of the effect", "dB", (at(0, 0, r"DEPTH=([-\d.]+)"), 0, 1), *each([at(s, 0, r"DEPTH=([-\d.]+)") for s in slow[1:]], 0, 0.3))
     row("... steady loss of level", "dB", *each([at(s, 0, r"/ ([-\d.]+) dB") for s in slow], -3.5, -1.5))
-    row("DEPTH pot full, slow / medium / fast", "dB", *zip([at(s, 1, r"DEPTH=([-\d.]+)") for s in slow], (15, 13, 12), (19, 17, 15)))
+    row("DEPTH pot full, slow / medium / fast", "dB", *zip([at(s, 1, r"DEPTH=([-\d.]+)") for s in slow], (16, 14, 12), (20, 18, 16)))
     at = lambda line: num(t, rf"^{line} .*DEPTH=([-\d.]+)")
-    row("... medium speed: cell used to light / Xvive cell", "dB", (at("cell curve=2 speed=0.85"), 8, 12), (at("cell curve=4 speed=0.85"), 13, 17))
-    row("... cell of twice the resistance with R_e 470 / 330 / 220", "dB", (at("spread R_e=470 rel=2"), 9, 12), (at("spread R_e=330 rel=2"), 12, 16), (at("spread R_e=220 rel=2"), 16, 20))
-    row("... highest LED current with R_e 470 / 220 (rated 40 mA)", "mA", *[(num(t, rf"^spread R_e={r} rel=1 .*peak=([\d.]+)"), lo, hi) for r, lo, hi in ((470, 4, 5.5), (220, 8, 11))])
+    row("... medium speed: cell used to light / Xvive cell", "dB", (at("cell curve=2 speed=0.85"), 9, 13), (at("cell curve=4 speed=0.85"), 13, 17))
+    row("... cell of twice the resistance with R_e 470 / 330 / 220", "dB", (at("spread R_e=470 rel=2"), 9, 13), (at("spread R_e=330 rel=2"), 13, 17), (at("spread R_e=220 rel=2"), 17, 21))
+    row("... highest LED current with R_e 470 / 220 (rated 40 mA)", "mA", *[(num(t, rf"^spread R_e={r} rel=1 .*peak=([\d.]+)"), lo, hi) for r, lo, hi in ((470, 4.5, 6), (220, 9, 12))])
     row("tremolo off at the pedal: what is left of the effect", "dB", (at("pedal closed"), 0, 0.1))
     t = result("tran_tremolo_thump.txt"); at = lambda d, what: num(t, rf"^running depth_pot={d} \|.*{what}=([\d.]+)")
     row("tremolo without a signal, DEPTH full / half / zero: LFO at the loudspeaker", "mV pp", *zip([at(d, "LFO at the speaker") for d in ("1", "0.5", "0")], (0, 0, 0), (8, 1, 0.1)))

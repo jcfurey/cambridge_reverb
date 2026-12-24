@@ -11,7 +11,7 @@ TREMOLO DEPTH: from the LFO through the DEPTH pot, the LED driver and the vactro
 *
 * "after switch-on": +17 V comes up in 0.1 s, all capacitors empty. "settled": started from the DC operating point, which
 * C_dpt and C_drv need about a minute to reach when DEPTH is at zero (100 uF through the pot).
-* Two figures with a slash: loudest / quietest moment in dB. Speed 0 / 0.85 / 1 of the pot = 0.57 / 2.9 / 10 Hz.
+* Two figures with a slash: loudest / quietest moment in dB. Speed 0 / 0.85 / 1 of the pot = 0.58 / 2.9 / 10 Hz.
 * The curve numbers are those of models/tremolo.lib: 0 table of the data sheet, 1 rested, 2 used to light, 3 used to
 * light and +50 C, 4 Xvive.
 
@@ -34,8 +34,8 @@ RPOT_SPD_B_32 SPD_B VBIAS_T {rb}
 C_lfo2 LFO_P VBIAS_T 1u
 R_lfo_fb1 LFO_OUT LFO_N 10k
 R_lfo_fb2 LFO_N VBIAS_T 3.9k
-DLED_rate LFO_OUT LFO_N DLED
-DLED_lim LFO_N LFO_OUT DLED
+DLED_rate LFO_OUT LFO_N DLEDR
+DLED_lim LFO_N LFO_OUT DLEDR
 I_kick 0 LFO_P PULSE(0 200u 10m 1m 1m 5m 1k)
 * ---- DEPTH pot and LED driver; R_fsw = the pedal's tremolo switch, 1 ohm when closed
 RPOT_DPT_32 LFO_OUT DPT_W {(1-dpt)*POT_DPT+1}

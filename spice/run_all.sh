@@ -73,16 +73,17 @@ for d in $decks; do                       # in alphabetical order, whichever fin
   sed 's/.*\r//' "$tmp/$d.out" "$tmp/$d.err" | grep -iE -- "$BAD" | grep -viE -- "$NOT_BAD" | { [ -n "$want" ] && grep -vE -- "$want" || cat; } \
     | sort | uniq -c | sed 's/^ *1 //; s/^ *\([0-9][0-9]*\) \(.*\)/\2   (\1 times)/; s/^/!! /' > "$tmp/$d.bad"
   [ "$rc" = 0 ] || echo "!! ngspice stopped with exit code $rc" >> "$tmp/$d.bad"
-  [ "$(wc -l < "$tmp/$d.txt")" -gt 1 ] || echo "!! the deck printed no result" >> "$tmp/$d.bad"
+  [ "$(grep -vcE '^(#|ngspice-[0-9.]+ done)' "$tmp/$d.txt")" -gt 0 ] || echo "!! the deck printed no result" >> "$tmp/$d.bad"
   cat "$tmp/$d.bad" >> "$tmp/$d.txt"
-  cat "$tmp/$d.txt" > "$out/$d.txt"; tail -n +2 "$tmp/$d.txt"; echo
+  cat "$tmp/$d.txt" > "$out/$d.txt" || failed="$failed $d"; tail -n +2 "$tmp/$d.txt"; echo
   [ -s "$tmp/$d.bad" ] && failed="$failed $d"
 done
 
 if [ $mode = full ] || [ $mode = quick ]; then
   if [ -f full_amp.py ]; then
     echo "=== full_amp ($mode)"
-    if [ $mode = quick ]; then python3 full_amp.py --quick; else python3 full_amp.py --out "$out/full_amp.txt"; fi || failed="$failed full_amp"
+    if [ $mode = quick ]; then python3 full_amp.py --quick ${SPICE_JOBS:+--jobs "$SPICE_JOBS"}
+    else python3 full_amp.py --out "$out/full_amp.txt" ${SPICE_JOBS:+--jobs "$SPICE_JOBS"}; fi || failed="$failed full_amp"
     echo
   fi
 fi

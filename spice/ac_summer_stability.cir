@@ -40,7 +40,8 @@ R_mixfb SUMJ BLEND 180k
 C_mixfb SUMJ BLEND 33p
 C_stray SUMJ 0 {cs}
 V_vbr VBIAS_R 0 0                                     ; mid-rail is ground for the signal
-XIC1B VBIAS_R SUMJ BLEND TL072SS
+R_mixp VBIAS_R MIXP 1k
+XIC1B MIXP SUMJ BLEND TL072SS
 R_trem1 BLEND TREM_OUT 10k
 R_load TREM_OUT 0 153k                                ; what follows the tremolo node
 C_load BLEND 0 30p

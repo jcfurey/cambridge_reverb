@@ -1,5 +1,6 @@
 * Parts of the tremolo sheet, shared by the tremolo decks: red LED, driver transistor, vactrol.
-.model DLED D(Is=1e-18 N=1.7 Rs=3)                  ; red LED, 1.5 V at 1 mA: LED_rate, LED_lim, the vactrol's LED
+.model DLED D(Is=1e-18 N=1.7 Rs=3)                  ; the vactrol's LED, 1.5 V at 1 mA
+.model DLEDR D(Is=1.05e-17 N=2.01 Rs=8.5)           ; LED_rate, LED_lim: Lite-On LTL-4221N, 2.0 V at 20 mA (its sheet, figure 2)
 .model Q2N3904 NPN(Is=6.7f Bf=200 Vaf=74 Ikf=0.08 Rb=10 Rc=1 Cje=4.5p Cjc=3.5p Tf=400p)
 
 * VTL5C1 vactrol.  Pins: LED anode, LED cathode, the two ends of the light-dependent resistor.
@@ -14,8 +15,9 @@
 * Points read off the charts, joined by straight lines on log-log scales; 50M in the dark.
 * rel multiplies the resistance: neither maker gives limits, so rel = 0.5 and 2 stand for the spread between parts.
 * Speed: node L is the LED current (mA) as the cell sees it. It follows the real one with 65 ms / (current in mA) when it
-* gets brighter and 9 ms when it gets darker; that reproduces the four response traces on p. 44 (10 mA on: 2k after
-* 9 ms; 40 mA on: 390R after 2 ms; off after 10 mA: 100k after 20 ms).
+* gets brighter and 9 ms when it gets darker; that reproduces three of the four response traces on p. 44 within a factor of 2
+* (10 mA on: 2k after 9 ms; 40 mA on: 390R after 2 ms; off after 10 mA: 100k after 20 ms). The fourth, off after 40 mA, is
+* 4 to 15 times too low; as built the LED here stays below 6 mA.
 .subckt VTL5C1 a k r1 r2 PARAMS: curve=0 rel=1
 D1 a s DLED
 Vs s k 0

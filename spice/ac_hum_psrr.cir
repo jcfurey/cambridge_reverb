@@ -41,7 +41,7 @@ C_reg_in VREG_IN 0 10u
 XU1 VREG_IN P17 ADJ17 LM317X PARAMS: lr={lr}
 R_reg1 P17 ADJ17 240
 V_adj ADJ17 0 15.76
-C_reg_out1 P17 0 47u
+C_reg_out1 P17 0 22u
 C_reg_out2 P17 0 100n
 C_byp3 P17 0 100n
 C_byp4 P17 0 100n

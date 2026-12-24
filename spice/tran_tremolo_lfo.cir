@@ -32,8 +32,8 @@ R_tan1 WN1 LFO_P {(15k+ra)/loss}
 R_tan2 LFO_P VBIAS_T {(15k+rb)/loss}
 R_lfo_fb1 LFO_OUT LFO_N 10k
 R_lfo_fb2 LFO_N VBIAS_T 3.9k
-DLED_rate LFO_OUT LFO_N DLED
-DLED_lim LFO_N LFO_OUT DLED
+DLED_rate LFO_OUT LFO_N DLEDR
+DLED_lim LFO_N LFO_OUT DLEDR
 I_nudge 0 LFO_P PULSE(0 0.1u 10m 1m 1m 10m 1k)
 .options noinit method=gear
 

@@ -41,8 +41,9 @@ VIA_D, VIA_DRILL = 0.8, 0.4
 # Nets whose tap pads get a via and a stub of their CLASS size, not the 0.8 / 0.4 mm via on a
 # 0.5 mm stub: the snubber capacitors sit so close to the transformer pads that the autorouter
 # has used their taps as the main path -- the whole secondary current through one 0.4 mm via
-# (errata #49). A tap on the output, the supply or the speaker return only feeds a resistor.
-FULL_TAPS = {"AC1", "AC2", "VRAW", "BR_NEG", "PGND_CT"}
+# (errata #30), and the loudspeaker's return through the tap of the star link R_gnd in the same
+# way. A tap on the output or the supply only feeds a resistor.
+FULL_TAPS = {"AC1", "AC2", "VRAW", "BR_NEG", "PGND_CT", "SPK_N"}
 
 def _via(board, x, y, code, locked=True, size=(VIA_D, VIA_DRILL)):
     v = pcbnew.PCB_VIA(board); v.SetPosition(pcbnew.VECTOR2I(fr.mm(x), fr.mm(y)))

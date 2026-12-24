@@ -131,7 +131,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
     lost = [r for r in (*change, *remove) if r not in parts] + [f"{r} pin {q}" for r, q in move if q not in parts.get(r, {}).get("pins", {})]
     if lost: raise Fail(f"not in the schematic: {', '.join(lost)}")      # a misspelt what-if would change nothing and look like a result
     L = ["* whole amplifier, written by spice/full_amp.py from the schematic"]
-    L += [f".include {HERE}/models/{f}" for f in MODELS]
+    L += [f'.include "{HERE}/models/{f}"' for f in MODELS]
     pots = dict(POT_BASS=bass, POT_TREB=treb, POT_VOL=vol, POT_REV=rev, POT_DPT=depth, POT_SPD_A=speed, POT_SPD_B=speed)
     for ref in sorted(parts):
         c = parts[ref]; kind = c["kind"]
@@ -168,7 +168,7 @@ def deck(parts, analysis, save=(), mains=120.0, freq=60.0, rail=None, hold=False
                   f"D{ref}4 {p['4']} {p['3']} DKBP", f"R{ref} {p['4']} 0 10meg"]
         elif kind == "FUSE": L += [f"V{ref} {p['1']} {ref.lower()}_x 0", f"R{ref} {ref.lower()}_x {p['2']} {change.get(ref, FUSE_OHM[c['value']])}"]
         elif kind == "D": L.append(f"D{ref} {p['2']} {p['1']} D4007")
-        elif kind == "LED": L.append(f"D{ref} {p['2']} {p['1']} DLED")
+        elif kind == "LED": L.append(f"D{ref} {p['2']} {p['1']} DLEDR")
         elif kind == "ESD": L += [f"D{ref}a {p['1']} {ref.lower()}_x DESD", f"D{ref}b {p['2']} {ref.lower()}_x DESD"]
         elif kind == "VTL5C1": L.append(f"X{ref} {p['1']} {p['2']} {p['3']} {p['4']} VTL5C1_TYP")
         elif kind == "Reverb_Tank_4FB2A1C": L.append(f"X{ref} {p['1']} {p['2']} {p['3']} {p['4']} TANK_4FB2A1C")
@@ -233,6 +233,7 @@ class Runner:
         if r.returncode or bad or not os.path.exists(d + "/out.raw"):
             raise Fail(f"{name}: ngspice stopped (exit {r.returncode}): {bad.group(0).strip() if bad else out.strip()[-300:]}")
         plots = read_raw(d + "/out.raw")
+        if "\n.noise " in text: plots = plots[:1]                                      # the density only: ngspice's own total overflows to NaN with a fine grid
         if not self.keep: os.remove(d + "/out.raw")
         if not plots or not all(np.all(np.isfinite(x)) for p in plots for x in p.values()): raise Fail(f"{name}: no data, or not a number in it")
         stop = re.search(r"^\.tran \S+ (\S+)", text, re.M)
@@ -328,7 +329,7 @@ def run_signal(run, B, out):
     P = B["smd"]; k = dict(rail=rail_guess(120), hold=True, vol=1.0, rev=0.0, pedal="T"); ac = ".ac dec 60 10 100k"; pickup = ("Vpick pick 0 DC 0 AC 1", "Xpick pick guitar_in 0 GUITAR")
     F = {b: run.submit(f"ac_{b}", deck(B[b], ac, jack="DC 0 AC 1", **k)) for b in ("smd", "tht")}
     F["on"] = run.submit("ac_on", deck(P, ac, jack="DC 0 AC 1", **(k | dict(pedal="")))); F["hum"] = run.submit("ac_hum", deck(P, ac, ripple=1, **k))
-    N = {n: run.submit("noise_" + n, deck(P, ".noise v(spk_p) Vpick dec 20 20 20k", extra=pickup, **(k | x)))
+    N = {n: run.submit("noise_" + n, deck(P, ".noise v(spk_p) Vpick dec 200 20 20k", extra=pickup, **(k | x)))
          for n, x in (("VOLUME_full", {}), ("VOLUME_full_REVERB_full", dict(rev=1.0)), ("VOLUME_0", dict(vol=0.0)))}
     yield
     D = {b: f.result()[-1] for b, f in F.items()}; f = D["smd"]["frequency"].real; nets, tp = names(P)
@@ -344,7 +345,9 @@ def run_signal(run, B, out):
     com = [n for n in names(B["tht"])[0] if n in nets and at("smd", n, 1000) > 1e-3]
     out.put("boards.signal_largest_difference", max(abs(db(at("tht", n, hz) / at("smd", n, hz))) for n in com for hz in RESPONSE), "dB", 3)
     out.note("noise at the loudspeaker, 20 Hz to 20 kHz, a pickup plugged in; hum from the ripple at idle (idle.120V.ripple_+33V5_rms), LM1875 rejection as modelled")
-    for n, x in N.items(): out.put(f"noise.{n}", x.result()[-1]["v(onoise_total)"][0].real * 1e3, "mV rms")
+    for n, x in N.items():                                                           # own sum: with so fine a grid (the tank's coil resonates) ngspice's total is NaN
+        s = x.result()[0]; f_, y2 = s["frequency"].real, np.abs(s["onoise_spectrum"]) ** 2
+        out.put(f"noise.{n}", math.sqrt(((y2[1:] + y2[:-1]) / 2 * np.diff(f_)).sum()) * 1e3, "mV rms")
     out.put("hum.rail_to_loudspeaker_120Hz", db(at("hum", "SPK_P", 120)), "dB", 1); out.put("hum.idle", at("hum", "SPK_P", 120) * run.ripple * 1e3, "mV rms", 3)
 
 def run_range(run, B, out):
@@ -386,14 +389,16 @@ def run_power(run, B, out):
     sustained    after some seconds, when the bias has followed the rail"""
     P = B["smd"]; probe = ["v(spk_p)", "v(spk_n)", "v(pa_out)", "v(p33v5)", "v(pgnd)", "i(vf1)", "i(vpin4)", "i(vpin5)"]
     buf = {("IC2", "6"): "buf_idle", ("IC2", "7"): "buf_idle"}; F = {}
-    def go(kind, m, v, stop, rail):
-        F.setdefault((kind, m), {})[v] = run.submit(f"power_{kind}_{m}_{v:.3f}", deck(P, f".tran 1m {stop} 0 20u", probe, mains=m, rail=rail, spk=8.0, move=buf,
+    def go(kind, m, v, stop, rail, spk=8.0):
+        F.setdefault((kind, m), {})[v] = run.submit(f"power_{kind}_{m}_{v:.3f}", deck(P, f".tran 1m {stop} 0 20u", probe, mains=m, rail=rail, spk=spk, move=buf,
                                                                                     extra=(f"Vdrive pa_in 0 SIN(8.51 {v:.4f} 1k 2m)",)))
     for m in MAINS:                                                                  # V peak at PA_IN; 4 V = all the buffer can give
         k = (m / 120) ** 1.05
         for a in (0.60, 0.62, 0.64, 0.66, 0.68, 0.71): go("start", m, a * k, 0.022, run.rail[m])
         for a in (0.35, 0.40, 0.45, 0.50, 0.55, 0.57, 0.59, 0.61, 0.63, 0.66): go("loaded", m, a * k, 0.1, LOADED[m])      # the lower ones for the heat in the LM1875
         go("over", m, 4.0, 0.1, LOADED[m])
+        for a in (0.32, 0.36, 0.40, 0.45, 0.50): go("speaker", m, a * k, 0.1, LOADED[m], "real")      # a loudspeaker has less than 8 ohm here: more heat, more current
+        go("speaker_over", m, 4.0, 0.1, LOADED[m], "real")
     for a in (0.50, 0.53, 0.56, 0.59, 0.62): go("sagged", 120, a, 0.3, run.rail[120])
     yield
     def read(kind, m, a, b):
@@ -411,7 +416,8 @@ def run_power(run, B, out):
         return {k: np.interp(x, [q["level"] for q in s], [q[k] for q in s]) for k in s[0]}
     out.note("power: 1 kHz into 8 ohm, 1 % distortion, transformer AS-0524. In the first 20 ms out of idle; after 0.3 s, when the rail has sagged but")
     out.note("the bias of the LM1875 has not followed yet; sustained. Overdriven = 4 V peak at PA_IN, nearly a square wave. PA_IN, rail_*, F1_*: sustained.")
-    out.note("LM1875_dissipation_worst = at the sine level at which the chip gets hottest, which is not full power.")
+    out.note("LM1875_dissipation_worst = at the sine level at which the chip gets hottest, which is not full power. ..._loudspeaker = the same with the")
+    out.note("model of a 10 inch loudspeaker in place of the resistor: 6.8 ohm at 1 kHz, so more heat and more current.")
     for m in MAINS:
         k = f"power.{m}V."; r = read("loaded", m, 0.05, 0.1); q = limit(r); o = read("over", m, 0.05, 0.1)[4.0]
         out.put(k + "first_20ms", limit(read("start", m, 0.002, 0.022))["power"], "W", 1)
@@ -421,6 +427,8 @@ def run_power(run, B, out):
         out.put(k + "F1_rms", q["irms"], "A"); out.put(k + "F1_mean", q["imean"], "A"); out.put(k + "F1_rms_overdriven", o["irms"], "A"); out.put(k + "F1_mean_overdriven", o["imean"], "A")
         w = max(r.values(), key=lambda x: x["heat"])
         out.put(k + "LM1875_dissipation_sustained", q["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst", w["heat"], "W", 1); out.put(k + "LM1875_dissipation_worst_at", w["power"], "W out", 1)
+        out.put(k + "LM1875_dissipation_worst_loudspeaker", max(x["heat"] for x in read("speaker", m, 0.05, 0.1).values()), "W", 1)
+        out.put(k + "F1_rms_overdriven_loudspeaker", read("speaker_over", m, 0.05, 0.1)[4.0]["irms"], "A")
 
 def bang(d, t0):
     """The loudspeaker after t0: (highest mean over 1 ms with its sign, ms above 8 V, energy in J). The mean leaves out spikes of a few
@@ -500,11 +508,12 @@ def run_fault(run, B, out):
 LM1875_SHEET = dict(idle={10: 51, 15: 57.5, 20: 63, 25: 69.5, 30: 77}, power={10: 4.2, 15: 9.9, 20: 17.0})
 def run_model(run, B, out):
     """The transistor model of the LM1875 on the test circuit of its data sheet, split supply, gain 21: how far to trust it."""
-    top = [f"* LM1875 model against its data sheet", f".include {HERE}/models/lm1875.sub", ".options gmin=1e-12 itl1=500 reltol=1e-3"]
+    top = [f"* LM1875 model against its data sheet", f'.include "{HERE}/models/lm1875.sub"', ".options gmin=1e-12 itl1=500 reltol=1e-3"]
     X = ["X1 inp inn vm out vpx LM1875T", "Vi vp vpx 0"]; loop = ["Rf out inn 20k", "Rg inn 0 1k", "Rl out 0 8", "Rs out s 1", "Cs s 0 0.22u"]
     bench = lambda *l: "\n".join([*top, *X, *l, ".end"]) + "\n"; split = ["Vs s0 0 25", "Ep vp 0 s0 0 1", "Em vm 0 s0 0 -1"]
     F = {"idle": run.submit("model_idle", bench(*split, "Vin inp 0 0", *loop, ".save i(vi) v(out)", ".dc Vs 10 30 5")),
          "open": run.submit("model_open", bench(*split, "Vin inp 0 DC 0 AC 1", "Lf out inn 1e9", "Cf inn 0 1e9", *loop[2:], ".save v(out)", ".ac dec 40 1 10meg")),
+         "limit": run.submit("model_limit", bench(*split, "Vin inp 0 PWL(0 0 5m 0 5.01m 1)", *loop[:2], "Vh hold 0 PWL(0 0 5m 0 5.2m 15)", "Rh out hold 0.02", ".save v(out) v(hold)", ".tran 2e-6 7e-3 0 5e-6")),
          "slew": run.submit("model_slew", bench(*split, "Vin inp 0 PULSE(-0.7 0.7 5u 10n 10n 10u 1)", *loop, ".save v(out)", ".tran 1e-8 2e-5 0 2e-8"))}
     for s, (a, b) in {"plus": (1, 0), "minus": (0, 1)}.items():
         F[s] = run.submit("model_psrr_" + s, bench(f"Vp vp 0 DC 25 AC {a}", f"Vm vm 0 DC -25 AC {b}", "Vin inp 0 0", *loop, ".save v(out)", ".ac dec 20 100 1k"))
@@ -529,6 +538,7 @@ def run_model(run, B, out):
         out.put(f"model.LM1875.supply_rejection_{s}_120Hz.sheet", sheet, "dB", 0)
     t, y = D["slew"]["time"], D["slew"]["v(out)"]; a, b = 0.2 * (y.max() - y.min()) + y.min(), 0.8 * (y.max() - y.min()) + y.min(); u = t < 15e-6
     out.put("model.LM1875.slew_rate", (b - a) / (cross(t[u], y[u], b) - cross(t[u], y[u], a)) / 1e6, "V/us", 1); out.put("model.LM1875.slew_rate.sheet", 8.0, "V/us", 1)
+    d = D["limit"]; out.put("model.LM1875.current_limit", mean(d["time"], (d["v(out)"] - d["v(hold)"]) / 0.02, 6.3e-3, 7e-3), "A", 1); out.put("model.LM1875.current_limit.sheet", 4.0, "A", 1)
     for v, sheet in LM1875_SHEET["power"].items():
         r = [tone(D[v, x]["time"], D[v, x]["v(out)"], 1000, 2e-3, 4e-3) for (w, x) in (k for k in D if isinstance(k, tuple)) if w == v]
         out.put(f"model.LM1875.power_{v}V", np.interp(cross(range(len(r)), [q[1] for q in r], 0.01), range(len(r)), [q[0] ** 2 / 16 for q in r]), "W", 1); out.put(f"model.LM1875.power_{v}V.sheet", sheet, "W", 1)
@@ -544,6 +554,10 @@ def compare(lines, path):
     print(f"\nagainst {os.path.relpath(path)}: {len(new) - len(diff)} values the same, {len(diff)} not" + (":" if diff else ""))
     print("\n".join(diff[:60]) + (f"\n  ... and {len(diff) - 60} more" if len(diff) > 60 else ""), end="\n" if diff else "")
     if diff: print("If the change is meant, run spice/full_amp.py without options to renew the file.")
+
+def numbers_id(lines):
+    """Fingerprint of the values: a number changed in the file by hand, or half a file, does not fit it."""
+    return hashlib.sha256("\n".join(l for l in lines if " = " in l and l[0] != "#" and not l.startswith(("netlist.", "tool = ", "numbers = "))).encode()).hexdigest()[:16]
 
 def main():
     ap = argparse.ArgumentParser(description="The whole amplifier simulated from the KiCad schematic; see the head of this file.")
@@ -567,11 +581,13 @@ def main():
         while todo: todo = [g for g in todo if next(g, StopIteration) is not StopIteration]     # every run queues its decks before the first is read
     finally: run.close()
     head = ["# The whole amplifier simulated from the schematic. Written by spice/full_amp.py, which explains the runs; do not edit.",
-            f"# Calculated with ngspice {run.version}, not measured. netlist.*, tool = fingerprints of the schematics and of full_amp.py with its models."]
+            f"# Calculated with ngspice {run.version}, not measured. netlist.*, tool, numbers = fingerprints of the schematics, of full_amp.py with its models, and of the values below."]
     head += [f"netlist.{b} = {circuit_id({(r, p): n for r, c in B[b].items() for p, n in c['pins'].items()}, {r: c['value'] for r, c in B[b].items()})}" for b in SCH] + [f"tool = {tool}"]
-    lines = head + [l for n in RUNS if n in want for l in res[n].lines]
+    values = [l for n in RUNS if n in want for l in res[n].lines]; lines = head + ([f"numbers = {numbers_id(values)}"] if path else []) + values
     if o.quick or o.only: print("\n".join(lines))
-    if path: open(path, "w").write("\n".join(lines) + "\n"); print(f"wrote {path}: {sum(' = ' in l and l[0] != '#' for l in lines)} values")
+    if path:
+        with open(path + ".part", "w") as f: f.write("\n".join(lines) + "\n")
+        os.replace(path + ".part", path); print(f"wrote {path}: {sum(' = ' in l and l[0] != '#' for l in lines)} values")
     else: compare(lines, RESULTS)
     print(f"{time.time() - t0:.0f} s, {run.count} ngspice runs, {o.jobs} at a time")
 

@@ -5,17 +5,18 @@ HEAT: junction temperature of the LM1875 against the heatsink, steady and during
 *   R_cs 1.6 K/W = mica washer with grease (same page; dry 3.4). The tab is pin 3 and therefore PGND: it must be insulated from
 *   anything that is ground (errata #40). The 1.0 K/W of a bare tab is for a heatsink that touches nothing else.
 *   C_die 0.35 J/K: die and copper tab, about 1 g. C_sink 36 J/K: 40 g of aluminium.
-* Heat into the junction (ideal class B plus the idle current), on a rail that stays at 33.5 V:
-*   2.3 W   idle      9.4 W   the worst sine, 7 W into 8 ohm (not full power)      4.0 W   loud music, average
-* The real rail sags, so 9.4 W is on the safe side: the whole amplifier has 7.1 W at 120 V mains and 8.6 W at 132 V
-* (results/full_amp.txt, power.*.LM1875_dissipation_worst).
+* Heat into the junction:
+*   2.3 W   idle      10 W   the worst sine there can be      4.0 W   loud music, average
+* The 10 W are those of the whole amplifier with a loudspeaker at 132 V mains (8.3 W at 120 V; results/full_amp.txt,
+* power.*.LM1875_dissipation_worst_loudspeaker). A loudspeaker of 8 ohm has less than that between its resonance and the
+* treble; a resistor of 8 ohm gives 8.6 and 7.1 W. The worst sine is about half power, not full power.
 *   steady     each heatsink, each heat, in air of 25 / 40 / 55 C. Limit 150 C; the chip switches itself off near 170 C.
 *   loud_set   40 g, 4 K/W, 40 C, from cold: a minute of the worst sine, a minute of music, ten minutes long
 *   continuous the same heatsink with the worst sine all the time
 
 .param rsa=4 rcs=1.6 ta=40
 V_ta   TA 0 {ta}
-I_pd   0 TJ DC 9.4 PWL(0 9.4 1e4 9.4)
+I_pd   0 TJ DC 10 PWL(0 10 1e4 10)
 R_jc   TJ TC 2
 C_die  TJ TA 0.35
 R_cs   TC TS {rcs}
@@ -34,7 +35,7 @@ foreach mount mica bare
   foreach sink 1.5 2.5 4 6 8 10
     alterparam rsa = $sink
     reset
-    foreach pd 2.3 4 9.4
+    foreach pd 2.3 4 10
       if ($m <> 0) | ($pd > 9)
         alter i_pd dc = $pd
         op
@@ -50,7 +51,7 @@ end
 alterparam rcs = 1.6
 alterparam rsa = 4
 reset
-alter @i_pd[pwl] = [ 0 9.4 60 9.4 61 4 120 4 121 9.4 180 9.4 181 4 240 4 241 9.4 300 9.4 301 4 360 4 361 9.4 420 9.4 421 4 480 4 481 9.4 540 9.4 541 4 600 4 ]
+alter @i_pd[pwl] = [ 0 10 60 10 61 4 120 4 121 10 180 10 181 4 240 4 241 10 300 10 301 4 360 4 361 10 420 10 421 4 480 4 481 10 540 10 541 4 600 4 ]
 tran 0.5 600 0 0.5 uic
 meas tran m0 FIND v(TJ) AT=0.01 > /dev/null
 meas tran m1 FIND v(TJ) AT=60 > /dev/null
@@ -65,7 +66,7 @@ let a3 = r1(m3)
 let a4 = r1(m4)
 let a5 = r1(m5)
 echo "loud_set sink=4 K/W 40 g | junction starts at=$&a0 C, after 60 s=$&a1 C 300 s=$&a2 C 540 s=$&a3 C, highest=$&a4 C | heatsink highest=$&a5 C"
-alter @i_pd[pwl] = [ 0 9.4 1e4 9.4 ]
+alter @i_pd[pwl] = [ 0 10 1e4 10 ]
 tran 0.5 900 0 0.5 uic
 let sinkrise = v(TS) - v(TA)
 let lim = 0.632*sinkrise[length(sinkrise)-1]

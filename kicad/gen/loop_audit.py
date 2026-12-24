@@ -43,6 +43,8 @@ from track_graph import NetGraph, poly_area, enclosed, on_seg, lerp, THICK, PLAT
 
 mm = pcbnew.ToMM
 LAND_MIN = 3.5            # mm: outer-layer copper stays this far from a mounting-hole CENTRE (7 mm washer)
+METAL = {"F1": (6.4, 6.3)}  # mm: live bare metal flat on the board, the base of one clip between its two pins (Keystone 3517): part -> width along the pins, depth
+METAL_GAP = 0.3           # mm: copper of another net stays this far from it on the component side; solder mask is not insulation (errata #40, #65)
 RING_MIN = 1.0            # mm2 of copper-free area inside a closed loop of traces before it counts as a ring
 MU0 = 4e-7 * math.pi
 # stray field assumed for the off-board loops: 1 uT at 50 Hz is a toroid at 10-15 cm; an
@@ -142,6 +144,29 @@ def hole_lands(board):
         out[fp.GetReference()] = (tuple(round(mm(min(a, b_)), 2) for a, b_ in ((c.x - bb.GetLeft(), bb.GetRight() - c.x), (c.y - bb.GetTop(), bb.GetBottom() - c.y))), {l: round(d, 2) for l, d in sorted(near.items())})
     return dict(sorted(out.items()))
 
+def under_metal(board):
+    """{"F1.1": (its net, [(another net, mm2 of its copper on F.Cu under the clip or within METAL_GAP of it), ...])}, one entry per clip."""
+    out = {}; F, k = pcbnew.F_Cu, pcbnew
+    def stadium(t):
+        a, e, r = t.GetStart(), t.GetEnd(), t.GetWidth() / 2; dir_ = math.atan2(e.y - a.y, e.x - a.x); q = k.SHAPE_POLY_SET(); q.NewOutline()
+        for c, turn in ((e, dir_ - math.pi / 2), (a, dir_ + math.pi / 2)):
+            for i in range(17): q.Append(int(c.x + r * math.cos(turn + math.pi * i / 16)), int(c.y + r * math.sin(turn + math.pi * i / 16)))
+        return q
+    copper = [(z.GetNetname(), z, lambda z=z: z.GetFilledPolysList(F)) for z in board.Zones() if not z.GetIsRuleArea() and z.IsOnLayer(F)] + [(t.GetNetname(), t, lambda t=t: stadium(t)) for t in board.GetTracks() if t.IsOnLayer(F)] \
+      + [(p.GetNetname(), p, p.GetEffectivePolygon) for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(F) and p.GetAttribute() != k.PAD_ATTRIB_NPTH]
+    for ref, (w, d) in METAL.items():
+        fp = board.FindFootprintByReference(ref); pins = {}
+        for p in fp.Pads() if fp else (): pins.setdefault(p.GetNumber(), []).append(p)
+        for num, (a, b) in sorted((n, q) for n, q in pins.items() if len(q) == 2):
+            a, b, net = a.GetPosition(), b.GetPosition(), a.GetNetname(); r = math.hypot(b.x - a.x, b.y - a.y); ux, uy = (b.x - a.x) / r, (b.y - a.y) / r
+            hw, hd = k.FromMM(w / 2 + METAL_GAP), k.FromMM(d / 2 + METAL_GAP); cx, cy = (a.x + b.x) / 2, (a.y + b.y) / 2; base = k.SHAPE_POLY_SET(); base.NewOutline(); area = {}
+            for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1)): base.Append(int(cx + s * hw * ux - t * hd * uy), int(cy + s * hw * uy + t * hd * ux))
+            for other, item, shape in copper:
+                if other == net or not item.GetBoundingBox().Intersects(base.BBox()): continue
+                cut = k.SHAPE_POLY_SET(base); cut.BooleanIntersection(shape(), k.SHAPE_POLY_SET.PM_FAST); area[other] = area.get(other, 0.0) + cut.Area() / 1e12
+            out[f"{ref}.{num}"] = (net, sorted((n, round(v, 2)) for n, v in area.items() if v > 0.005))
+    return out
+
 def heavy_loop(graphs, xy, walk):
     """One big current loop: {area cm2, copper mm, mohm, narrowest copper and thinnest via, each as (mm2 per whole current, what it is)}, or None."""
     poly, length, ohm, narrow, thin = [], 0.0, 0.0, (9.9, ""), (9.9, "none in the way")
@@ -208,7 +233,7 @@ def audit(path, px=ga.PX, ret=None):
         if h and what == "charge": R["heavy"][-1]["field_uT_10cm"] = rnd(MU0 * ac * h["area_cm2"] * 1e-4 / (2 * math.pi * 0.1 ** 3) * 1e6)
     R["star"] = star(graphs)
     # ---- 3. decoupling   4. mounting holes
-    R["local"], R["supply"] = decoupling(graphs, xy, parts); R["holes"] = hole_lands(b)
+    R["local"], R["supply"] = decoupling(graphs, xy, parts); R["holes"] = hole_lands(b); R["metal"] = under_metal(b)
     # ---- 5. wiring mistakes: the same on-board currents, one extra connection
     def digest(links=()):
         d = {}
@@ -220,7 +245,7 @@ def audit(path, px=ga.PX, ret=None):
     R["as_built"] = digest(); R["mistakes"] = []
     for short, name, links, why in MISTAKES:
         links = real(links); have = all(net.node(p) is not None for a, b_, _ in links for p in (a, b_))
-        R["mistakes"].append(dict(short=short, name=name, why=why, link="; ".join(f"{a} - {b_}, {o * 1e3:g} mohm" for a, b_, o in links), **(digest(links) or {} if have else dict(missing=True))))
+        R["mistakes"].append(dict(short=short, name=name, why=why, link="; ".join(f"{a} - {b_}, {o * 1e3:g} mohm" for a, b_, o in links), **(have and digest(links) or dict(missing=True))))
     # ---- 6. loops that close off the board: volts at the speaker per ampere going round
     emf = 2 * math.pi * F_REF * B_REF * A_REF; R["emf_ref_uV"] = rnd(emf * 1e6); R["external"] = []
     for short, name, a, b_, ohm, signal, links, rule in EXTERNAL:
@@ -271,6 +296,8 @@ def report(R):
     o.append("|---|---:|---|")
     for h, (at, near) in R["holes"].items(): o.append(f"| {h} | {at[0]:g} / {at[1]:g} mm | " + ", ".join(f"{l} {v:.1f} mm" for l, v in near.items()) + " |")
     o.append(f"\nOuter layers need {LAND_MIN} mm (a 7 mm washer); the inner plane cannot be touched.\n")
+    o.append(f"The clips of the fuse holder are bare metal and lie flat on the board. Copper of another net on the component side under a clip, or within {METAL_GAP:g} mm of it: "
+             + "; ".join(f"`{pad}` ({net}) " + (", ".join(f"**{n} {v:g} mm2**" for n, v in bad) if bad else "none") for pad, (net, bad) in R["metal"].items()) + ".\n")
     o.append("## 5. Wiring mistakes, simulated\n")
     o.append("One off-board connection added to the board as built; same supply ripple, same speaker current.\n")
     o.append("| | hum at the speaker, idle (standard / hot) | speaker current fed back through the grounds (standard / hot) |")

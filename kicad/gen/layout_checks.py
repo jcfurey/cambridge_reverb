@@ -96,6 +96,9 @@ def check_loops(rep, ctx):
     H = R["holes"]; outer = min((near.get(l, 99.0) for _, near in H.values() for l in ("F.Cu", "B.Cu")), default=0.0); off = [h for h, (at, _) in H.items() if max(abs(x - HOLE_AT) for x in at) > 0.1]
     A(len(H) == HOLES and not off and outer >= la.LAND_MIN, f"{len(H)} mounting holes (there must be {HOLES}), {HOLE_AT:g} mm from two board edges" + (f" (not so: {', '.join(off)})" if off else "")
       + f"; nearest copper on the outer layers {outer:g} mm from their centres (limit {la.LAND_MIN:g}: clear of a 7 mm washer, no chassis bond through the solder mask)")
+    M = R["metal"]; n = 2 * len(la.METAL)
+    A(len(M) == n and not any(bad for _, bad in M.values()), f"{len(M)} fuse clips (there must be {n}), bare metal flat on the board: copper of another net under them or within {la.METAL_GAP:g} mm, component side: "
+      + "; ".join(f"{pad} ({net}) " + (", ".join(f"{o} {v:g} mm2" for o, v in bad) or "none") for pad, (net, bad) in M.items()))
     hv = {k: [h for h in R["heavy"] if h["what"] == k] for k in la.HEAVY_MOHM}; done = {k: v and not any(h.get("missing") for h in v) for k, v in hv.items()}
     for k, what in (("charge", "reservoir charging"), ("speaker", "loudspeaker current")):
         rows, limit = hv[k], la.HEAVY_MOHM[k]
@@ -136,7 +139,7 @@ def check_offsets(rep, ctx):
     A(not lost and v17[0] <= RAIL_DROP and len(pa) == 2 and max(pa) <= PA_SUPPLY, f"voltage lost in the supply traces: +17 V {v17[0]:g} mV at {v17[1]} (limit {RAIL_DROP:g}); reservoir to LM1875 {' and back '.join(f'{x:g}' for x in pa)} mohm (limit {PA_SUPPLY:g})" + (f"; not connected: {', '.join(lost)}" if lost else ""))
 
 def check_rf(rep, ctx):
-    """Stack, planes, stitching and stray capacitance (errata #29, #31, #55)."""
+    """Stack, planes, stitching and stray capacitance (errata #24, #31, #55)."""
     import rf_audit as rf
     pcbnew, b = ctx.pcbnew, ctx.board; R = rf.audit(ctx.pcb, b); files(R, rf, "rf", ctx.profile, data=False); A = lambda ok, text: rep.add("RF rules", ok, text)
     roles = [(l, role) for l, role, _ in R["stack"]]

@@ -86,7 +86,8 @@ R_drvbias DRVP VBIAS_R 220k
 R_drymix DRMX SUMJ 100k
 V_wet WMX 0 0
 R_wetmix WMX SUMJ 30k
-XIC1B VBIAS_R SUMJ BLEND OPAMP_N PARAMS: en={en}
+R_mixp VBIAS_R MIXP 1k
+XIC1B MIXP SUMJ BLEND OPAMP_N PARAMS: en={en}
 R_mixfb SUMJ BLEND 180k
 C_mixfb SUMJ BLEND 33p
 * ---- tremolo off (its bleeder is the only load), MRB bypassed, output buffer

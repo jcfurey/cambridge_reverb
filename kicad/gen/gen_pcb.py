@@ -163,14 +163,18 @@ SHEET_OVERRIDE_BY_PROFILE = {"smd": {"R_pre": "Preamp", "C_pre": "Preamp"}}
 # straight on the output pin). A leading "-" puts the part BEFORE the IC: IC2 stands in a stack
 # beside the tall MRB inductor, and what comes before it stands right above its supply pin.
 NEAR_BY_PROFILE = {
-  "smd": {"IC1": ["C_byp4", "R_mixfb", "C_mixfb", "R_drymix", "R_wetmix",      # summer: SUMJ / BLEND, pins 6 / 7
+  "smd": {"IC1": ["C_byp4", "R_mixp", "R_mixfb", "C_mixfb", "R_drymix", "R_wetmix",   # summer: pins 5 to 7
                   "R_drv1", "R_drv2", "R_drvbias", "R_drvser", "R_drv3"],      # tank driver: pins 1-3
           "IC2": ["-C_byp5", "R_lfo_fb1", "R_lfo_fb2", "C_obuf_in", "R_obuf_b", "R_rf3", "C_rf3"],   # (the last three at pin 5)
-          "IC3": ["C_byp3", "R_ina", "R_inb"],
+          "IC3": ["-C_byp3", "R_ina", "R_inb"],                              # (before the IC: pin 4 is in its left row)
           "U1":  ["C_reg_in", "R_reg1", "C_reg_out2", "R_reg2", "R_reg2b", "C_adj", "C_reg_out1"]},
-  "tht": {"IC1": ["C_byp4"], "IC2": ["-C_byp5", "R_obuf_b", "R_rf3", "C_rf3"], "IC3": ["C_byp3"],
-          "U1":  ["C_reg_in", "R_reg1", "C_reg_out2"]},
+  "tht": {"IC1": ["C_byp4", "R_mixp"], "IC2": ["C_byp5", "R_rf3", "C_rf3", "R_obuf_b"], "IC3": ["-R_inb", "-R_ina", "-C_byp3", "-R_vb31"],
+          # (C_byp5 not before IC2: there it stands at the far end of its row, 31 mm of track away; C_byp3 before IC3: pin 4 is in its left row)
+          "U1":  ["-C_reg_out1", "C_reg_in", "R_reg1", "C_reg_out2"]},
 }
+# a capacitor's own way to its supply pin, drawn here and LOCKED: (net, width, pad, pad). The autorouter joins the pads of a
+# net in any order it likes: with C_byp3 14 mm from pin 4 it fed the pin from the other side, 50 mm of track from the capacitor.
+SUPPLY_LINKS = {"tht": [("+17V", 0.8, "C_byp3.1", "IC3.4")]}
 def configure(profile):
     """Select the build profile: board size, margins, part gap, output path (+ gen_kicad's footprint map)."""
     global PROFILE, GAP, MARGIN, ZONE_GAP, MAIN_TOP, OUT, STRIP_CELL
@@ -334,11 +338,17 @@ def make_nets(board, comps):
         board.Add(ni); netmap[n] = ni
     return netmap
 
+LOADED = [100]
 def load_fp(fpid):
-    """A footprint from its library file, with its library link ("Lib:Name", as in the schematic's Footprint field)."""
+    """A footprint from its library file, with its library link ("Lib:Name", as in the schematic's Footprint field).
+
+    To load one, KiCad reads the whole library folder and draws an identifier for every item in it. It sorts the board file
+    by these, and the router takes the nets in the order of the file: one unused file more in a library, and the same board
+    was routed another way (errata #61). So the numbers start anew after each file, and the footprint is a copy with those."""
     fp = pcbnew.FootprintLoad(*fp_libpath(fpid))
-    if fp is not None: fp.SetFPID(pcbnew.LIB_ID(*fpid.split(":")))
-    return fp
+    if fp is None: return None
+    LOADED[0] += 1; pcbnew.KIID.SeedGenerator(LOADED[0])
+    fp = fp.Duplicate().Cast(); fp.SetFPID(pcbnew.LIB_ID(*fpid.split(":"))); return fp
 
 # footprints that no symbol stands for: "board only", so that KiCad does not take them for left-overs of a deleted part
 HOLE_FP, FID_FP = "MountingHole:MountingHole_3.2mm_M3", "Fiducial:Fiducial_1mm_Mask2mm"
@@ -616,6 +626,19 @@ def cluster_tracks(board, fps):
                 t.SetLocked(True); board.Add(t); n += 1
     return n
 
+def supply_links(board, fps):
+    """SUPPLY_LINKS: each a track in two pieces, slanted out of the capacitor's pad, then straight into the pin."""
+    n = 0
+    for net, width, *ends in SUPPLY_LINKS.get(PROFILE, []):
+        a, b = (next(p for p in fps[q.split(".")[0]][1].Pads() if p.GetNumber() == q.split(".")[1]) for q in ends)
+        if {a.GetNetname(), b.GetNetname()} != {net}: raise SystemExit(f"gen_pcb: SUPPLY_LINKS: {' and '.join(ends)} are not both on {net}")
+        p, q = a.GetPosition(), b.GetPosition(); dx, dy = q.x - p.x, q.y - p.y; m = min(abs(dx), abs(dy))
+        bend = pcbnew.VECTOR2I(p.x + (m if dx > 0 else -m), p.y + (m if dy > 0 else -m))
+        for s, e in ((p, bend), (bend, q)):
+            if s == e: continue
+            t = pcbnew.PCB_TRACK(board); t.SetStart(s); t.SetEnd(e); t.SetWidth(mm(width)); t.SetLayer(pcbnew.F_Cu); t.SetNet(a.GetNet()); t.SetLocked(True); board.Add(t); n += 1
+    return n
+
 def keepouts(board, w, h, edge=2.0, hole_r=3.6):
     """Rule areas (no tracks / vias, pours allowed) that the Specctra export hands
     to Freerouting as keepouts: a 2 mm frame inside the board edge (KiCad's
@@ -660,6 +683,34 @@ def hole_lands(board, land_r=3.8):
             a = 2 * math.pi * i / 48
             sps.Append(mm(cx + land_r * math.cos(a)), mm(cy + land_r * math.sin(a)))
         board.Add(z); n += 1
+    return n
+
+# Live bare metal that lies flat on the board: the two clips of the fuse holder (Keystone 3517: a base of
+# 6.4 x 6.3 mm between its two pins, tinned brass; Eaton 1A5601-01: the same). part -> half width, half depth of one base, with 0.4 mm to spare
+BARE_METAL = {"F1": (3.6, 3.55)}
+def clip_lands(board):
+    """Nothing of another net under the clips of F1 on the component side. One clip is VRAW, i.e. BEFORE the fuse,
+    the other +33V5, and what kept them from the ground pour, two ground vias and (THT) the VREG_IN track was the
+    solder mask, which is not insulation: the reason for hole_lands(), errata #40. No pour and no via under the whole
+    base; no track either, except along the row of the two pins and to them from outside: the clip's own (errata #65)."""
+    n = 0
+    for ref, (hw, hd) in BARE_METAL.items():
+        clips = {}
+        for p in board.FindFootprintByReference(ref).Pads():
+            clips.setdefault(p.GetNumber(), []).append((pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pcbnew.ToMM(p.GetSize().y) / 2))
+        for num, pins in sorted(clips.items()):
+            (xa, y, r), (xb, yb, _) = pins
+            assert abs(y - yb) < 1e-6, f"{ref} is turned: clip_lands() expects its pins in one row"
+            x, pin = (xa + xb) / 2, abs(xb - xa) / 2; a, b = r + 0.05, r + 0.95; w = pin - 0.7      # a..b: beside the pins; w: free way to a pin from outside
+            shapes = [("land", [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)])] + [
+                      ("side", [(-hw, s * hd), (hw, s * hd), (hw, s * b), (w, s * b), (w, s * a), (-w, s * a), (-w, s * b), (-hw, s * b)]) for s in (-1, 1)]
+            for k, (what, pts) in enumerate(shapes):
+                z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetZoneName(f"{what}_{ref}_{num}{k or ''}")
+                z.SetDoNotAllowTracks(what == "side"); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True)
+                z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False); z.SetLayer(pcbnew.F_Cu)
+                sps = z.Outline(); sps.NewOutline()
+                for dx, dy in pts: sps.Append(mm(x + dx), mm(y + dy))
+                board.Add(z); n += 1
     return n
 
 def fiducials(board, w, h):
@@ -719,7 +770,7 @@ def place_labels(board, fps):
                 else: silk_text(fp, board, text, px + xr - len(text) * LBL_W * 0.98 / 2, py + dy)
         if ref in NOTE:
             silk_text(fp, board, NOTE[ref], cx, cy + h / 2 + STRIP - LBL_OFF + 0.1)
-        if c["fp"].endswith("D_SMA"):           # the bar alone is easy to miss on a hand-checked board
+        if c["fp"].endswith(("D_SMA", "LED_D3.0mm")):    # bar and flat side alone are easy to miss on a hand-checked board
             k = next(p for p in fp.Pads() if p.GetNumber() == "1").GetPosition(); kx, ky = pcbnew.ToMM(k.x), pcbnew.ToMM(k.y)
             silk_text(fp, board, "K", cx + (w / 2 + 0.55) * (1 if kx > cx else -1), ky)
 
@@ -1187,11 +1238,11 @@ def _main():
     outline(board, BW, BH)
     mounting_holes(board)
     keepouts(board, BW, BH)
-    hole_lands(board)
+    hole_lands(board); clip_lands(board)
     nkp = footprint_keepouts(board)
     if PROFILE == "smd":                      # the assembled board: JLCPCB fiducials
         fiducials(board, BW, BH)
-    stubs = cluster_tracks(board, fps)
+    stubs = cluster_tracks(board, fps); nlink = supply_links(board, fps)
     gnd_pour(board, netmap, BW, BH)           # B.Cu: solid GND plane -- nothing is routed on it
     gnd_pour(board, netmap, BW, BH, layer=pcbnew.F_Cu)
     inner_plane(board, netmap, BW, BH)
@@ -1207,7 +1258,7 @@ def _main():
     # the filler runs -- see refill_file() for why not in this one
     from route_board import refill_file
     refill_file(OUT)
-    print(f"[{PROFILE}] placed {len(fps)} footprints, {len(netmap)} nets, {stubs} locked tracks / vias round the LM1875 "
+    print(f"[{PROFILE}] placed {len(fps)} footprints, {len(netmap)} nets, {stubs} locked tracks / vias round the LM1875 {f'and {nlink} from a capacitor to its supply pin ' if nlink else ''}"
           f"-> {os.path.relpath(OUT, REPO_KI)} ({BW:g} x {BH:g} mm)")
     print("  " + about)
     print(f"  {LAYERS} copper layers (F.Cu signal + pour / In1 GND / In2 signal / B.Cu GND); {nkp} footprint keepout areas; "

@@ -26,6 +26,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BOM = os.path.join(ROOT, "production", "smd", "bom-jlcpcb.csv")
 JOINTS = {"0805": 2, "1206": 2, "SMA": 2, "SOD-523": 2, "SOT-23": 3}
 SETUP, STENCIL, PER_JOINT, EXT_FEE, CONFIRM = 8.18, 1.53, 0.0016, 3.07, 0.45
+BARE = "$35 to 60 for five"            # 170 x 105 mm, four layers, above the 100 x 100 mm tier: an estimate, not a quote
 NOT_IN = "the bare boards, shipping and duty, and the parts you buy and solder yourself (bom/bom-smd-grouped.csv)"
 
 def billed(lcsc, pieces):
@@ -63,6 +64,6 @@ def main():
           f" coupling, tone stack, MRB tank, PA input filter) and the JFET. Replacing the two C0G lines with basic X7R would"
           f" save ${2 * EXT_FEE:.2f} per order and put microphonic, voltage-dependent capacitors on the high-impedance nodes of a combo amplifier.")
     print("  bare boards (4-layer JLC04161H-7628, 1.6 mm, 1 oz outer / 0.5 oz inner, HASL lead-free): 170 x 105 mm is area-priced above the"
-          " 100 x 100 mm tier -- an estimate, not a quote: $35-60 for five. Smallest track 0.3 mm, vias 0.8 / 0.4 mm: no surcharges.")
+          " 100 x 100 mm tier -- an estimate, not a quote: " + BARE + ". Smallest track 0.3 mm, vias 0.8 / 0.4 mm: no surcharges.")
 if __name__ == "__main__":
     main()

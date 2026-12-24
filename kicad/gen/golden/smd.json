@@ -37,6 +37,7 @@
   "LFO_P": "C_lfo1.2 C_lfo2.1 IC2.3 R_lfo_sh.1",
   "MID": "IC3.12 R_mid.2 R_midb.1 SW_MID.1",
   "MIDSW": "C_res.1 R_midb.2 SW_MID.2",
+  "MIXP": "IC1.5 R_mixp.2",
   "MKN": "IC3.13 R_mk1.2 R_mk2.1",
   "MK_OUT": "IC3.6 IC3.7 R_mid.1 TP_MK_OUT.1",
   "MRB_N": "C_mrb_in.2 R_mrb_ser.1",
@@ -83,7 +84,7 @@
   "TREM_OUT": "C_dc_blk.1 C_mrb_in.1 R_trem1.2 TP_TREM_OUT.1",
   "TREM_S": "C_dc_blk.2 R_tb.1 VTL1.3",
   "VBIAS_3": "C_j4.2 C_vb3.1 R_gg.2 R_inb.2 R_j2.2 R_mk2.2 R_vb31.2 R_vb32.1 TP_VBIAS_3.1",
-  "VBIAS_R": "C_vbr.1 IC1.5 R_drv2.2 R_drvbias.2 R_obuf_b.2 R_vbr1.2 R_vbr2.1 TP_VBIAS_R.1",
+  "VBIAS_R": "C_vbr.1 R_drv2.2 R_drvbias.2 R_mixp.1 R_obuf_b.2 R_vbr1.2 R_vbr2.1 TP_VBIAS_R.1",
   "VBIAS_T": "C_lfo2.2 C_vbt.1 POT_SPD_B.1 POT_SPD_B.2 R_lfo_fb2.2 R_vbt1.2 R_vbt2.1 TP_VBIAS_T.1",
   "VLED": "R_c.2 VTL1.2",
   "VOLTOP": "C_tout.2 C_treble.1 POT_VOL.3",
@@ -141,7 +142,7 @@
   "C_pres": "100pF | Capacitor_SMD:C_0805_2012Metric",
   "C_rec_byp": "10uF/50V | Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
   "C_reg_in": "10uF/50V | Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
-  "C_reg_out1": "47uF/25V | Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
+  "C_reg_out1": "22uF/50V | Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
   "C_reg_out2": "100nF/100V | Capacitor_SMD:C_0805_2012Metric",
   "C_res": "22nF | Capacitor_SMD:C_1206_3216Metric",
   "C_rev1": "1uF/50V | Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
@@ -163,7 +164,7 @@
   "D2": "1N4007 | Diode_SMD:D_SMA",
   "D_fst": "H5VND5B | Diode_SMD:D_SOD-523",
   "D_in": "H5VND5B | Diode_SMD:D_SOD-523",
-  "F1": "T1.6A | Fuse:Fuseholder_Clip-5x20mm_Eaton_1A5601-01_Inline_P20.80x6.76mm_D1.70mm_Horizontal",
+  "F1": "T1.6A | Fuse:Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal",
   "F2": "MF-R010 | cambridge_reverb:PTC_Radial_Bourns_MF-R010_P5.10mm",
   "FS1": "DIN-6 | cambridge_reverb:WirePad_1x06_P2.54mm_D1.2mm",
   "IC1": "TL072CP | Package_DIP:DIP-8_W7.62mm",
@@ -232,6 +233,7 @@
   "R_mid": "10k | Resistor_SMD:R_0805_2012Metric",
   "R_midb": "1M | Resistor_SMD:R_0805_2012Metric",
   "R_mixfb": "180k | Resistor_SMD:R_0805_2012Metric",
+  "R_mixp": "1k | Resistor_SMD:R_0805_2012Metric",
   "R_mk1": "30k | Resistor_SMD:R_0805_2012Metric",
   "R_mk2": "10k | Resistor_SMD:R_0805_2012Metric",
   "R_mrb_b": "1M | Resistor_SMD:R_0805_2012Metric",
@@ -294,7 +296,7 @@
   "TP_VBIAS_T": "VB_T | cambridge_reverb:TestPoint_THT_D2.0mm_Label",
   "TP_VRAW": "VRAW | cambridge_reverb:TestPoint_THT_D2.0mm_Label",
   "TP_VREG_IN": "VREG | cambridge_reverb:TestPoint_THT_D2.0mm_Label",
-  "U1": "LM317T | Package_TO_SOT_THT:TO-220-3_Vertical",
+  "U1": "LM317T | cambridge_reverb:TO-220-3_Vertical_D1.3mm",
   "VTL1": "VTL5C1 | cambridge_reverb:VTL5C1"
  },
  "footprints": {
@@ -352,12 +354,12 @@
    "-  at 0, 0  circle 1 x 1  F.Cu F.Mask  mask margin 0.5",
    "silk: none"
   ],
-  "Fuse:Fuseholder_Clip-5x20mm_Eaton_1A5601-01_Inline_P20.80x6.76mm_D1.70mm_Horizontal": [
+  "Fuse:Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal": [
    "1  at 0, 0  roundrect 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
    "1  at 6.76, 0  roundrect 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
-   "2  at 14.04, 0  circle 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
-   "2  at 20.8, 0  circle 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
-   "silk: 14 lines; 53.5 mm of line, centre at 10.4, 0"
+   "2  at 16.35, 0  circle 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
+   "2  at 23.11, 0  circle 2.7 x 2.7  hole 1.7  *.Cu *.Mask",
+   "silk: 14 lines; 57.0 mm of line, centre at 11.67, 0"
   ],
   "LED_THT:LED_D3.0mm": [
    "1  at 0, 0  rect 1.8 x 1.8  hole 0.9  *.Cu *.Mask",
@@ -402,12 +404,6 @@
    "3  at 0.938, 0  roundrect 1.475 x 0.6  F.Cu F.Mask F.Paste",
    "silk: 4 lines, 1 polygon; 3.9 mm of line, centre at -0.39, -0.58"
   ],
-  "Package_TO_SOT_THT:TO-220-3_Vertical": [
-   "1  at 0, 0  rect 1.905 x 2  hole 1.1  *.Cu *.Mask",
-   "2  at 2.54, 0  oval 1.905 x 2  hole 1.1  *.Cu *.Mask",
-   "3  at 5.08, 0  oval 1.905 x 2  hole 1.1  *.Cu *.Mask",
-   "silk: 7 lines; 43.0 mm of line, centre at 2.54, -1.25"
-  ],
   "Resistor_SMD:R_0805_2012Metric": [
    "1  at -0.912, 0  roundrect 1.025 x 1.4  F.Cu F.Mask F.Paste",
    "2  at 0.912, 0  roundrect 1.025 x 1.4  F.Cu F.Mask F.Paste",
@@ -451,6 +447,12 @@
    "3  at 0.938, 0  roundrect 1.475 x 0.6  F.Cu F.Mask F.Paste",
    "silk: 4 lines, 1 polygon; 3.9 mm of line, centre at -0.39, -0.58"
   ],
+  "cambridge_reverb:TO-220-3_Vertical_D1.3mm": [
+   "1  at 0, 0  rect 1.905 x 2  hole 1.3  *.Cu *.Mask",
+   "2  at 2.54, 0  oval 1.905 x 2  hole 1.3  *.Cu *.Mask",
+   "3  at 5.08, 0  oval 1.905 x 2  hole 1.3  *.Cu *.Mask",
+   "silk: 7 lines; 43.0 mm of line, centre at 2.54, -1.25"
+  ],
   "cambridge_reverb:TO-220-5_StaggerOdd_P3.4x4.0mm_Vertical_LM1875": [
    "1  at 0, 0  rect 2.1 x 2.1  hole 1.3  *.Cu *.Mask",
    "2  at 1.7, -4  circle 2.1 x 2.1  hole 1.3  *.Cu *.Mask",
@@ -466,9 +468,9 @@
   "cambridge_reverb:VTL5C1": [
    "1  at 0, -1.27  rect 1.8 x 1.8  hole 1  *.Cu *.Mask",
    "2  at 0, 1.27  circle 1.8 x 1.8  hole 1  *.Cu *.Mask",
-   "3  at 15.24, -2.54  circle 1.8 x 1.8  hole 1  *.Cu *.Mask",
-   "4  at 15.24, 2.54  circle 1.8 x 1.8  hole 1  *.Cu *.Mask",
-   "silk: 7 lines; 27.7 mm of line, centre at 7.27, 0.13"
+   "3  at 17.78, -2.54  circle 1.8 x 1.8  hole 1  *.Cu *.Mask",
+   "4  at 17.78, 2.54  circle 1.8 x 1.8  hole 1  *.Cu *.Mask",
+   "silk: 6 lines; 39.2 mm of line, centre at 8.38, 0"
   ],
   "cambridge_reverb:WirePad_1x02_P2.54mm_D1.2mm": [
    "1  at 0, 0  rect 2 x 2  hole 1.2  *.Cu *.Mask",
@@ -519,10 +521,11 @@
   "thickness": "1.6",
   "copper layers": "4",
   "copper zones": [
-   "GND on B.Cu",
-   "GND on F.Cu",
-   "GND on In1.Cu"
+   "GND on B.Cu, pads not joined, spokes 0.5 gap 0.5, clearance 0.2, no copper narrower than 0.25",
+   "GND on F.Cu, pads not joined, spokes 0.5 gap 0.5, clearance 0.5, no copper narrower than 0.4",
+   "GND on In1.Cu, pads thermal, spokes 0.5 gap 0.5, clearance 0.2, no copper narrower than 0.25"
   ],
+  "pads that join them in their own way": "C_byp3.2 solid, C_byp4.2 solid, C_byp5.2 solid, C_lp.2 solid, C_pres.2 solid, C_reg_out2.2 solid, C_rf1.2 solid, C_rf2.2 solid, C_rf3.2 solid, D_fst.2 solid, D_in.2 solid, R_b2.2 solid, R_bias2.2 solid, R_e.2 solid, R_fs_mrb.2 solid, R_g1.2 solid, R_g2.2 solid, R_gnd.2 solid, R_jb.2 solid, R_mrb_b.2 solid, R_rec_bias.2 solid, R_reg2b.2 solid, R_tb.2 solid, R_tg.2 solid, R_vb32.2 solid, R_vbr2.2 solid, R_vbt2.2 solid,",
   "FID1": "Fiducial_1mm_Mask2mm at 12, 4",
   "FID2": "Fiducial_1mm_Mask2mm at 158, 4",
   "FID3": "Fiducial_1mm_Mask2mm at 166, 89",
@@ -647,6 +650,8 @@
    "S",
    "T"
   ],
+  "LED_lim": ["K"],
+  "LED_rate": ["K"],
   "LS1": [
    "+",
    "-"
@@ -703,6 +708,7 @@
   ],
   "U1": ["TAB = +17V"],
   "VTL1": [
+   "+",
    "K",
    "LDR",
    "LED"
@@ -713,7 +719,7 @@
   ]
  },
  "net classes with their nets": {
-  "Default": "ADJ17 ADJ_M BLEND BUF DPT_B DPT_W DRMX FS_MRB FS_TREM FX_RET GYA GYO GYP LFO_N LFO_OUT MID MIDSW MKN MK_OUT MRB_N MRB_OUT OBUF PA_BREF PA_GAIN PA_IN PA_LP PREAMP_OUT Q1D Q1S Q2D Q2S QC QDRV QE QRD QRS R_INV SPD_A SPD_B SUMJ TANK_G TREM_OUT TREM_S VBIAS_3 VBIAS_R VBIAS_T VLED VOLTOP WMX",
+  "Default": "ADJ17 ADJ_M BLEND BUF DPT_B DPT_W DRMX FS_MRB FS_TREM FX_RET GYA GYO GYP LFO_N LFO_OUT MID MIDSW MIXP MKN MK_OUT MRB_N MRB_OUT OBUF PA_BREF PA_GAIN PA_IN PA_LP PREAMP_OUT Q1D Q1S Q2D Q2S QC QDRV QE QRD QRS R_INV SPD_A SPD_B SUMJ TANK_G TREM_OUT TREM_S VBIAS_3 VBIAS_R VBIAS_T VLED VOLTOP WMX",
   "HiZ": "BUFIN DRVP FS_REV GUITAR_IN JA JB JOUT JTA JTB JWB JWT LFO_P MRB_T OBUF_IN OBUF_P PA_BIAS PA_INV Q1G Q2G QRG RF1 RF2 TANK_OUT TONE_OUT WET WN1",
   "HighCurrent": "+33V5 AC1 AC2 BR_NEG PA_OUT PGND SPK_N SPK_P VRAW ZOB",
   "Power": "+17V +17V_PRE +33V5_F GND VREG_IN",
@@ -783,5 +789,51 @@
  "exclusion lists": {
   "DRC": [],
   "ERC": []
+ },
+ "order numbers": {
+  "Accutronics / Belton 4FB2A1C": "Digi-Key - | LCSC -",
+  "AnTek AS-0524": "Digi-Key - | LCSC -",
+  "Bourns MF-R010": "Digi-Key MF-R010-ND | LCSC C89660",
+  "Boyd 4880SG": "Digi-Key 4880SG-ND | LCSC -",
+  "Cornell Dubilier 105CKR050M": "Digi-Key 1572-1269-ND | LCSC -",
+  "Cornell Dubilier 225CKR050M": "Digi-Key 225CKR050M-ND | LCSC -",
+  "Cornell Dubilier 226CKR050M": "Digi-Key 1572-1384-ND | LCSC - | in the remarks: 50YXJ22M5X11-ND, C432364",
+  "Cornell Dubilier 476CKR050M": "Digi-Key 1572-1478-ND | LCSC - | in the remarks: C88791, 1189-2325-ND",
+  "Dunlop FL-02R": "Digi-Key - | LCSC -",
+  "E-Switch 100SP1T1B1M1QEH": "Digi-Key EG2350-ND | LCSC - | in the remarks: EG2351-ND",
+  "Keystone 3517": "Digi-Key 36-3517-ND | LCSC - | in the remarks: 283-BK/1A5601-01-ND",
+  "Lite-On LTL-4221N": "Digi-Key 160-1139-ND | LCSC C125081",
+  "Littelfuse 0218.800MXP": "Digi-Key F1744-ND | LCSC -",
+  "Littelfuse 021801.6MXP": "Digi-Key F1749-ND | LCSC -",
+  "Mill-Max 110-93-308-41-001000": "Digi-Key ED3308-ND | LCSC -",
+  "Mill-Max 110-93-314-41-001000": "Digi-Key ED3314-ND | LCSC -",
+  "Nichicon UVY1H102MHD": "Digi-Key UVY1H102MHD-ND | LCSC C250891 | in the remarks: P15163-ND",
+  "Ohmite HS50 8R F": "Digi-Key HS508RF-ND | LCSC -",
+  "Rubycon 25YXJ220M6.3X11": "Digi-Key 1189-2913-ND | LCSC C88729",
+  "Rubycon 35YXJ100M6.3X11": "Digi-Key 1189-2260-ND | LCSC -",
+  "Rubycon 35YXJ2200M16X25": "Digi-Key 1189-1296-ND | LCSC C95096 | in the remarks: P14451-ND",
+  "Rubycon 50PK4700MEFC18X40": "Digi-Key 1189-1397-ND | LCSC C1579369 | in the remarks: C5115284",
+  "Rubycon 50YXJ10M5X11": "Digi-Key 1189-2322-ND | LCSC C432355",
+  "SMC Diode Solutions KBP410G": "Digi-Key 1655-KBP410G-ND | LCSC - | in the remarks: 31-KBP410G-ND",
+  "STMicroelectronics LM317T": "Digi-Key 497-1575-5-ND | LCSC -",
+  "Schurter 0031.1706": "Digi-Key 486-1061-ND | LCSC -",
+  "Schurter 6200.22": "Digi-Key 486-1086-ND | LCSC -",
+  "TDK B32529C1104K000": "Digi-Key 495-2481-ND | LCSC - | in the remarks: 1928-MKS2D031001A00KA00CT-ND",
+  "TDK FG28C0G1H471JNT06": "Digi-Key 445-173500-1-ND | LCSC -",
+  "Taiwan Alpha RV16A01F-41-15R-B250K": "Digi-Key - | LCSC - | in the remarks: 118-PDB182-K420K-104C-ND",
+  "Texas Instruments LM1875T/NOPB": "Digi-Key LM1875T/NOPB-ND | LCSC - and Digi-Key LM1875T/NOPB-ND | LCSC - | in the remarks: C383068",
+  "Texas Instruments TL072IP": "Digi-Key 296-14997-5-ND | LCSC - | in the remarks: 296-1775-5-ND",
+  "Texas Instruments TL074ACN": "Digi-Key 296-12948-5-ND | LCSC -",
+  "Vishay NFR25H0001009JA500": "Digi-Key BC4675CT-ND | LCSC - | in the remarks: BC4674CT-ND",
+  "Wakefield-Vette 641K": "Digi-Key 345-1053-ND | LCSC -",
+  "Wurth Elektronik 970100365": "Digi-Key 732-12994-ND | LCSC -",
+  "Wurth Elektronik 97790603211": "Digi-Key 732-13709-ND | LCSC -",
+  "Xvive VTL5C1": "Digi-Key - | LCSC -",
+  "Yageo FKN100JR-73-100R": "Digi-Key 13-FKN100JR-73-100RCT-ND | LCSC -",
+  "Yageo MFR-25FBF52-1K1, -430R": "Digi-Key - | LCSC -",
+  "Yageo MFR-25FBF52-2K2": "Digi-Key MFR-25FBF52-2K2-ND | LCSC -",
+  "Yageo MFR-25FBF52-3K3": "Digi-Key MFR-25FBF52-3K3-ND | LCSC -",
+  "Yageo MFR-25FBF52-4K7": "Digi-Key MFR-25FBF52-4K7-ND | LCSC -",
+  "Yageo RSF100JB-73-10K": "Digi-Key 13-RSF100JB-73-10K-ND | LCSC C1365087 | in the remarks: 56-PR01000101002JR500CT-ND"
  }
 }
