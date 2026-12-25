@@ -119,8 +119,8 @@ def decks(rep, result):
     row("clean output into 8 ohm with 26 / 30 / 33 V at the chip", "W", (at(26), 6, 8.5), (at(30), 8.5, 11.5), (at(33), 10.5, 14))
     # ---- heat: 150 C is the LM1875's limit (data sheet)
     t = result("tran_thermal_lm1875.txt"); at = lambda sink, heat="10", tab="mica": [num(t, rf"^steady tab={tab} sink={sink} K/W heat={heat} W \|.*?=" + r"[\d.]+ / " * k + r"([\d.]+)") for k in range(3)]
-    row("LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet)", "C", *each(at("2.5"), 25, 130)); row("... with 4 K/W", "C", *each(at(4), 25, 140))
-    row("... with 2.5 K/W, worst sine into the original loudspeaker of 4 ohm, 120 V mains", "C", *each(at("2.5", "13.4"), 25, 145)); row("... with 4 K/W in 55 C that is too hot (why the 4 ohm loudspeaker needs the better heatsink)", "C", (at(4, "13.4")[2], 150, 170))
+    row("LM1875 junction with the heatsink on the parts list (1.7 K/W), the worst sine there is: 4 ohm, 132 V mains; air of 25 / 40 / 55 C (limit 150 C, data sheet)", "C", *each(at("1.7", "16.2"), 25, 145)); row("... with 4 K/W, the worst sine into 8 ohm", "C", *each(at(4), 25, 140))
+    row("... with 2.5 K/W (the smallest for the original loudspeaker of 4 ohm), its worst sine at 120 V mains", "C", *each(at("2.5", "13.4"), 25, 145)); row("... with 4 K/W in 55 C that is too hot (why the 4 ohm loudspeaker needs the better heatsink)", "C", (at(4, "13.4")[2], 150, 170))
     row("... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do)", "C", (at(8)[2], 150, 200))
     row("... loud set from cold on 4 K/W: at the start / highest", "C", (num(t, r"^loud_set .*starts at=([\d.]+)"), 39.5, 41), (num(t, r"^loud_set .*highest=([\d.]+) C \|"), 95, 110)); row("... the same for ever", "C", (num(t, r"^continuous .*junction=([\d.]+)"), 105, 120))
     # ---- class A: a bare output stage, not the LM1875 (errata #60)

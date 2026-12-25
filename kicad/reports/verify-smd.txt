@@ -132,7 +132,7 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] order package each layer is in its own Gerber file (52180 track ends and corners of copper areas), 216 part names are printed
 [ok] SPICE         134 of 152 resistors, capacitors, coils and pots are in a deck (at least 120), each with its value within 1 %; in none: C101 C102 C103 C104 C_adj C_byp1 C_byp2 C_det C_main C_mrb_450 R_bleed R_det1 R_det2 R_fx_pad R_gnd R_reg2 R_reg2b R_spk_rtn
 [ok] SPICE         25 decks are wired like the schematic: 397 nodes compared (at least 340), 8 exceptions with a reason
-[ok] SPICE         249 numbers in the documents are linked to spice/results/ (at least 100) and stand there
+[ok] SPICE         267 numbers in the documents are linked to spice/results/ (at least 100) and stand there
 [ok] SPICE         spice/run_all.sh: 24 decks run, no error message from any of them
 [ok] SPICE         spice/results/ holds what this run gives (24 files)
 [ok] SPICE         preamp at rest, drains of Q1 / Q2: 12 / 12 V (limits 11 to 13)
@@ -266,9 +266,9 @@ KiCad 8.0.9, pcbnew 8.0.9-8.0.9-0~ubuntu24.04.1, ngspice 42
 [ok] SPICE         ... with both bypass capacitors, R_s 2.2k / 1.2k (optional): 6.37 / 9.55 mV rms (limits 4 to 9 / 6 to 13)
 [ok] SPICE         ... without C_pre / C_adj (why they are there): 1.79 / 17.39 mV rms (limits 1 to 3 / 10 to 30)
 [ok] SPICE         clean output into 8 ohm with 26 / 30 / 33 V at the chip: 7.3 / 9.9 / 12 W (limits 6 to 8.5 / 8.5 to 11.5 / 10.5 to 14)
-[ok] SPICE         LM1875 junction with the 2.5 K/W heatsink, worst sine, air of 25 / 40 / 55 C (limit 150 C, data sheet): 86 / 101 / 116 C (limits 25 to 130)
-[ok] SPICE         ... with 4 K/W: 101 / 116 / 131 C (limits 25 to 140)
-[ok] SPICE         ... with 2.5 K/W, worst sine into the original loudspeaker of 4 ohm, 120 V mains: 106.7 / 121.7 / 136.7 C (limits 25 to 145)
+[ok] SPICE         LM1875 junction with the heatsink on the parts list (1.7 K/W), the worst sine there is: 4 ohm, 132 V mains; air of 25 / 40 / 55 C (limit 150 C, data sheet): 110.9 / 125.9 / 140.9 C (limits 25 to 145)
+[ok] SPICE         ... with 4 K/W, the worst sine into 8 ohm: 101 / 116 / 131 C (limits 25 to 140)
+[ok] SPICE         ... with 2.5 K/W (the smallest for the original loudspeaker of 4 ohm), its worst sine at 120 V mains: 106.7 / 121.7 / 136.7 C (limits 25 to 145)
 [ok] SPICE         ... with 4 K/W in 55 C that is too hot (why the 4 ohm loudspeaker needs the better heatsink): 156.8 C (limits 150 to 170)
 [ok] SPICE         ... with 8 K/W in 55 C it is too hot (why a clip-on heatsink will not do): 171 C (limits 150 to 200)
 [ok] SPICE         ... loud set from cold on 4 K/W: at the start / highest: 40.3 / 105.6 C (limits 39.5 to 41 / 95 to 110)

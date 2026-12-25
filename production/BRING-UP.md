@@ -140,9 +140,9 @@ Then the controls and the pedal, one at a time:
 
 1. Plug out, wait, measure. Clip lead off. Look once more for chips of metal in the chassis. The board goes on its standoffs into the chassis;
    the panel parts stay outside.
-2. Fasten the heatsink **to the chassis** (`HS_FIX`), screw the IC to it with mica (thermal grease on both sides) and shoulder washer, the screw's head on the heatsink side,
+2. Fasten the heatsink **to the chassis** (`HS_FIX`), screw the IC to it with mica (thermal grease on both sides), shoulder washer and the longer screw (`SCR_LM1875`), its head on the heatsink side,
    **and only then solder**: the leads must not carry anything ([how](../docs/05-thermal-placement.md#screw-first-solder-last)).
-3. Ohmmeter: tab of the LM1875 to a scratched, bare spot of the heatsink **open** (above 1 MΩ), and to the chassis open; tab of `U1` to chassis open;
+3. Ohmmeter: tab of the LM1875 to the bare metal of the heatsink **open** (above 1 MΩ; scratch a black one), and to the chassis open; tab of `U1` to chassis open;
    tab of the LM1875 to `PGND` 0 Ω.
 4. Jacks, pots, switch and pedal socket into the panel. Metal jacks now make the one bond between board and chassis; with insulated jacks put the
    wire from `J_CHS` on the earth stud ([rule 1](../docs/03-wiring-harness.md#ground-loops--eight-wiring-rules)).
@@ -230,4 +230,4 @@ The simulation cannot settle these points. Write them down:
 | The same after a quarter of a second off, a loud tone until then | about 2 V, 3 V at most | |
 | Hum at `SPK`, VOLUME 0 | below 1 mV, 3 mV at most | |
 | Scope at `TREM`, DEPTH full, SPEED slowest: largest divided by smallest level | about 8 | |
-| Heatsink after ten loud minutes | up to 30 K above the air: 2.5 K/W with a loudspeaker of 4 Ω, 4 K/W with one of 8 Ω | |
+| Heatsink beside the tab, after half an hour of loud playing | up to 20 K above the air with the one on the parts list, 30 K with a smaller one | |

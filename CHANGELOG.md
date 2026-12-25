@@ -3,6 +3,19 @@
 All notable design work on this project. Parts correspond to the structured
 deliverables produced during the design phase.
 
+### A larger heatsink (2026-12-24)
+**Boards and circuit have not changed.** Limiting the output would hardly cool the LM1875: it is hottest at about half power, not at full power. A
+larger heatsink does.
+
+- **`HS_LM1875`** is now 185 × 76 mm and 33 mm deep, cut to length, about 1.7 K/W with its fins painted black. The 641K had 2.4 to 2.7. The worst
+  steady tone into the original loudspeaker heats the chip to [111 °C](spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=1.7 K/W heat=13.4 W ... C=96 /") instead of [122 °C](spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=13.4 W ... C=106.7 /") in air of 40 °C. At 132 V mains, in air of
+  55 °C, it is [141 °C](spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=1.7 K/W heat=16.2 W ... C=110.9 / 125.9 /") instead of [154 °C](spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=16.2 W ... C=123.8 / 138.8 /"): below the limit of 150 °C now.
+- **It needs more room:** 34 mm behind the board instead of 26, 185 mm of width instead of 105, and 10 mm of air below the fins. For a tight chassis
+  [docs/05](docs/05-thermal-placement.md#the-heatsink-of-the-lm1875) names shorter pieces and the 641K, for builders outside the USA another type.
+- **New on the parts list:** a longer screw for the LM1875 (`SCR_LM1875`). The brackets (`HS_FIX`) now have a size.
+- **Corrected:** a heatsink is judged after half an hour of loud playing. After ten minutes, as the documents had it, a large one is only half warm.
+- `tran_thermal_lm1875` calculates with the new heatsink too, and with 6 W, loud music into 4 Ω.
+
 ### Pots, loudspeaker and pedal plug after the factory's schematic (2026-12-24)
 **Errata #68. The boards have not changed, the parts list and the documents have.** The [factory's schematic](https://www.voxshowroom.com/ct/schematics/CB.pdf)
 gives what these documents had only assumed.

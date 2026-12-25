@@ -210,12 +210,14 @@ NOT_BOUGHT = [
 # ---- items that are not in the netlist, or only wanted under a condition ----
 # (name, group, qty, board, what, manufacturer, mpn, dk, lcsc, usd, note); *_NEW replaces the original part of that name
 MECH = [
- ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875: flat back, fins on one side only, 2.5 K/W or better (4 K/W with a loudspeaker of 8 ohm)", "Wakefield-Vette", "641K", "345-1053-ND", "", 13.88,
-  "an example: 105 x 76 x 25 mm, 130 g, about 2.4 K/W at 16 W of heat, the most this amplifier makes (4 ohm, 132 V mains), 2.7 K/W at 10 W. It stands outside the board edge, its flat back against the tab. "
-  "Needs 26 mm of depth beyond that edge. One 3.2 mm hole, in the smooth strip between the fins: put the IC loosely into its holes, hold the heatsink against the tab, mark through the hole of the tab, drill, deburr. The order: fasten the heatsink to the chassis (HS_FIX), screw the IC to it with the screw's head on the heatsink side, solder last. "
-  "NOT an H-shaped heatsink with fins on both sides (Boyd 530002 and the like): half of it would stand in the board. What else will do: docs/05"),
- ("HS_FIX", G_HARD, 1, None, "Two small angle brackets with screws and nuts, to fasten that heatsink to the chassis", "", "", "", "", None,
-  "the five thin leads of the LM1875 must not carry the heatsink: board and loudspeaker stand in the same box, and shaking breaks leads or solder joints"),
+ ("HS_LM1875", G_HARD, 1, None, "Heatsink for the LM1875: flat back, fins on one side only, 2.5 K/W or better (4 K/W with a loudspeaker of 8 ohm)", "HeatsinkUSA", "7.280 in profile, 3 in long (C003)", "", "", 15.72,
+  "larger than it must be, so that the chip stays cooler: about 1.7 K/W with its fins painted matt black, 2.0 bare. 185 x 76 mm, 33 mm deep, 0.5 kg, bare aluminium, cut to length: heatsinkusa.com. It stands outside the board edge, fins upright, its flat back against the tab. "
+  "Needs 34 mm of depth beyond that edge, and 86 mm of height with 10 mm of air below the fins. One 3.2 mm hole, midway between two fins: put the IC loosely into its holes, hold the heatsink against the tab, mark through the hole of the tab, drill, deburr. The order: fasten the heatsink to the chassis (HS_FIX), screw the IC to it with the screw's head on the heatsink side, solder last. "
+  "Less room: order a shorter piece, or take the Wakefield-Vette 641K (345-1053-ND, $13.88), 105 x 76 x 25 mm, the smallest for 4 ohm. NOT an H-shaped heatsink with fins on both sides (Boyd 530002 and the like): half of it would stand in the board. Sizes and other types: docs/05"),
+ ("HS_FIX", G_HARD, 1, None, "Two steel angle brackets with two holes in each leg, screws M4 x 10 mm and nuts, to fasten that heatsink to the chassis", "", "", "", "", None,
+  "one at each end, through the outermost fin close to the base. The five thin leads of the LM1875 must not carry the heatsink: board and loudspeaker stand in the same box, and shaking breaks leads or solder joints"),
+ ("SCR_LM1875", G_HARD, 1, None, "Screw 4-40 x 5/8 or 3/4 in (16 or 19 mm), pan head, steel, not nylon", "", "", "", "", None,
+  "for the LM1875, in place of the one in the insulating kit: that is too short for the 7.6 mm base of this heatsink. From a hardware store"),
  ("KIT_LM1875", G_HARD, 1, None, "Insulating kit TO-220 with mica: shoulder washer, screw 4-40 x 12.7 mm, nut, two washers", "Boyd", "4880MG", "4880MG-ND", "", 6.86,
   "for the LM1875's tab (power ground). The mica needs thermal grease on both sides (GREASE). The same kit with a silicone pad, 4880SG (4880SG-ND, $2.39), needs none: "
   "enough for a loudspeaker of 8 ohm, not for the original's 4 ohm in warm air (docs/05)"),

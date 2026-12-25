@@ -57,7 +57,8 @@ Seen from the component side:
 
 **Do not expect the holes of the original board to match.** Nobody has measured the original or the chassis. Measure before you
 order (`../docs/07-chassis-measurement.md`), then drill the chassis for the board, use an adapter plate, or change the
-board. Leave about 26 mm behind the top edge for the heatsink, which is 76 mm tall.
+board. Leave 34 mm behind the top edge for the heatsink on the parts list. It is 185 mm wide and stands 86 mm high;
+`../docs/05-thermal-placement.md` names smaller ones.
 
 The parts fit on these sizes, and on larger ones:
 

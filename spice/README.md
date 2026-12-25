@@ -93,7 +93,7 @@ Power side:
 | `ac_pa_stability` | how far the output stage is from oscillating | 80 degrees of phase margin, 56 in the worst case: Part 6b |
 | `noise_frontend` | hiss at the loudspeaker | 0.55 mV: Part 6c, section 1 |
 | `ac_hum_psrr` | supply ripple on its three ways to the loudspeaker | 0.02 mV at rest: Part 6c, section 2 |
-| `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set into 8 ohm, limit 150 °C. The worst steady tone into 4 ohm: 122 °C with the heatsink of the parts list, in air of 40 °C: Part 6c, section 5 |
+| `tran_thermal_lm1875` | temperature inside the LM1875 | 106 °C in a loud set into 8 ohm, limit 150 °C. The worst steady tone into 4 ohm: 111 °C with the heatsink on the parts list, in air of 40 °C: Part 6c, section 5 |
 | `sweep_pa_headroom` | clean output against the voltage at the chip | 9.9 W at 30 V, 12.0 W at 33 V. During a loud note the chip sees about 30 V |
 | `tran_classa_output`, `sweep_classa_bias` | illustration for the [Class-A note](../docs/classA-power-amp.md): a bare output stage, not the LM1875 | 1.05 % distortion without, 0.18 % with a 0.5 A current sink |
 | `power_amp_lm1875` | the output stage for LTspice; needs no library | 10.7 V peak at the loudspeaker, `PA_OUT` near half the supply. Tried in ngspice only |

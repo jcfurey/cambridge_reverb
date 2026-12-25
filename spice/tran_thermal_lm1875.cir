@@ -4,15 +4,17 @@ HEAT: junction temperature of the LM1875 against the heatsink, steady and during
 *   make the junction hotter by 1 K for every watt) - case - R_cs - heatsink - R_sa - air
 *   R_cs 1.6 K/W = mica washer with grease (same page; dry 3.4). The tab is pin 3 and therefore PGND: it must be insulated from
 *   anything that is ground (errata #40). The 1.0 K/W of a bare tab is for a heatsink that touches nothing else.
+*   R_sa 1.7 K/W is the heatsink on the parts list, its fins painted black; bare it has 2.0 (docs/05). 2.5 is the least for 4 ohm, 4 for 8 ohm.
 *   C_die 0.35 J/K: die and copper tab, about 1 g. C_sink 36 J/K: 40 g of aluminium.
 * Heat into the junction:
-*   2.3 W   idle      4.0 W  loud music, average      10 and 16 W   the worst sine there can be, into 8 and into 4 ohm
+*   2.3 W   idle      4 and 6 W  loud music, average, into 8 and 4 ohm      10 and 16 W   the worst sine there can be, into 8 and into 4 ohm
 * Those are the values of the whole amplifier with a loudspeaker at 132 V mains (results/full_amp.txt,
 * power.*.LM1875_dissipation_worst_loudspeaker; at 120 V 8.3 W, and 13.4 W into 4 ohm). A loudspeaker of 8 ohm has less than that between its resonance and the
 * treble; a resistor of 8 ohm gives 8.6 and 7.1 W. The worst sine is about half power, not full power.
 *   steady     each heatsink, each heat, in air of 25 / 40 / 55 C. Limit 150 C; the chip switches itself off near 170 C.
 *   loud_set   40 g, 4 K/W, 40 C, from cold: a minute of the worst sine, a minute of music, ten minutes long
 *   continuous the same heatsink with the worst sine all the time
+*   loud_set_4ohm  the same ten minutes with the heatsink on the parts list (500 g) and a loudspeaker of 4 ohm: 13.4 and 6 W
 
 .param rsa=4 rcs=1.6 ta=40
 V_ta   TA 0 {ta}
@@ -32,10 +34,10 @@ foreach mount mica bare
   if $m = 0
     alterparam rcs = 1.0
   end
-  foreach sink 1.5 2.5 4 6 8 10
+  foreach sink 1.7 2.5 4 6 8 10
     alterparam rsa = $sink
     reset
-    foreach pd 2.3 4 10 13.4 16.2
+    foreach pd 2.3 4 6 10 13.4 16.2
       if ($m <> 0) | ($pd > 9)
         alter i_pd dc = $pd
         op
@@ -77,5 +79,27 @@ let a1 = floor(m1+0.5)
 let a2 = r1(m2)
 let a3 = r1(m3)
 echo "continuous sink=4 K/W 40 g | heatsink reaches 63 % of its rise after=$&a1 s | after 900 s heatsink=$&a3 C junction=$&a2 C"
+alterparam rsa = 1.7
+reset
+alter c_sink = 450
+alter @i_pd[pwl] = [ 0 13.4 60 13.4 61 6 120 6 121 13.4 180 13.4 181 6 240 6 241 13.4 300 13.4 301 6 360 6 361 13.4 420 13.4 421 6 480 6 481 13.4 540 13.4 541 6 600 6 ]
+tran 0.5 600 0 0.5 uic
+meas tran m1 FIND v(TJ) AT=60 > /dev/null
+meas tran m4 MAX v(TJ) > /dev/null
+meas tran m5 MAX v(TS) > /dev/null
+let a1 = r1(m1)
+let a4 = r1(m4)
+let a5 = r1(m5)
+echo "loud_set_4ohm sink=1.7 K/W 500 g | junction after 60 s=$&a1 C, highest=$&a4 C | heatsink highest=$&a5 C"
+alter @i_pd[pwl] = [ 0 13.4 1e4 13.4 ]
+tran 1 3600 0 1 uic
+let sinkrise = v(TS) - v(TA)
+meas tran m1 FIND sinkrise AT=600 > /dev/null
+meas tran m2 FIND sinkrise AT=1800 > /dev/null
+meas tran m3 FIND sinkrise AT=3600 > /dev/null
+let a1 = r1(m1)
+let a2 = r1(m2)
+let a3 = r1(m3)
+echo "continuous_4ohm sink=1.7 K/W 500 g | heatsink above the air after 600 s=$&a1 K, 1800 s=$&a2 K, 3600 s=$&a3 K"
 .endc
 .end

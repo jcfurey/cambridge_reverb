@@ -18,9 +18,9 @@
 | Four holes, 3.2 mm for M3, 5 mm in from the edges | a rectangle of 160 × 95 mm | 180 × 105 mm |
 | Below the board | standoffs of 10 mm (`STANDOFF` on the parts list) | the same |
 | Above the board | 42 mm: `C_main`. That is 54 mm above the chassis floor, plus some air | the same |
-| Heatsink, outside the edge opposite the wiring edge | 26 mm deep, 105 mm wide, 76 mm tall with the type on the parts list | the same |
+| Heatsink, outside the edge opposite the wiring edge | 34 mm deep, 185 mm wide, 86 mm high with the air below it: the one on the parts list. Smaller ones: [docs/05](05-thermal-placement.md#the-heatsink-of-the-lm1875) | the same |
 | Beyond the wiring edge | 10 to 15 mm for the wires; a little at the left edge as well, for the input cables | 10 to 15 mm for the wires |
-| **All together, about** | **170 × 145 mm** | **190 × 155 mm** |
+| **All together, about** | **185 × 155 mm** | **190 × 165 mm** |
 | Beside it | a new transformer AS-0524 is 100 mm across and 38 mm high; the inductor of the MRB | the same |
 
 Which edge is which: sketch in [docs/03](03-wiring-harness.md#where-the-wires-go).
@@ -30,8 +30,8 @@ Which edge is which: sketch in [docs/03](03-wiring-harness.md#where-the-wires-go
 | Measure | Yours | Compare with |
 |---|---|---|
 | free floor of the chassis, length × width, without transformer, jacks and brackets | | the table above |
-| height from the floor to the lowest thing above the board: panel, pots, jacks, lid | | 60 mm over the board, 80 mm where the heatsink stands |
-| which side of the chassis is free for the heatsink, and is there air | | [docs/05](05-thermal-placement.md) |
+| height from the floor to the lowest thing above the board: panel, pots, jacks, lid | | 60 mm over the board, 95 mm where the heatsink stands (70 mm for a piece of 2 inches) |
+| which side of the chassis is free for the heatsink, is there air, and will its fins run up and down when the amplifier stands in its place | | [docs/05](05-thermal-placement.md) |
 | the original board's mounting holes: x and y of each, from one corner | | 160 × 95 mm / 180 × 105 mm |
 | hole of the line-reverse switch | | 6.4 mm for the new MID CUT switch |
 | hole of the fuse holder | | 13 mm for a new one ([docs/03](03-wiring-harness.md#fuse-and-cord-entry-two-ways-your-choice), way B) |
@@ -68,6 +68,8 @@ The hardware may be metal or nylon: there is no copper on the outer faces round 
   board not narrower than 190 mm; 155 × 90 mm is too small for both (errata #9). On which sizes the parts still fit is in
   [kicad/PCB-NOTES.md](../kicad/PCB-NOTES.md#size-and-mounting-holes). A new size must be routed and checked again.
 - **The old holes must be used:** the script takes other hole positions as well, see the same section.
+- **Too little room for the heatsink:** it is cut to the length you order, and the length becomes the height. 2 inches need 61 mm with
+  the air below. The 641K needs only 26 mm of depth and 105 mm of width ([docs/05](05-thermal-placement.md#the-heatsink-of-the-lm1875)).
 - **Too low for `C_main`:** it is the only part above 30 mm. A can of the same value (4700 µF, 50 V) may stand beside the
   board on the chassis, insulated, with two short thick wires to the pads of `C_main`. According to the first version of
   this page the original's big capacitor (about 5000 µF) stood on the chassis floor as well.

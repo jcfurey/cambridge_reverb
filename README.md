@@ -59,8 +59,8 @@ reverb tank only if its input coil is the right one. Every control sits in an ol
 
 ## Before you order
 
-- [ ] The chassis has room for the board (54 mm of height), and behind one edge for the heatsink: 26 mm deep, 105 mm wide,
-      76 mm tall.
+- [ ] The chassis has room for the board (54 mm of height), and behind one edge for the heatsink: 34 mm deep, 185 mm wide,
+      86 mm high. [docs/05](docs/05-thermal-placement.md#the-heatsink-of-the-lm1875) names smaller ones.
 - [ ] The mains cord has three cores, with earth. If not, choose one of the two ways in docs/03.
 - [ ] The old transformer is made for your mains voltage, has a centre tap, and has passed an insulation test at 500 V
       ([docs/03](docs/03-wiring-harness.md#transformer)). Otherwise buy the new one on the parts list, an AnTek AS-0524.

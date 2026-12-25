@@ -315,7 +315,7 @@ def readme(profile, f, comps, got, bom, name):
               f"1. **Stock and part numbers.** `python3 kicad/gen/jlc_parts.py --check` asks JLCPCB again, for each line: is it the right part, is it in stock?\n   On {jlc_parts.SNAPSHOT} every line was in stock; the lowest was {low['Comment']}\n"
               f"   (`{low['LCSC Part #']}`) with {jlc_parts.SNAP[low['LCSC Part #']]['stock']} pieces, five boards need {n_low}. Replacements of the same value, size and voltage, in stock on that day:\n"
               + "".join(f"   - {a}\n" for a in alts) +
-              f"2. **The chassis.** The board needs {f['w']:.0f} × {f['h']:.0f} mm, 54 mm of height with 10 mm standoffs, and behind the edge with `IC_PA` a strip of 26 × 105 mm for the heatsink,\n   which is 76 mm tall. Nobody has measured the chassis or the original board yet: `docs/07-chassis-measurement.md`.\n\n")
+              f"2. **The chassis.** The board needs {f['w']:.0f} × {f['h']:.0f} mm, 54 mm of height with 10 mm standoffs, and behind the edge with `IC_PA` a strip of 34 × 185 mm for the heatsink,\n   86 mm high with the air below it (smaller ones: `docs/05`). Nobody has measured the chassis or the original board yet: `docs/07-chassis-measurement.md`.\n\n")
         t += (f"## What it costs\n\nAssembly and its parts: about **${m['total']:.0f} for five boards** at the prices of {jlc_parts.SNAPSHOT} (fees ${m['fees']:.2f}, parts ${m['parts_cost']:.2f} with JLCPCB's minimum\n"
               f"quantities and losses; `python3 kicad/gen/jlc_cost.py`). **Not included:** {jlc_cost.NOT_IN}.\n"
               f"The bare boards are about {jlc_cost.BARE} (an estimate, no quote). For an address in the USA JLCPCB also collects the import fees in advance.\n"

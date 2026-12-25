@@ -25,8 +25,8 @@ order number belongs to the part, or what is really in the parcel. That is what 
     holes 180 × 105 mm.) For a drilling template print `smd/cambridge_reverb_smd-assembly.pdf` at 62.5 % (it is drawn 1.6 : 1) and check
     the 160 mm with a ruler.
   - Height: `C_main` stands 42 mm above the board, with 10 mm standoffs 54 mm above the floor of the chassis.
-  - Behind the edge with `IC_PA`: a strip about 26 mm deep and 105 mm long for the heatsink, which is 76 mm tall
-    ([docs/05](../docs/05-thermal-placement.md)).
+  - Behind the edge with `IC_PA`: a strip 34 mm deep and 185 mm long for the heatsink, which stands 86 mm high with the air below it.
+    Less room: choose a smaller one before you order ([docs/05](../docs/05-thermal-placement.md#the-heatsink-of-the-lm1875)).
 - [ ] **The old transformer is good** ([docs/03](../docs/03-wiring-harness.md#transformer)), all tested with the plug out: it is made for your mains
       voltage, it has a centre tap (ohmmeter), and it has passed an insulation test at 500 V: primary to secondary and both to the core at least
       10 MΩ. If you have no insulation tester, let someone test it, or order the AS-0524. **Do not connect it to the mains yet:** its voltage is
@@ -42,7 +42,8 @@ order number belongs to the part, or what is really in the parcel. That is what 
 - [ ] **The placement preview** is for reference only: see that all parts lie on the board, nothing more. Do not change the placement file because
       a part looks turned here.
 - [ ] **The parts you solder** are ordered from [`bom/bom-smd-grouped.csv`](../bom/bom-smd-grouped.csv). Begin with the VTL5C1 and buy two: no large distributor
-      has it, the list names two dealers, and there is no replacement for it. Before you pay, compare the maker's part number of every line in
+      has it, the list names two dealers, and there is no replacement for it. The heatsink comes from the shop of HeatsinkUSA, cut to length: order it when the
+      chassis is measured. Before you pay, compare the maker's part number of every line in
       the shopping cart with the list; the LM1875 needs exactly the ending that stands there.
 
 ## After you have paid
@@ -79,7 +80,8 @@ automatically" JLCPCB goes on by itself: 48 hours after the production file is r
       earth on its own stud, fuse in the line wire, line-reverse switch and its capacitor removed. The transformer gives at most 26 V AC from each
       end to the tap at 120 V mains, with nothing connected. If it gives more, order the AS-0524.
 - [ ] Hand parts soldered and measured again: 0 Ω between `GND` and `PGND` ([BRING-UP](BRING-UP.md), step 2).
-- [ ] Heatsink here, with the two angle brackets that fasten it to the chassis (`HS_FIX`), the insulating kit and thermal grease
+- [ ] Heatsink here, its fins painted matt black, with the two angle brackets that fasten it to the chassis (`HS_FIX`), the insulating kit, the longer
+      screw for the LM1875 (`SCR_LM1875`) and thermal grease
       ([docs/05](../docs/05-thermal-placement.md)). The LM1875 never runs without it.
 - [ ] At hand: load resistor, series lamp in a covered holder, terminal strip, safety glasses, and a lead for the test tone (3.5 mm plug, 1 kΩ,
       220 Ω, 6.3 mm plug). Only the load resistor is on the parts list. Wear the glasses when you switch on for the first time: an electrolytic capacitor that

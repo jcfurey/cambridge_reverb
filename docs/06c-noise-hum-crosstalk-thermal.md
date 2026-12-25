@@ -115,16 +115,17 @@ Temperature inside the chip in °C, in air of 25 / 40 / 55 °C. The tab is insul
 
 | Heatsink | Worst steady tone into 8 Ω, 10 W of heat | ... into 4 Ω at 120 V, 13.4 W | ... into 4 Ω at 132 V, 16.2 W | Loud music, 4 W | At rest, 2.3 W (132 V mains) |
 |---:|---|---|---|---|---|
-| 1.5 K/W | 76 / 91 / 106 | 93 / 108 / 123 | 108 / 123 / 138 | 45 / 60 / 75 | 37 / 52 / 67 |
-| **2.5 K/W** | 86 / 101 / 116 | [107](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=13.4 W ... C=") / 122 / 137 | 124 / 139 / 154 | 49 / 64 / 79 | 39 / 54 / 69 |
+| **1.7 K/W** | 78 / 93 / 108 | [96](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=1.7 K/W heat=13.4 W ... C=") / 111 / 126 | 111 / 126 / [141](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=1.7 K/W heat=16.2 W ... C=110.9 / 125.9 /") | 46 / 61 / 76 | 37 / 52 / 67 |
+| 2.5 K/W | 86 / 101 / 116 | [107](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=2.5 K/W heat=13.4 W ... C=") / 122 / 137 | 124 / 139 / 154 | 49 / 64 / 79 | 39 / 54 / 69 |
 | 4 K/W | 101 / [116](../spice/results/tran_thermal_lm1875.txt "steady tab=mica sink=4 K/W heat=10 W ... =101 /") / 131 | 127 / 142 / 157 | 148 / 163 / 178 | 55 / 70 / 85 | 43 / 58 / 73 |
 | 6 K/W | 121 / 136 / 151 | 154 / 169 / 184 | 181 / 196 / 211 | 63 / 78 / 93 | 47 / 62 / 77 |
 | 8 K/W | 141 / 156 / 171 | | | 71 / 86 / 101 | 52 / 67 / 82 |
 
-- **2.5 K/W with the original loudspeaker of 4 Ω, 4 K/W with one of 8 Ω.** The heatsink in the parts list (`HS_LM1875`) has 2.4 to 2.7 K/W. Above 4 K/W (4 Ω) or 6 K/W (8 Ω) a long loud note can switch the chip off.
+- **2.5 K/W or better with the original loudspeaker of 4 Ω, 4 K/W with one of 8 Ω.** The heatsink on the parts list (`HS_LM1875`) has about 1.7 K/W with black fins: with it the chip stays below its limit in every case of this table. Above 4 K/W (4 Ω) or 6 K/W (8 Ω) a long loud note can switch the chip off.
+- The 1.7 K/W, and the other sizes in [Part 5](05-thermal-placement.md#the-heatsink-of-the-lm1875), are calculated: natural convection between upright fins (Bar-Cohen and Rohsenow), radiation, and the way of the heat through the base to the ends, with the chip 40 mm off the middle and half of the back covered. For the Wakefield 641K and the Fischer SK 85 the same calculation comes within a tenth of the makers' curves.
 - The 10 W need three things at once: 132 V mains, a steady tone at about half output, and a loudspeaker whose voice coil is still cold. Once the coil is warm it is about 9 W. At 120 V it is 8.3 W at most. Into a resistor of 8 Ω it would be 8.6 and 7.1 W: a cold loudspeaker has only 6.5 to 6.8 Ω between 400 Hz and 1 kHz.
-- A loud set of ten minutes, one minute of the worst tone and one of music in turn, with 4 K/W in air of 40 °C: at most [106 °C](../spice/results/tran_thermal_lm1875.txt "loud_set ... highest="). After the first minute it is 89 °C.
-- The heatsink warms up slowly. Judge it after ten loud minutes, not after one.
+- A loud set of ten minutes, one minute of the worst tone and one of music in turn, with 4 K/W in air of 40 °C: at most [106 °C](../spice/results/tran_thermal_lm1875.txt "loud_set ... highest="). After the first minute it is 89 °C. With the heatsink on the parts list and 4 Ω, 13.4 W and 6 W in turn, it is at most [97 °C](../spice/results/tran_thermal_lm1875.txt "loud_set_4ohm ... highest=").
+- The heatsink warms up slowly. Judge it after half an hour: of the 23 K the worst tone makes in the end, the one on the parts list has [12 K](../spice/results/tran_thermal_lm1875.txt "continuous_4ohm ... after 600 s=") after ten minutes and [21 K](../spice/results/tran_thermal_lm1875.txt "continuous_4ohm ... 1800 s=") after thirty.
 - The data sheet gives two values for the resistance between chip and tab: 2 K/W, used here, and 3 K/W. With 3 K/W the first column is 10 °C hotter.
 
 How the chip is mounted, and why its tab must be insulated from the heatsink: [Part 5](05-thermal-placement.md). It also says what a silicone pad in place of the mica may change.

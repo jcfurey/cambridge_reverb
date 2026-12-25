@@ -63,7 +63,7 @@ US dollars, prices of 23 and 24 December 2026, before shipping and duty. For the
 |---|---:|
 | assembly by JLCPCB with its parts, two / five of the five boards ([docs/04](04-jlcpcb-fabrication.md)) | 35 / 47 |
 | five bare boards: an estimate, the quote decides | 35 to 60 |
-| what you buy and solder for one amplifier: heatsink, six pots and one VTL5C1 included, wire, brackets and grease not | 92 |
+| what you buy and solder for one amplifier: heatsink, six pots and one VTL5C1 included, wire, brackets and grease not | 94 |
 | mains side, way A or B, without cord and small parts | 6 or 8 |
-| **first amplifier, when the other originals can stay** | **about 170 to 205** |
+| **first amplifier, when the other originals can stay** | **about 170 to 210** |
 | if they cannot: transformer 20, two inductors 40, tank 33 euros | |

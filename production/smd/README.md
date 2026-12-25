@@ -72,8 +72,8 @@ control, no blind or buried vias, no via in a pad, no edge plating.
    - H5VND5B ESD diode, 5 V, 20 pF, bidirectional, SOD-523: `C42413899` (H5VND5BA)
    - 100nF 50V C0G 5% 1206: `C97946` (GRM31C5C1H104JA01L)
    - 22nF 50V C0G 5% 1206: `C7500389` (CC1206JRNPO9BN223)
-2. **The chassis.** The board needs 170 × 105 mm, 54 mm of height with 10 mm standoffs, and behind the edge with `IC_PA` a strip of 26 × 105 mm for the heatsink,
-   which is 76 mm tall. Nobody has measured the chassis or the original board yet: `docs/07-chassis-measurement.md`.
+2. **The chassis.** The board needs 170 × 105 mm, 54 mm of height with 10 mm standoffs, and behind the edge with `IC_PA` a strip of 34 × 185 mm for the heatsink,
+   86 mm high with the air below it (smaller ones: `docs/05`). Nobody has measured the chassis or the original board yet: `docs/07-chassis-measurement.md`.
 
 ## What it costs
 

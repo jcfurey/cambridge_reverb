@@ -1729,7 +1729,7 @@ knobs and the panel ([docs/08](08-verified-bom.md)).
 | Low corner | [23 Hz](../spice/results/ac_power_amp_lm1875.txt "load=spk4ohm ... SPK_P=") | [19 Hz](../spice/results/ac_power_amp_lm1875.txt "load=speaker ... SPK_P=") |
 
 - The heatsink should have 2.5 K/W, not 4, and the LM1875 mica and grease instead of the silicone pad. The parts list names the kit with
-  mica now ([docs/05](05-thermal-placement.md)).
+  mica now, and since then also a larger heatsink, about 1.7 K/W ([docs/05](05-thermal-placement.md#the-heatsink-of-the-lm1875)).
 - `F1` holds: a T1.6A carries 2.4 A for an hour. `C_main`, `C_out`, the rectifier and the tracks carry the current as well. The peak, overdriven at 132 V mains, is
   [3.56 A](../spice/results/full_amp.txt "power4.132V.LM1875_peak_current ="). The LM1875 limits at 4 A, the weakest one at 3 A: that one clips a little earlier.
 - The transformer AS-0524 is fully loaded. For hours of overdriven playing there is a larger one ([docs/09](09-transformers-magnetics.md)).

@@ -53,6 +53,6 @@ KiCad's rule check finds no errors in it. Its extra parts are on no parts list. 
 ## If somebody tries it anyway
 
 - **Insulate the tab of `U_ccs`.** The tab of an LM317 is its output. It is live, 1.25 V above power ground, and needs an insulating kit of its own (pad and shoulder washer). Before the first power-up an ohmmeter must show no connection between tab and heatsink. Bolted bare to grounded metal it shorts `R_set`, and the sink then draws 1.5 A or more.
-- **Heatsinks:** one of 1.5 K/W or better for both chips, or one of 2.5 K/W for the LM1875 and one of 3 K/W for `U_ccs`. Both ways the chips stay below 110 °C (calculated for air of 40 °C and 132 V mains). The heatsink in the boards' parts list is too small for both.
+- **Heatsinks:** one of 1.5 K/W or better for both chips, or one of 2.5 K/W for the LM1875 and one of 3 K/W for `U_ccs`. Both ways the chips stay below 110 °C (calculated for air of 40 °C and 132 V mains). The heatsink on the boards' parts list just does for both if its fins are painted black: it then has about 1.4 K/W with that much heat on it, less than for the LM1875 alone, because a hotter heatsink gives off more for each degree.
 - **Ground:** the sink returns to power ground, `PGND`, never to signal ground.
 - **Transformer:** the AS-0524 has nothing left at full output, and is over its rating at 132 V mains. Take a larger one with the same voltage.
